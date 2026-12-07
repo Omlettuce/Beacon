@@ -1,0 +1,3 @@
+src/main.bcon:1:1: error: a command must be inside a function or an `on load` / `on tick` block
+    1 | /say this command is not inside anything
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

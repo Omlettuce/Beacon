@@ -1,0 +1,16 @@
+# The mobs for a round: one zombie for each round played so far, ten at most.
+
+void spawn_wave(int round) {
+    for (int i = 0; i < round; i += 1) {
+        if (i >= 10) {
+            break
+        }
+        /summon minecraft:zombie ~ ~ ~ {Tags:["arena_mob"]}
+    }
+}
+
+# This file and game/players.bcon both have a function called reset.
+# They do not clash, because each one is reached through its own path.
+void reset() {
+    /kill @e[tag=arena_mob]
+}

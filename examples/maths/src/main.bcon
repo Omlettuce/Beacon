@@ -1,0 +1,31 @@
+# Prints the result of each helper next to the value it should give.
+#
+# Run from chat with: /function maths:main/demo
+
+void demo() {
+    int a = helpers.abs(-7)
+    /tellraw @a "abs(-7) = ${a} (expected 7)"
+
+    int b = helpers.clamp(15, 0, 10)
+    /tellraw @a "clamp(15, 0, 10) = ${b} (expected 10)"
+
+    int c = helpers.power(2, 10)
+    /tellraw @a "power(2, 10) = ${c} (expected 1024)"
+
+    int d = helpers.gcd(84, 36)
+    /tellraw @a "gcd(84, 36) = ${d} (expected 12)"
+
+    if (helpers.is_even(c)) {
+        /tellraw @a "is_even(1024) = true (expected true)"
+    } else {
+        /tellraw @a "is_even(1024) = false (expected true)"
+    }
+
+    # Division and remainder round down, as Minecraft and Python do.
+    int n = -7
+    int e = n / 2
+    /tellraw @a "-7 / 2 = ${e} (expected -4)"
+
+    int f = n % 2
+    /tellraw @a "-7 % 2 = ${f} (expected 1)"
+}

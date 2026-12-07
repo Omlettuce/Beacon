@@ -1,0 +1,377 @@
+# Beacon tasks
+
+The task-level checklist for the milestones in `PLAN.md`.
+
+- Tick a box when the task is finished. Task numbers are permanent; do not renumber.
+- "needs" lists the tasks that must be finished first. A task only ever needs
+  earlier-numbered tasks.
+- **(owner)** marks something only the project owner can do, such as a decision,
+  an account, or a check inside Minecraft.
+- Milestones 1 to 4 lead to v0.1 and are detailed. Milestones 5 to 9 are coarser
+  and get refined when they are reached.
+
+## Longest dependency chain to v0.1
+
+This is the chain that sets the earliest possible release; a delay on any of
+these tasks delays v0.1. Every other task has some slack.
+
+1.1 -> 1.2 -> 1.3 -> 1.4 -> 1.5 -> 2.5 -> 3.1 -> 3.3 -> 3.4 -> 3.6 -> 3.7 ->
+3.10 -> 3.11 -> 3.13 -> 3.14 -> 3.17 -> 3.18 -> 4.2 -> 4.9 -> 4.10
+
+Tasks with no dependencies, which can start at any time: 1.1, 2.1, 6.1.
+Tasks 2.1, 2.2, 2.3 and 2.10 do not depend on milestone 1, so project setup can
+run alongside the design work.
+
+---
+
+## Milestone 1: Design by example
+
+- [x] **1.1 Confirm the provisional syntax details** (owner) (needs nothing)
+  - [x] 1.1.1 Parentheses on `if`, including Minecraft tests
+  - [x] 1.1.2 `const for` uses the same header as the in-game `for`
+  - [x] 1.1.3 `#` starts a comment
+- [x] **1.2 Write the example programs in `examples/`** (needs 1.1)
+  - [x] 1.2.1 Hello: `on load` message and an `on tick` counter
+  - [x] 1.2.2 Cooldown ability: `entity int`, `if`/`else`, raw commands
+  - [x] 1.2.3 Kill counter: a per-entity value fed by a Minecraft statistic
+  - [x] 1.2.4 Countdown timer: `while` and `for` loops
+  - [x] 1.2.5 Maths helpers: functions with parameters and return values
+  - [x] 1.2.6 Raycast: a loop that moves forward each step
+  - [x] 1.2.7 Multi-file project: one file calling another by path
+  - [x] 1.2.8 Mixed project: Beacon source plus a hand-written `data/` folder
+  - [x] 1.2.9 Procedural tail (uses `const`; target for milestone 5, not v0.1)
+- [x] **1.3 Hand-write the expected datapack for three examples and try them in Minecraft 1.21.1** (owner for the in-game part) (needs 1.2)
+  - [x] 1.3.1 Cooldown ability (1.2.2)
+  - [x] 1.3.2 Maths helpers (1.2.5)
+  - [x] 1.3.3 Raycast (1.2.6)
+- [x] **1.4 Settle the questions the examples raise** (owner) (needs 1.2, 1.3)
+  - [x] 1.4.1 Operators and their precedence (arithmetic, comparison, `&&`, `||`, `!`)
+  - [x] 1.4.2 Division and remainder rounding (Minecraft rounds down)
+  - [x] 1.4.3 Variable scope, and whether top-level variables reset on `/reload`
+  - [x] 1.4.4 `break` and `continue`
+  - [x] 1.4.5 What `return` means inside a loop and inside an `as` block
+  - [x] 1.4.6 Per-entity values backed by a Minecraft statistic instead of a plain score
+  - [x] 1.4.7 Reading a per-entity value through a selector that matches several entities
+  - [x] 1.4.8 How a loop changes position or context each step (needed by the raycast)
+  - [x] 1.4.9 Allowed characters in file and function names (they become resource locations)
+  - [x] 1.4.10 How Beacon functions are called from raw commands and from the game
+  - [x] 1.4.11 Whether `${...}` accepts expressions on in-game values at v0.1
+  - [x] 1.4.12 Long commands: line continuation, and no trailing comments on command lines
+  - [x] 1.4.13 Whether a function may assign to its own parameters (`gcd` in the maths example does)
+  - [x] 1.4.14 Using a top-level variable or a per-entity value that another file declares
+  - [x] 1.4.15 Whether `!`, `&&` and `||` can combine Minecraft tests, or only values
+  - [x] 1.4.16 What a per-entity value reads as before anything has been stored in it
+  - [x] 1.4.17 Marking a `${` in a command as plain text
+  - [x] 1.4.18 Whether `else if` is allowed
+  - [x] 1.4.19 What a variable inside a function means when it has no starting value
+  - [x] 1.4.20 Whether a variable inside a function may reuse a name already in use
+- [x] **1.5 Write the language reference draft in `docs/language.md`** (needs 1.4)
+  - [x] 1.5.1 Lexical rules: tokens, comments, command lines, `${...}`
+  - [x] 1.5.2 Grammar for declarations and statements
+  - [x] 1.5.3 Grammar for expressions, with precedence table
+  - [x] 1.5.4 Type rules for `int` and `bool`
+  - [x] 1.5.5 Name lookup: scopes, folder paths, per-entity values
+- [x] **1.6 Write the output conventions in `docs/output.md`** (needs 1.3, 1.4)
+  - [x] 1.6.1 Function names for user functions and for generated helper functions
+  - [x] 1.6.2 Scoreboard objective names and score-holder names for variables
+  - [x] 1.6.3 Storage names used for arguments and insertion
+  - [x] 1.6.4 What the generated setup function does and when it runs
+- [x] **1.7 Update `PLAN.md` with everything decided in this milestone** (needs 1.4, 1.5, 1.6)
+
+## Milestone 2: Walking skeleton
+
+Goal: functions that contain only raw commands compile to a working 1.21.1
+datapack through `beaconmc build`.
+
+- [x] **2.1 Set up the Python project** (needs nothing)
+  - [x] 2.1.1 `pyproject.toml` with package name `beaconmc` and command `beaconmc`
+  - [x] 2.1.2 Choose the import name (`beaconmc`: the owner chose one name for the package, the command and the import)
+  - [x] 2.1.3 Package layout, `.gitignore`, virtual environment instructions
+  - [x] 2.1.4 Ruff, Pyright strict and `pytest` configured and passing on an empty package
+  - [x] 2.1.5 GitHub Actions: lint, type check and tests on Windows and Linux (written; first runs when the repo is pushed)
+  - [x] 2.1.6 `.gitattributes` that keeps LF line endings, so expected datapack files compare equal on Windows
+- [x] **2.2 Source positions and error reporting** (needs 2.1)
+  - [x] 2.2.1 Source file and span types (file, line, column)
+  - [x] 2.2.2 Diagnostic type (error or warning, message, span, optional hint)
+  - [x] 2.2.3 Terminal output showing the source line with a marker under the problem
+- [x] **2.3 Test harness** (needs 2.1, 2.2)
+  - [x] 2.3.1 Snapshot tests: compile a project folder and compare with an expected output folder
+  - [x] 2.3.2 Error tests: compile a bad file and compare the reported messages
+- [x] **2.4 Project loading** (needs 2.2, 1.6)
+  - [x] 2.4.1 Read and validate `beacon.toml` (namespace, description, output folder)
+  - [x] 2.4.2 Find every `.bcon` file under `src/`
+  - [x] 2.4.3 Turn folder and file names into function paths, enforcing the naming rules from 1.4.9
+- [x] **2.5 Lexer for the skeleton subset** (needs 2.2, 1.5)
+  - [x] 2.5.1 Names, keywords, braces, parentheses, line ends
+  - [x] 2.5.2 Comments
+  - [x] 2.5.3 Command lines: `/` at the start of a statement runs to the end of the line
+  - [x] 2.5.4 Reject files that start with a byte-order mark, with a clear message
+  - [x] 2.5.5 Commands that continue on the next line after a backslash at the end of the line
+  - [x] 2.5.6 The error for a backslash that ends the last line of a file
+- [x] **2.6 Syntax tree for the skeleton subset** (needs 2.2, 1.5)
+  - [x] 2.6.1 File, `void` function without parameters, `on load` / `on tick` block, command statement
+- [x] **2.7 Parser for the skeleton subset** (needs 2.5, 2.6)
+  - [x] 2.7.1 Declarations at the top of a file
+  - [x] 2.7.2 Blocks containing command statements
+  - [x] 2.7.3 Recovery: after an error, skip to the next statement or closing brace and keep going
+- [x] **2.8 Collect declarations and names** (needs 2.4, 2.7)
+  - [x] 2.8.1 Table of every function with its full path
+  - [x] 2.8.2 Error on two functions with the same path
+- [x] **2.9 Intermediate representation for the skeleton** (needs 2.2, 1.6)
+  - [x] 2.9.1 Program, function, raw-command instruction, function-tag entries
+  - [x] 2.9.2 Text dump of the representation for use in tests
+- [x] **2.10 Target description for 1.21.1** (needs 2.1)
+  - [x] 2.10.1 Data file holding pack format 48 and the folder names (`function`, `tags/function`)
+  - [x] 2.10.2 Loader shaped so more versions can be added later without code changes
+- [x] **2.11 Lowering for the skeleton** (needs 2.8, 2.9)
+  - [x] 2.11.1 Each function becomes one generated function
+  - [x] 2.11.2 `on load` and `on tick` blocks become functions joined to the tags in the agreed order
+- [x] **2.12 Emitter** (needs 2.4, 2.10, 2.11)
+  - [x] 2.12.1 Build the pack in memory: `pack.mcmeta`, function files, tag files
+  - [x] 2.12.2 Copy the project's hand-written `data/` folder into the pack
+  - [x] 2.12.3 Merge tag files that exist on both sides; report any other collision as an error
+  - [x] 2.12.4 Write to the output folder as UTF-8 without a byte-order mark
+  - [x] 2.12.5 Remove stale files from earlier builds without touching files Beacon did not write
+- [x] **2.13 `beaconmc build` command** (needs 2.12)
+  - [x] 2.13.1 Build the project in the current folder or a given path
+  - [x] 2.13.2 Print diagnostics and set the exit code
+  - [x] 2.13.3 `beaconmc --version`
+- [x] **2.14 End-to-end snapshot tests** (needs 2.3, 2.13, 1.2)
+  - [x] 2.14.1 Hello example (1.2.1)
+  - [x] 2.14.2 Mixed project example (1.2.8)
+- [ ] **2.15 Load the built Hello pack in Minecraft 1.21.1** (owner) (needs 2.13)
+
+## Milestone 3: Core language
+
+Goal: every v0.1 example from 1.2 compiles and behaves correctly in game.
+
+- [ ] **3.1 Lexer: the full token set** (needs 2.5, 1.5)
+  - [ ] 3.1.1 Numbers, `true`, `false`, all keywords
+  - [ ] 3.1.2 Operators, including `+=` style assignments and `;` inside `for` headers
+  - [ ] 3.1.3 Selectors such as `@a[tag=x]` as one token, with balanced brackets
+  - [ ] 3.1.4 Command lines split into text parts and `${...}` parts, with `\${` as plain text
+  - [ ] 3.1.5 Warning when a command contains Minecraft's own `$(name)` form
+  - [ ] 3.1.6 The criterion word after `tracks`; the raw text of block headers, moves and Minecraft tests
+- [ ] **3.2 Syntax tree: the full language** (needs 2.6, 1.5)
+  - [ ] 3.2.1 Expressions: literals, names, paths, operators, calls, `selector.name`
+  - [ ] 3.2.2 Statements: declaration, assignment, `if`/`else`, `while`, `for`, `return`, call
+  - [ ] 3.2.3 Declarations: functions with parameters and return type, top-level variables, `entity` values
+  - [ ] 3.2.4 Context blocks and Minecraft-test conditions
+  - [ ] 3.2.5 `else if`, `break`, `continue`, the change part of a loop header (assignments and moves), `tracks`
+- [ ] **3.3 Parser: expressions** (needs 3.1, 3.2)
+  - [ ] 3.3.1 Operator precedence from 1.5.3
+  - [ ] 3.3.2 Calls, paths and per-entity access
+- [ ] **3.4 Parser: statements and declarations** (needs 3.3, 2.7)
+  - [ ] 3.4.1 Tell a variable declaration from a function declaration from an expression
+  - [ ] 3.4.2 `if`/`else`, `while`, `for`, `return`
+  - [ ] 3.4.3 Error recovery for each form
+  - [ ] 3.4.4 `else if`, `break`, `continue`, and the change part of `while` and `for` headers
+  - [ ] 3.4.5 `entity` declarations with `tracks`
+- [ ] **3.5 Parser: context blocks and Minecraft tests** (needs 3.4)
+  - [ ] 3.5.1 Chains of modifiers (`as`, `at`, `positioned`, `rotated`, `facing`, `anchored`, `in`, `align`, `on`)
+  - [ ] 3.5.2 Tests inside `if (...)` (`entity`, `block`, `blocks`, `predicate`, `biome`, `data`, `dimension`, `loaded`, `items`)
+  - [ ] 3.5.3 Tests as `bool` values: combined with `!`, `&&`, `||` and with ordinary values
+- [ ] **3.6 Scopes and name lookup** (needs 3.4, 2.8)
+  - [ ] 3.6.1 Project-wide table of functions, top-level variables and per-entity values
+  - [ ] 3.6.2 Block scopes for local variables
+  - [ ] 3.6.3 Paths into other files (`tail.anim.swing`)
+  - [ ] 3.6.4 Errors for unknown and duplicate names
+  - [ ] 3.6.5 Name rules: reserved words, lowercase function names, reusing a name inside a function
+  - [ ] 3.6.6 Per-entity values in other files (`@s.game.players.lives`)
+- [ ] **3.7 Type checking** (needs 3.6)
+  - [ ] 3.7.1 Types of expressions and operators
+  - [ ] 3.7.2 Assignments, call arguments and return values
+  - [ ] 3.7.3 Every path through a non-`void` function returns a value
+  - [ ] 3.7.4 Conditions are `bool` or a Minecraft test
+  - [ ] 3.7.5 Local variables need a starting value; `break` and `continue` only inside a loop
+  - [ ] 3.7.6 Reading a per-entity value needs a one-entity selector; no writing to a read-only tracked value
+- [ ] **3.8 Call graph and recursion check** (needs 3.6)
+  - [ ] 3.8.1 Build the graph of which function calls which
+  - [ ] 3.8.2 Report any cycle as an error that names the functions involved
+- [ ] **3.9 Intermediate representation: in-game logic** (needs 2.9, 1.6)
+  - [ ] 3.9.1 Storage locations: fixed score slots, per-entity scores, constants
+  - [ ] 3.9.2 Instructions: set, copy, arithmetic, compare, conditional call, call, return, context call
+  - [ ] 3.9.3 Checker that rejects malformed programs, used in tests
+- [ ] **3.10 Lowering: variables and expressions** (needs 3.7, 3.9)
+  - [ ] 3.10.1 Assign a fixed slot to every variable, parameter and temporary value
+  - [ ] 3.10.2 Setup function that creates objectives and constants and runs before `on load` blocks
+  - [ ] 3.10.3 Assignment and arithmetic as scoreboard commands
+  - [ ] 3.10.4 Comparisons and `bool` values stored as 0 or 1
+  - [ ] 3.10.5 `&&`, `||` and `!`, skipping the right-hand side when it cannot matter
+  - [ ] 3.10.6 `/` and `%` as Minecraft's own operations, which round down (nothing added)
+  - [ ] 3.10.7 Setup sets top-level variables that have a starting value and leaves the others alone
+- [ ] **3.11 Lowering: `if`/`else` and conditions** (needs 3.5, 3.10)
+  - [ ] 3.11.1 Condition evaluated once, so the `else` branch cannot run by mistake
+  - [ ] 3.11.2 Minecraft tests as conditions
+  - [ ] 3.11.3 Blocks become generated functions; a single-command block stays inline
+- [ ] **3.12 Lowering: `while` and `for`** (needs 3.11)
+  - [ ] 3.12.1 Loop as a generated function that calls itself
+  - [ ] 3.12.2 `break` and `continue`, if agreed in 1.4.4
+  - [ ] 3.12.3 Document Minecraft's command limit per tick for long loops
+  - [ ] 3.12.4 The change part: assignments, and moves that add up from one repeat to the next
+- [ ] **3.13 Lowering: function calls** (needs 3.8, 3.10, 3.11)
+  - [ ] 3.13.1 Arguments copied into the callee's parameter slots
+  - [ ] 3.13.2 Return value slot, and using a call inside an expression
+  - [ ] 3.13.3 Early `return` from inside nested blocks and loops
+  - [ ] 3.13.4 Calls into other files
+- [ ] **3.14 Lowering: context blocks** (needs 3.5, 3.11, 3.13)
+  - [ ] 3.14.1 `execute <modifiers> run function <generated>`
+  - [ ] 3.14.2 `return` inside a context block, as agreed in 1.4.5
+- [ ] **3.15 Lowering: per-entity values** (needs 3.10)
+  - [ ] 3.15.1 `entity int name` creates an objective
+  - [ ] 3.15.2 Reading and writing `@s.name`
+  - [ ] 3.15.3 Writing through a selector that matches several entities
+  - [ ] 3.15.4 Reading through a multi-entity selector, as agreed in 1.4.7
+  - [ ] 3.15.5 A value that was never set reads as 0
+  - [ ] 3.15.6 `tracks`: the objective is created with the given criterion
+- [ ] **3.16 Value insertion with `${...}`** (needs 3.1, 3.10)
+  - [ ] 3.16.1 Copy the values into storage and call a generated macro function
+  - [ ] 3.16.2 Several insertions in one command
+  - [ ] 3.16.3 Writing a literal `${` in a command
+- [ ] **3.17 Snapshot tests for every feature** (needs 2.14, 3.10, 3.11, 3.12, 3.13, 3.14, 3.15, 3.16)
+  - [ ] 3.17.1 One small project per language feature
+  - [ ] 3.17.2 One error test per diagnostic
+- [ ] **3.18 Build every v0.1 example and check it in Minecraft 1.21.1** (owner for the in-game part) (needs 3.17, 1.2)
+
+## Milestone 4: Release readiness (v0.1)
+
+- [ ] **4.1 Error message pass** (needs 2.2, 3.7, 3.8)
+  - [ ] 4.1.1 Every error has a position, a plain-language message and, where possible, a hint
+  - [ ] 4.1.2 One build reports several errors instead of stopping at the first
+- [ ] **4.2 Readable output** (needs 3.18)
+  - [ ] 4.2.1 Comment at the top of each generated function naming the source file and line
+  - [ ] 4.2.2 Generated names are stable between builds
+- [ ] **4.3 `beaconmc init`** (needs 2.4, 2.13)
+  - [ ] 4.3.1 Creates `beacon.toml`, `src/main.bcon` and a `.gitignore`
+- [ ] **4.4 Watch mode** (needs 2.13)
+  - [ ] 4.4.1 `beaconmc watch` rebuilds when a source file changes
+  - [ ] 4.4.2 Keeps running after a failed build
+  - [ ] 4.4.3 Output folder can point into a world's `datapacks` folder
+- [ ] **4.5 VS Code syntax highlighting** (needs 3.1, 1.5)
+  - [ ] 4.5.1 Extension scaffold in `editors/vscode/`
+  - [ ] 4.5.2 Brackets, comment toggling and auto-closing pairs
+  - [ ] 4.5.3 Grammar for keywords, types, selectors, command lines and `${...}`
+  - [ ] 4.5.4 Package and test the extension locally
+  - [ ] 4.5.5 Create a Marketplace publisher account and publish (owner)
+- [ ] **4.6 Documentation** (needs 3.18, 4.3, 4.4)
+  - [ ] 4.6.1 README: what Beacon is, install, a first project
+  - [ ] 4.6.2 `docs/`: getting started
+  - [ ] 4.6.3 `docs/`: language guide, built from 1.5
+  - [ ] 4.6.4 `docs/`: commands, `beacon.toml`, and how output maps to the datapack (from 1.6)
+  - [ ] 4.6.5 `docs/`: known limits (no recursion, `int` and `bool` only, 1.21.1 only)
+- [ ] **4.7 Repository housekeeping** (needs 2.1)
+  - [ ] 4.7.1 `CHANGELOG.md`
+  - [ ] 4.7.2 `CONTRIBUTING.md` saying issues and discussion only before v0.1
+  - [ ] 4.7.3 Issue templates
+- [ ] **4.8 Packaging** (needs 2.1, 2.13)
+  - [ ] 4.8.1 Package metadata: description, licence, links, supported Python versions
+  - [ ] 4.8.2 Build the package and install it into a clean environment on Windows
+  - [ ] 4.8.3 Trial upload to TestPyPI (owner account)
+- [ ] **4.9 Release check** (needs 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8)
+  - [ ] 4.9.1 From a clean install, build every example
+  - [ ] 4.9.2 Load them in Minecraft 1.21.1 (owner)
+  - [ ] 4.9.3 Fix anything blocking
+- [ ] **4.10 Publish v0.1** (owner) (needs 4.9)
+  - [ ] 4.10.1 Publish `beaconmc` to PyPI
+  - [ ] 4.10.2 Tag the release on GitHub with the changelog entry
+
+---
+
+## Milestone 5: Build-time features
+
+- [ ] **5.1 Design round for build-time features** (owner) (needs 4.10)
+  - [ ] 5.1.1 `const if`, and what a constant expression may contain
+  - [ ] 5.1.2 Build-time text values, for names such as `tail_${i}`
+  - [ ] 5.1.3 Syntax for inline JSON resources
+  - [ ] 5.1.4 Whether to add `import` for shorter names
+  - [ ] 5.1.5 Whether `${...}` works inside a selector in a block header, such as `as @e[tag=tail_${i}] { ... }`
+- [ ] **5.2 `const` declarations and constant expressions** (needs 5.1, 3.7)
+  - [ ] 5.2.1 Evaluate constants at build time
+  - [ ] 5.2.2 Paste constants into commands through `${...}` without a macro
+- [ ] **5.3 `const for`** (needs 5.2)
+  - [ ] 5.3.1 Copy the body once per step, with the loop variable as a constant
+  - [ ] 5.3.2 Stop with an error after a set number of steps, so a build can never hang
+- [ ] **5.4 `const if`** (needs 5.2)
+- [ ] **5.5 Build-time text values** (needs 5.2)
+- [ ] **5.6 `import` for shorter names, if agreed in 5.1.4** (needs 5.1, 3.6)
+- [ ] **5.7 Inline JSON resources** (needs 5.2, 2.10, 2.12)
+  - [ ] 5.7.1 Declare a JSON file of any resource type inside a `.bcon` file
+  - [ ] 5.7.2 Insert constants into the JSON
+  - [ ] 5.7.3 Write each file to the right folder for the target version
+- [ ] **5.8 Procedural tail example (1.2.9), tests, documentation and release** (needs 5.3, 5.4, 5.5, 5.6, 5.7)
+
+## Milestone 6: Origins module
+
+- [ ] **6.1 Confirm which Origins builds to support and their file layout on 1.21.1** (owner) (needs nothing)
+- [ ] **6.2 Design how add-on modules plug into the compiler** (owner) (needs 5.7, 6.1)
+  - [ ] 6.2.1 How a module is switched on in `beacon.toml`
+  - [ ] 6.2.2 What a module may add: resource types, checks, new `on` events
+- [ ] **6.3 Module loading in the compiler** (needs 6.2)
+- [ ] **6.4 Origins resource types: powers, origins, layers** (needs 6.1, 6.3)
+- [ ] **6.5 Typed powers** (needs 6.4)
+  - [ ] 6.5.1 Find a source for the list of power types and their fields, and check its licence
+  - [ ] 6.5.2 Check field names and types at build time
+  - [ ] 6.5.3 Let a power refer to a Beacon function by name, checked by the compiler
+- [ ] **6.6 A complete example origin, documentation and release** (needs 6.5)
+
+## Milestone 7: Maths for animation
+
+- [ ] **7.1 Design the decimal type** (owner) (needs 4.10)
+  - [ ] 7.1.1 Scale factor, range and overflow behaviour
+  - [ ] 7.1.2 Literal syntax and conversion to and from `int`
+- [ ] **7.2 Decimal type in the checker and lowering** (needs 7.1, 3.7, 3.10)
+  - [ ] 7.2.1 Addition, subtraction and comparison
+  - [ ] 7.2.2 Multiplication and division with rescaling
+- [ ] **7.3 Inserting decimals into commands as real decimal numbers** (needs 7.2, 3.16)
+- [ ] **7.4 Maths functions** (needs 7.2, 5.3)
+  - [ ] 7.4.1 `abs`, `min`, `max`, `clamp`, `lerp`
+  - [ ] 7.4.2 `sqrt`
+  - [ ] 7.4.3 `sin`, `cos`, `atan2`
+- [ ] **7.5 Vectors** (needs 7.3, 7.4)
+  - [ ] 7.5.1 A three-part vector type with add, subtract, scale, dot, cross, length, normalise
+  - [ ] 7.5.2 Reading an entity's position and rotation into a vector
+  - [ ] 7.5.3 Applying a vector back to an entity
+- [ ] **7.6 Display-entity helpers and a procedural animation example** (needs 7.5)
+  - [ ] 7.6.1 Measure how many commands the example runs per tick
+- [ ] **7.7 Tests, documentation and release** (needs 7.6)
+
+## Milestone 8: More versions
+
+- [ ] **8.1 Version data** (needs 2.10)
+  - [ ] 8.1.1 Choose the data source for pack formats and command trees, and check its licence
+  - [ ] 8.1.2 Script that refreshes the data files
+- [ ] **8.2 Capability table** (needs 8.1, 3.18)
+  - [ ] 8.2.1 List every Minecraft feature the lowering relies on (macros, `return`, folder names, `pack.mcmeta` fields)
+  - [ ] 8.2.2 Record which versions have each one
+- [ ] **8.3 Target setting** (needs 8.2)
+  - [ ] 8.3.1 `target` in `beacon.toml` and on the command line
+  - [ ] 8.3.2 Error naming the minimum version when a feature is unavailable on the target
+- [ ] **8.4 Versions newer than 1.21.1, up to the latest** (needs 8.3)
+- [ ] **8.5 Older versions, with alternative lowering where a feature is missing** (needs 8.3)
+  - [ ] 8.5.1 1.20.2 to 1.20.6
+  - [ ] 8.5.2 1.20 and 1.20.1 (no macros)
+  - [ ] 8.5.3 1.15 to 1.19 (no `return`)
+  - [ ] 8.5.4 1.13 and 1.14 (no storage)
+- [ ] **8.6 Building for several versions in one run** (needs 8.4, 8.5)
+- [ ] **8.7 Snapshot tests per version and an in-game check per version group** (owner for the in-game part) (needs 8.4, 8.5, 8.6)
+
+## Milestone 9: Polish
+
+- [ ] **9.1 Language server** (needs 3.7, 4.5)
+  - [ ] 9.1.1 Server that reports errors as you type
+  - [ ] 9.1.2 Go to definition and hover
+  - [ ] 9.1.3 Completion for names and keywords
+  - [ ] 9.1.4 VS Code extension starts the server
+- [ ] **9.2 Checking raw commands against the target version** (needs 3.1, 8.1)
+  - [ ] 9.2.1 Command names and structure
+  - [ ] 9.2.2 Arguments such as selectors, positions and NBT, added gradually
+- [ ] **9.3 Optimiser** (needs 3.17)
+  - [ ] 9.3.1 Inline generated functions that are used once
+  - [ ] 9.3.2 Fold constant arithmetic
+  - [ ] 9.3.3 Remove generated functions nothing calls
+  - [ ] 9.3.4 Reuse temporary slots
+- [ ] **9.4 `recursive` functions using a call stack** (needs 3.13, 3.16)
+- [ ] **9.5 Standard library packaging** (needs 5.6, 7.4)
+- [ ] **9.6 Standalone program for Windows, macOS and Linux** (needs 4.10)
+- [ ] **9.7 Automated in-game tests on a headless server** (needs 2.3, 3.18)
+- [ ] **9.8 Documentation website** (needs 4.6)

@@ -1,0 +1,9 @@
+on load { /say hi }
+
+on tick {
+    /say hi
+} /say bye
+
+void after() {
+    /say still parsed
+}

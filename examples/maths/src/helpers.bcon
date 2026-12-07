@@ -1,0 +1,50 @@
+# Maths helpers: functions with parameters and return values.
+#
+# Other files call these by path, for example helpers.clamp(x, 0, 10).
+
+int abs(int x) {
+    if (x < 0) {
+        return -x
+    }
+    return x
+}
+
+int min(int a, int b) {
+    if (a < b) {
+        return a
+    }
+    return b
+}
+
+int max(int a, int b) {
+    if (a > b) {
+        return a
+    }
+    return b
+}
+
+int clamp(int x, int low, int high) {
+    return max(low, min(x, high))
+}
+
+bool is_even(int x) {
+    return x % 2 == 0
+}
+
+int power(int base, int exponent) {
+    int result = 1
+    for (int i = 0; i < exponent; i += 1) {
+        result *= base
+    }
+    return result
+}
+
+# Greatest common divisor.
+int gcd(int a, int b) {
+    while (b != 0) {
+        int rest = a % b
+        a = b
+        b = rest
+    }
+    return a
+}

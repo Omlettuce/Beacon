@@ -1,0 +1,26 @@
+# Mixed project: Beacon source next to a hand-written data/ folder.
+#
+# The data/ folder is copied into the built pack unchanged. It holds two
+# functions, a predicate, and its own tick tag, which has to be merged with
+# the tick tag Beacon generates.
+#
+# Only raw commands are used, so this example compiles with the first version
+# of the compiler (milestone 2).
+
+on load {
+    /function mixed:handwritten/welcome
+}
+
+on tick {
+    /execute as @a at @s if predicate mixed:is_sneaking run function mixed:main/sneak_sparkle
+}
+
+# Called by the raw command in the tick block above.
+void sneak_sparkle() {
+    /particle minecraft:happy_villager ~ ~1 ~ 0.3 0.3 0.3 0 1
+}
+
+# Called by the hand-written data/mixed/function/handwritten/tick.mcfunction.
+void glow() {
+    /particle minecraft:glow ~ ~1 ~ 0.3 0.5 0.3 0 1
+}

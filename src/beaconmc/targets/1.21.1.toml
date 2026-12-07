@@ -1,0 +1,13 @@
+# Minecraft Java Edition 1.21.1.
+#
+# Everything the compiler knows about one Minecraft version is in a file like
+# this. To add a version, add a file named after it; no code changes.
+
+version = "1.21.1"
+pack_format = 48
+
+# Folder names under data/<namespace>/. Before 1.21 these were plural
+# ("functions", "tags/functions").
+[folders]
+function = "function"
+function_tag = "tags/function"

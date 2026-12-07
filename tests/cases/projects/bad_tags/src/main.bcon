@@ -1,0 +1,7 @@
+on load {
+    /say hi
+}
+
+on tick {
+    /say hi
+}

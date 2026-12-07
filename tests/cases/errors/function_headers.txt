@@ -1,0 +1,32 @@
+src/main.bcon:1:6: error: `swingLeft` cannot be the name of a function
+    1 | void swingLeft() {
+      |      ^^^^^^^^^
+  hint: A function name becomes part of a Minecraft function name, so it must use `a-z`, `0-9` and `_`, and start with a letter. Try `swing_left`.
+
+src/main.bcon:5:6: error: `_hidden` cannot be the name of a function
+    5 | void _hidden() {
+      |      ^^^^^^^
+  hint: A function name becomes part of a Minecraft function name, so it must use `a-z`, `0-9` and `_`, and start with a letter. Try `hidden`.
+
+src/main.bcon:8:6: error: `if` is a reserved word and cannot be the name of a function
+    8 | void if() {
+      |      ^^
+
+src/main.bcon:11:6: error: expected the name of the function after `void`, not `(`
+   11 | void () {
+      |      ^
+
+src/main.bcon:14:21: error: expected `(` after the name of the function, not `{`
+   14 | void no_parentheses {
+      |                     ^
+  hint: A function is written `void no_parentheses() { ... }`.
+
+src/main.bcon:18:17: error: expected `)`, not `{`
+   18 | void half_open( {
+      |                 ^
+  hint: A function is written `void half_open() { ... }`.
+
+src/main.bcon:21:21: error: parameters are not supported yet
+   21 | void with_parameter(int speed) {
+      |                     ^^^
+  hint: This version of the compiler builds `void` functions without parameters and `on load` / `on tick` blocks, with commands inside them.

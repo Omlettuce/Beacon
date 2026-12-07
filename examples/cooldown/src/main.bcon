@@ -1,0 +1,34 @@
+# Cooldown ability: a dash that each player can use once every five seconds.
+#
+# A player uses it with: /trigger dash
+
+entity int cooldown
+
+on load {
+    /scoreboard objectives add dash trigger
+}
+
+void dash() {
+    if (@s.cooldown > 0) {
+        /tellraw @s {"text":"Dash is not ready","color":"red"}
+    } else {
+        @s.cooldown = 100
+        /effect give @s minecraft:speed 2 3 true
+        /playsound minecraft:entity.ender_dragon.flap player @s
+    }
+}
+
+on tick {
+    /scoreboard players enable @a dash
+
+    as @a[scores={dash=1..}] at @s {
+        /scoreboard players set @s dash 0
+        dash()
+    }
+
+    as @a {
+        if (@s.cooldown > 0) {
+            @s.cooldown -= 1
+        }
+    }
+}

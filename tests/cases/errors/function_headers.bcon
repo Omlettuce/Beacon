@@ -1,0 +1,26 @@
+void swingLeft() {
+    /say a capital letter
+}
+
+void _hidden() {
+}
+
+void if() {
+}
+
+void () {
+}
+
+void no_parentheses {
+    /say hi
+}
+
+void half_open( {
+}
+
+void with_parameter(int speed) {
+    /say hi
+}
+
+void fine() {
+}

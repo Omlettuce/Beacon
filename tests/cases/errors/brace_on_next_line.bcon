@@ -1,0 +1,10 @@
+void dash()
+{
+    /say the block is still read, so this is the only message
+}
+
+on tick
+
+{
+    /say same here
+}

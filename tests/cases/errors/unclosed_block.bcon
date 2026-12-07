@@ -1,0 +1,6 @@
+on load {
+    /say the closing brace of this block is missing
+
+void after() {
+    /say hi
+}

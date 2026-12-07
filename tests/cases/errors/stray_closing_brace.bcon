@@ -1,0 +1,8 @@
+on load {
+    /say hi
+}
+}
+
+void after() {
+    /say still parsed
+}

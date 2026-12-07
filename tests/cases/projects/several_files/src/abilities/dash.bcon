@@ -1,0 +1,10 @@
+# The same function name as in main.bcon. The file's path keeps them apart.
+void start() {
+    /effect give @s minecraft:speed 2 3 true
+    /execute at @s run playsound minecraft:entity.ender_dragon.flap player @a ~ ~ ~ \
+        1 1.4
+}
+
+on tick {
+    /say abilities/dash, tick block
+}

@@ -1,0 +1,4 @@
+src/main.bcon:5:1: error: this becomes the function `collide:main/report`, but the project's own file `data/collide/function/main/report.mcfunction` is that function too
+    5 | void report() {
+      | ^^^^^^^^^^^^^
+  hint: Rename one of them, or delete the hand-written file.

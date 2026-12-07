@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "beaconmc"
+version = "0.1.0.dev0"
+description = "Compiler for Beacon, a small language that builds Minecraft datapacks"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "pyright>=1.1.390",
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
+
+[project.scripts]
+beaconmc = "beaconmc.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/beaconmc"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # import order
+    "N",    # naming
+    "UP",   # modern Python idioms
+    "B",    # likely bugs
+    "C4",   # comprehensions
+    "SIM",  # simplifications
+    "PTH",  # pathlib instead of os.path
+    "RUF",  # Ruff's own rules
+]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.12"

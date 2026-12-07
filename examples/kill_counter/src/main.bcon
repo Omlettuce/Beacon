@@ -1,0 +1,30 @@
+# Kill counter: every ten zombie kills earns a player an emerald.
+#
+# Minecraft itself adds to zombie_kills, because that value tracks a statistic.
+#
+# See your totals with: /function kills:main/report
+
+entity int zombie_kills tracks minecraft.killed:minecraft.zombie
+entity int rewards
+
+on tick {
+    as @a {
+        if (@s.zombie_kills >= 10) {
+            @s.zombie_kills -= 10
+            @s.rewards += 1
+            /give @s minecraft:emerald 1
+            /tellraw @s {"text":"Ten zombies down. Rewards earned: ${@s.rewards}","color":"green"}
+        }
+    }
+}
+
+void report() {
+    /tellraw @s "Zombies since your last reward: ${@s.zombie_kills}"
+    /tellraw @s "Rewards earned: ${@s.rewards}"
+}
+
+# Run from chat with: /function kills:main/reset_all
+void reset_all() {
+    @a.zombie_kills = 0
+    @a.rewards = 0
+}

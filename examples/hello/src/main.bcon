@@ -1,0 +1,20 @@
+# Hello: the smallest useful Beacon project.
+#
+# Everything here is a raw Minecraft command, so this example compiles with the
+# first version of the compiler (milestone 2). The tick counter is kept with
+# plain scoreboard commands for the same reason.
+
+on load {
+    /scoreboard objectives add hello_ticks dummy
+    /scoreboard players set #ticks hello_ticks 0
+    /tellraw @a {"text":"Hello from Beacon","color":"gold"}
+}
+
+on tick {
+    /scoreboard players add #ticks hello_ticks 1
+}
+
+# Run from chat with: /function hello:main/report
+void report() {
+    /tellraw @a ["Ticks since load: ",{"score":{"name":"#ticks","objective":"hello_ticks"}}]
+}

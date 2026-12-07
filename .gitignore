@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+dist/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# Datapacks built by Beacon. Every example sets output = "build".
+build/
