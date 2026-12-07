@@ -1,0 +1,26 @@
+# Raycast: marks the first block the player is looking at, up to ten blocks away.
+#
+# Run from chat with: /function raycast:main/look
+
+void look() {
+    int steps = 0
+    bool hit = false
+
+    # Start at the player's eyes, then walk forward a tenth of a block at a time.
+    anchored eyes positioned ^ ^ ^ {
+        while (steps < 100 && !hit; positioned ^ ^ ^0.1) {
+            if (block ~ ~ ~ #minecraft:air) {
+                steps += 1
+            } else {
+                hit = true
+                /particle minecraft:flame ^ ^ ^-0.15 0 0 0 0 5
+            }
+        }
+    }
+
+    if (hit) {
+        /tellraw @s "Hit a block after ${steps} steps"
+    } else {
+        /tellraw @s "Nothing within ten blocks"
+    }
+}

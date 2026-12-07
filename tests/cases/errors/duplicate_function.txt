@@ -1,0 +1,9 @@
+src/main.bcon:8:6: error: there is already a function called `dash` in this file
+    8 | void dash() {
+      |      ^^^^
+  hint: The first one is on line 1. Give one of them another name.
+
+src/main.bcon:12:6: error: there is already a function called `dash` in this file
+   12 | void dash() {
+      |      ^^^^
+  hint: The first one is on line 1. Give one of them another name.

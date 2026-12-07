@@ -1,0 +1,8 @@
+data/minecraft/tags/function/load.json:4:5: error: this function tag is not valid JSON: Expecting ',' delimiter
+    4 |     "tags:comma_missing_above"
+      |     ^
+
+data/minecraft/tags/function/tick.json:1:1: error: a function tag must be an object with a list called `values`
+    1 | ["tags:by_hand"]
+      | ^
+  hint: Beacon adds its own functions to this tag, so it has to be able to read it.

@@ -1,0 +1,7 @@
+src/main.bcon:1:12: error: the `{` must be on the same line as `void dash()`
+    1 | void dash()
+      |            ^
+
+src/main.bcon:6:8: error: the `{` must be on the same line as `on tick`
+    6 | on tick
+      |        ^

@@ -1,0 +1,19 @@
+src/main.bcon:2:5: error: this command is empty
+    2 |     /
+      |     ^
+  hint: Write the Minecraft command after the slash, such as `/say hello`.
+
+src/main.bcon:3:34: error: inserting a value with `${...}` is not supported yet
+    3 |     /tellraw @s "Rewards earned: ${@s.rewards}"
+      |                                  ^^
+  hint: Write `\${` if the command needs the plain characters `${`.
+
+src/main.bcon:5:5: error: expected a command, not `still`
+    5 |     still text
+      |     ^^^^^
+  hint: A command starts with `/` and has a line to itself.
+
+src/main.bcon:8:18: error: this `{` is never closed
+    8 | void swallowed() {
+      |                  ^
+  hint: Add a `}` on a line of its own where the block ends.

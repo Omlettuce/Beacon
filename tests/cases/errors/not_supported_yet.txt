@@ -1,0 +1,43 @@
+src/main.bcon:4:1: error: `int` is not supported yet
+    4 | int ticks_left = 0
+      | ^^^
+  hint: This version of the compiler builds `void` functions without parameters and `on load` / `on tick` blocks, with commands inside them.
+
+src/main.bcon:5:1: error: `entity` is not supported yet
+    5 | entity int cooldown
+      | ^^^^^^
+  hint: This version of the compiler builds `void` functions without parameters and `on load` / `on tick` blocks, with commands inside them.
+
+src/main.bcon:6:1: error: `const` is not supported yet
+    6 | const int SEGMENTS = 4
+      | ^^^^^
+  hint: This version of the compiler builds `void` functions without parameters and `on load` / `on tick` blocks, with commands inside them.
+
+src/main.bcon:8:1: error: `int` is not supported yet
+    8 | int double(int x) {
+      | ^^^
+  hint: This version of the compiler builds `void` functions without parameters and `on load` / `on tick` blocks, with commands inside them.
+
+src/main.bcon:13:5: error: `if` is not supported yet
+   13 |     if (@s.cooldown > 0) {
+      |     ^^
+  hint: This version of the compiler builds `void` functions without parameters and `on load` / `on tick` blocks, with commands inside them.
+
+src/main.bcon:18:5: error: expected a command, not `ticks_left`
+   18 |     ticks_left -= 1
+      |     ^^^^^^^^^^
+  hint: A command starts with `/` and has a line to itself.
+
+src/main.bcon:19:5: error: expected a command, not `helper`
+   19 |     helper()
+      |     ^^^^^^
+  hint: A command starts with `/` and has a line to itself.
+
+src/main.bcon:20:5: error: `as` is not supported yet
+   20 |     as @a at @s {
+      |     ^^
+  hint: This version of the compiler builds `void` functions without parameters and `on load` / `on tick` blocks, with commands inside them.
+
+src/main.bcon:26:1: error: expected a function or an `on load` / `on tick` block, not `something`
+   26 | something else
+      | ^^^^^^^^^

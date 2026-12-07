@@ -1,0 +1,9 @@
+src/main.bcon:1:9: error: this `{` is never closed
+    1 | on load {
+      |         ^
+  hint: Add a `}` on a line of its own where the block ends.
+
+src/main.bcon:4:1: error: a function cannot be declared inside a block
+    4 | void after() {
+      | ^^^^
+  hint: Check whether a `}` is missing above this line.

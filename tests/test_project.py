@@ -1,0 +1,292 @@
+from pathlib import Path
+
+import pytest
+
+from beaconmc.diagnostics import Diagnostics, render_all
+from beaconmc.naming import is_path_name, suggest_path_name
+from beaconmc.project import NoProjectError, Project, load_project
+from harness import EXAMPLES, write_project
+
+TOML = 'namespace = "demo"\n'
+
+
+def load(root: Path) -> tuple[Project, Diagnostics]:
+    diagnostics = Diagnostics()
+    return load_project(root, diagnostics), diagnostics
+
+
+def messages(diagnostics: Diagnostics) -> list[str]:
+    return [item.message for item in diagnostics.in_order()]
+
+
+def located(diagnostics: Diagnostics) -> list[tuple[str, int, int]]:
+    """Each message with the line and column it points at."""
+    return [(item.message, item.span.line, item.span.column) for item in diagnostics.in_order()]
+
+
+# --- names -------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", ["a", "main", "tail_2", "x9_"])
+def test_allowed_path_names(name: str) -> None:
+    assert is_path_name(name)
+
+
+@pytest.mark.parametrize("name", ["", "Main", "swingLeft", "2fast", "_hidden", "my-file", "a.b"])
+def test_path_names_that_are_not_allowed(name: str) -> None:
+    assert not is_path_name(name)
+
+
+@pytest.mark.parametrize(
+    ("name", "suggestion"),
+    [
+        ("swingLeft", "swing_left"),
+        ("Main", "main"),
+        ("my-file", "my_file"),
+        ("2fast", "fast"),
+        ("_hidden", "hidden"),
+        ("If", None),  # `if` is a reserved word
+        ("---", None),
+    ],
+)
+def test_suggested_names(name: str, suggestion: str | None) -> None:
+    assert suggest_path_name(name) == suggestion
+
+
+# --- the examples ------------------------------------------------------------
+
+
+def test_hello_example() -> None:
+    project, diagnostics = load(EXAMPLES / "hello")
+    assert len(diagnostics) == 0
+    assert project.config is not None
+    assert project.config.namespace == "hello"
+    assert project.config.description == "Hello from Beacon"
+    assert project.config.output == (EXAMPLES / "hello" / "build").resolve()
+    assert [module.path for module in project.modules] == [("main",)]
+    assert project.modules[0].source.name == "src/main.bcon"
+    assert project.data_folder is None
+
+
+def test_mixed_example_has_a_data_folder() -> None:
+    project, diagnostics = load(EXAMPLES / "mixed")
+    assert len(diagnostics) == 0
+    assert project.data_folder == (EXAMPLES / "mixed" / "data").resolve()
+
+
+def test_files_come_in_alphabetical_order_of_path() -> None:
+    project, diagnostics = load(EXAMPLES / "multifile")
+    assert len(diagnostics) == 0
+    assert [module.dotted for module in project.modules] == [
+        "game.mobs",
+        "game.players",
+        "game.round",
+        "main",
+        "util.text",
+    ]
+    assert project.modules[0].slashed == "game/mobs"
+    assert project.modules[0].source.name == "src/game/mobs.bcon"
+
+
+# --- beacon.toml -------------------------------------------------------------
+
+
+def test_a_folder_without_beacon_toml_is_not_a_project(tmp_path: Path) -> None:
+    with pytest.raises(NoProjectError, match=r"there is no beacon\.toml in"):
+        load(tmp_path)
+
+
+def test_description_and_output_have_defaults(tmp_path: Path) -> None:
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": TOML}))
+    assert len(diagnostics) == 0
+    assert project.config is not None
+    assert project.config.description == ""
+    assert project.config.output == tmp_path.resolve() / "build"
+    assert project.modules == ()
+
+
+def test_output_may_be_an_absolute_path(tmp_path: Path) -> None:
+    project_folder = tmp_path / "project"
+    target = (tmp_path / "world" / "datapacks" / "demo").resolve()
+    toml = TOML + f"output = '{target}'\n"
+    project, diagnostics = load(write_project(project_folder, {"beacon.toml": toml}))
+    assert len(diagnostics) == 0
+    assert project.config is not None
+    assert project.config.output == target
+
+
+def test_missing_namespace(tmp_path: Path) -> None:
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": 'output = "build"\n'}))
+    assert project.config is None
+    assert render_all(diagnostics.in_order()) == (
+        "beacon.toml:1:1: error: beacon.toml does not set `namespace`\n"
+        "    1 | output = \"build\"\n"
+        "      | ^\n"
+        "  hint: Add a line such as `namespace = \"mypack\"`. "
+        "Every function in the pack is named `<namespace>:...`.\n"
+    )  # fmt: skip
+
+
+def test_toml_syntax_error_has_a_position(tmp_path: Path) -> None:
+    toml = 'namespace = "demo"\ndescription = \n'
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert project.config is None
+    rendered = render_all(diagnostics.in_order())
+    assert rendered.startswith("beacon.toml:2:15: error: beacon.toml cannot be read: ")
+    assert "at line" not in rendered
+
+
+def test_unknown_setting(tmp_path: Path) -> None:
+    toml = TOML + 'namspace = "typo"\n'
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert project.config is not None  # the rest of the file is still usable
+    assert render_all(diagnostics.in_order()) == (
+        "beacon.toml:2:1: error: `namspace` is not a setting Beacon knows\n"
+        "    2 | namspace = \"typo\"\n"
+        "      | ^^^^^^^^\n"
+        "  hint: The settings are `namespace`, `description` and `output`.\n"
+    )  # fmt: skip
+
+
+def test_unknown_table(tmp_path: Path) -> None:
+    toml = TOML + "\n[modules]\norigins = true\n"
+    _, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert render_all(diagnostics.in_order()).startswith(
+        "beacon.toml:3:2: error: `modules` is not a setting Beacon knows\n"
+    )
+
+
+def test_setting_of_the_wrong_type(tmp_path: Path) -> None:
+    toml = "namespace = 5\ndescription = true\noutput = []\n"
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert project.config is None
+    assert located(diagnostics) == [
+        ("`namespace` must be text in quotes", 1, 13),
+        ("`description` must be text in quotes", 2, 15),
+        ("`output` must be text in quotes", 3, 10),
+    ]
+
+
+def test_namespace_that_is_not_allowed(tmp_path: Path) -> None:
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": 'namespace = "MyPack"\n'}))
+    assert project.config is None
+    assert render_all(diagnostics.in_order()) == (
+        "beacon.toml:1:13: error: `MyPack` cannot be a namespace\n"
+        "    1 | namespace = \"MyPack\"\n"
+        "      |             ^^^^^^^^\n"
+        "  hint: A namespace must use `a-z`, `0-9` and `_`, and start with a letter. "
+        "Try `my_pack`.\n"
+    )  # fmt: skip
+
+
+def test_namespace_minecraft_is_refused(tmp_path: Path) -> None:
+    toml = 'namespace = "minecraft"\n'
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert project.config is None
+    assert messages(diagnostics) == ["the namespace `minecraft` belongs to the game"]
+
+
+@pytest.mark.parametrize(
+    ("output", "message"),
+    [
+        ("", "`output` is empty"),
+        (".", "the output folder cannot be the project folder or a folder around it"),
+        ("..", "the output folder cannot be the project folder or a folder around it"),
+        ("src", "the output folder cannot be inside `src/`"),
+        ("src/out", "the output folder cannot be inside `src/`"),
+        ("data/built", "the output folder cannot be inside `data/`"),
+    ],
+)
+def test_output_folders_that_are_refused(tmp_path: Path, output: str, message: str) -> None:
+    toml = TOML + f'output = "{output}"\n'
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert project.config is None
+    assert messages(diagnostics) == [message]
+    assert diagnostics.in_order()[0].span.line == 2
+
+
+def test_byte_order_mark_in_beacon_toml(tmp_path: Path) -> None:
+    files = {"beacon.toml": b"\xef\xbb\xbf" + TOML.encode()}
+    project, diagnostics = load(write_project(tmp_path, files))
+    assert project.config is not None
+    assert messages(diagnostics) == [
+        "this file starts with a byte-order mark, which Minecraft and Beacon do not accept"
+    ]
+
+
+def test_beacon_toml_that_is_not_utf8(tmp_path: Path) -> None:
+    files = {"beacon.toml": b'namespace = "demo"\ndescription = "caf\xe9"\n'}
+    project, diagnostics = load(write_project(tmp_path, files))
+    assert project.config is None
+    assert located(diagnostics) == [("this file is not valid UTF-8", 2, 19)]
+
+
+# --- source files ------------------------------------------------------------
+
+
+def test_only_bcon_files_under_src_are_sources(tmp_path: Path) -> None:
+    files = {
+        "beacon.toml": TOML,
+        "src/main.bcon": "",
+        "src/notes.txt": "",
+        "src/deep/er/file.bcon": "",
+        "other/skipped.bcon": "",
+    }
+    project, diagnostics = load(write_project(tmp_path, files))
+    assert len(diagnostics) == 0
+    assert [module.dotted for module in project.modules] == ["deep.er.file", "main"]
+
+
+def test_file_name_with_a_capital_letter(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/swingLeft.bcon": "void go() {\n}\n"}
+    project, diagnostics = load(write_project(tmp_path, files))
+    assert len(project.modules) == 1  # still read, so its other mistakes are reported too
+    assert render_all(diagnostics.in_order()) == (
+        "src/swingLeft.bcon:1:1: error: the file name `swingLeft.bcon` is not allowed\n"
+        "    1 | void go() {\n"
+        "      | ^\n"
+        "  hint: File and folder names become part of a Minecraft function name, so they must "
+        "use `a-z`, `0-9` and `_`, and start with a letter. Try `swing_left.bcon`.\n"
+    )  # fmt: skip
+
+
+def test_a_bad_folder_name_is_reported_once(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/My-Tail/a.bcon": "", "src/My-Tail/b.bcon": ""}
+    _, diagnostics = load(write_project(tmp_path, files))
+    assert messages(diagnostics) == ["the folder name `My-Tail` is not allowed"]
+    assert (diagnostics.in_order()[0].hint or "").endswith("Try `my_tail`.")
+
+
+def test_file_name_with_a_dot_in_it(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/a.b.bcon": ""}
+    _, diagnostics = load(write_project(tmp_path, files))
+    assert messages(diagnostics) == ["the file name `a.b.bcon` is not allowed"]
+
+
+def test_uppercase_extension(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/main.BCON": ""}
+    _, diagnostics = load(write_project(tmp_path, files))
+    assert messages(diagnostics) == ["the file extension `.BCON` must be lowercase"]
+    assert diagnostics.in_order()[0].hint == "Rename the file to `main.bcon`."
+
+
+def test_file_beside_a_folder_of_the_same_name(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/game.bcon": "", "src/game/round.bcon": ""}
+    _, diagnostics = load(write_project(tmp_path, files))
+    assert render_all(diagnostics.in_order()) == (
+        "src/game.bcon:1:1: error: `src/game.bcon` and the folder `src/game/` have the same name\n"
+        "  hint: Rename one of them. Both would be `game` in Beacon code.\n"
+    )
+
+
+def test_an_empty_folder_of_the_same_name_is_fine(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/game.bcon": "", "src/game/readme.txt": ""}
+    _, diagnostics = load(write_project(tmp_path, files))
+    assert len(diagnostics) == 0
+
+
+def test_source_file_that_is_not_utf8_is_left_out(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/main.bcon": b"on load {\n    /say caf\xe9\n}\n"}
+    project, diagnostics = load(write_project(tmp_path, files))
+    assert project.modules == ()
+    assert located(diagnostics) == [("this file is not valid UTF-8", 2, 13)]

@@ -1,0 +1,10 @@
+on load {
+    /
+    /tellraw @s "Rewards earned: ${@s.rewards}"
+    /say the next line does not belong to a command
+    still text
+}
+
+void swallowed() {
+    /say this backslash joins the closing brace onto the command \
+}

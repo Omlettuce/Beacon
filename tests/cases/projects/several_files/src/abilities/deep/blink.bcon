@@ -1,0 +1,7 @@
+on load {
+    /say abilities/deep/blink, load block
+}
+
+void go() {
+    /tp @s ^ ^ ^5
+}

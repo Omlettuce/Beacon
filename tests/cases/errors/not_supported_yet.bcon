@@ -1,0 +1,26 @@
+# Parts of the language that the walking skeleton does not build yet. Each one
+# is reported once, and the commands around them are still read.
+
+int ticks_left = 0
+entity int cooldown
+const int SEGMENTS = 4
+
+int double(int x) {
+    return x * 2
+}
+
+void dash() {
+    if (@s.cooldown > 0) {
+        /tellraw @s "Not ready"
+    } else {
+        @s.cooldown = 100
+    }
+    ticks_left -= 1
+    helper()
+    as @a at @s {
+        /particle minecraft:flame ~ ~1 ~
+    }
+    /say this command is fine
+}
+
+something else

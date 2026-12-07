@@ -1,0 +1,9 @@
+# Messages shown to every player.
+
+void round_started(int number) {
+    /title @a title {"text":"Round ${number}","color":"gold"}
+}
+
+void round_over(int number) {
+    /title @a title {"text":"Round ${number} over","color":"gray"}
+}

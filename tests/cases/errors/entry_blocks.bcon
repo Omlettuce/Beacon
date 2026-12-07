@@ -1,0 +1,12 @@
+on {
+}
+
+on reload {
+    /say hi
+}
+
+on load
+/say hi
+
+on tick tock {
+}

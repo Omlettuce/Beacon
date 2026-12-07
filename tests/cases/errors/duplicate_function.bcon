@@ -1,0 +1,14 @@
+void dash() {
+    /say first
+}
+
+on load {
+}
+
+void dash() {
+    /say second
+}
+
+void dash() {
+    /say third
+}

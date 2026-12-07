@@ -1,0 +1,64 @@
+# Countdown timer: counts down from ten seconds, then launches fireworks.
+#
+# Start it with: /function countdown:main/start
+
+int ticks_left = 0
+bool running = false
+
+void start() {
+    ticks_left = 200
+    running = true
+    /title @a title {"text":"Get ready","color":"yellow"}
+}
+
+# Shows the time left as a column of particles above every player,
+# one particle for each second.
+void draw_bar(int seconds) {
+    as @a at @s {
+        int drawn = 0
+        while (drawn < seconds) {
+            /particle minecraft:end_rod ~ ~${drawn + 3} ~ 0 0 0 0 1
+            drawn += 1
+        }
+    }
+}
+
+# Launches five fireworks above every player.
+# The summon command is split over several lines: a backslash at the end of a
+# line carries the command on to the next line.
+void finish() {
+    /title @a title {"text":"Go!","color":"green"}
+    as @a at @s {
+        for (int i = 0; i < 5; i += 1) {
+            /summon minecraft:firework_rocket ~ ~${i} ~ {\
+                LifeTime:20,\
+                FireworksItem:{\
+                    id:"minecraft:firework_rocket",\
+                    count:1,\
+                    components:{"minecraft:fireworks":{explosions:[\
+                        {shape:"small_ball",colors:[I;65280]}\
+                    ]}}\
+                }\
+            }
+        }
+    }
+}
+
+on tick {
+    if (running) {
+        ticks_left -= 1
+        if (ticks_left % 20 == 0) {
+            int seconds = ticks_left / 20
+            if (seconds > 3) {
+                /title @a actionbar {"text":"${seconds} seconds left"}
+            } else if (seconds > 0) {
+                /title @a actionbar {"text":"${seconds}","color":"red","bold":true}
+            }
+            draw_bar(seconds)
+        }
+        if (ticks_left <= 0) {
+            running = false
+            finish()
+        }
+    }
+}

@@ -1,0 +1,7 @@
+void fine() {
+    /say no clash
+}
+
+void report() {
+    /say from Beacon
+}

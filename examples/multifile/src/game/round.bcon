@@ -1,0 +1,27 @@
+# One round of the arena game lasts thirty seconds, or until every mob is dead.
+#
+# These variables have starting values, so they go back to them on /reload.
+
+int number = 0
+int ticks_left = 0
+bool active = false
+
+void start() {
+    number += 1
+    ticks_left = 600
+    active = true
+    game.players.reset()
+    util.text.round_started(number)
+    game.mobs.spawn_wave(number)
+}
+
+void tick() {
+    if (active) {
+        ticks_left -= 1
+        if (ticks_left <= 0 || !entity @e[tag=arena_mob]) {
+            active = false
+            game.mobs.reset()
+            util.text.round_over(number)
+        }
+    }
+}

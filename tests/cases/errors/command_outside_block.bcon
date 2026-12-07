@@ -1,0 +1,5 @@
+/say this command is not inside anything
+
+on load {
+    /say this one is fine
+}

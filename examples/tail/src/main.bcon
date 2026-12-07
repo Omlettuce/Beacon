@@ -1,0 +1,48 @@
+# Procedural tail: a chain of block displays that trails behind a player.
+#
+# This example uses build-time features (const and const for), which are
+# planned for milestone 5. It is not part of v0.1.
+#
+# Give yourself a tail with: /function tail:main/attach
+# Remove it with:            /function tail:main/detach
+
+const int SEGMENTS = 6
+
+void attach() {
+    /tag @s add tail_owner
+    # A backslash at the end of a line carries the command on to the next line.
+    const for (int i = 0; i < SEGMENTS; i += 1) {
+        /summon minecraft:block_display ~ ~ ~ {\
+            Tags:["tail","tail_${i}"],\
+            teleport_duration:2,\
+            block_state:{Name:"minecraft:lime_wool"},\
+            transformation:{\
+                translation:[-0.15f,-0.15f,-0.15f],\
+                left_rotation:[0f,0f,0f,1f],\
+                scale:[0.3f,0.3f,0.3f],\
+                right_rotation:[0f,0f,0f,1f]\
+            }\
+        }
+    }
+}
+
+void detach() {
+    /tag @s remove tail_owner
+    /kill @e[tag=tail]
+}
+
+on tick {
+    # The first segment sits just behind the owner's back.
+    as @a[tag=tail_owner,limit=1] at @s rotated ~ 0 {
+        /tp @e[tag=tail_0,limit=1] ^ ^0.8 ^-0.4 ~ ~
+    }
+
+    # Every other segment turns to face the segment in front of it,
+    # then moves to a fixed distance behind that segment.
+    const for (int i = 1; i < SEGMENTS; i += 1) {
+        /execute as @e[tag=tail_${i},limit=1] at @s \
+            facing entity @e[tag=tail_${i - 1},limit=1] feet \
+            positioned as @e[tag=tail_${i - 1},limit=1] \
+            run tp @s ^ ^ ^-0.3 ~ ~
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "merge:by_hand/first",
+    {
+      "id": "other_pack:maybe_missing",
+      "required": false
+    },
+    "merge:_beacon/main/load-0"
+  ]
+}

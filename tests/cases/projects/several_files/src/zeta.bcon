@@ -1,0 +1,7 @@
+on tick {
+    /say zeta, first tick block
+}
+
+on tick {
+    /say zeta, second tick block
+}

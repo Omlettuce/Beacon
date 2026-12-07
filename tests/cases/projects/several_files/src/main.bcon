@@ -1,0 +1,17 @@
+on load {
+    /say main, first load block
+}
+
+void start() {
+    /function demo:abilities/dash/start
+}
+
+on tick {
+    /say main, tick block
+}
+
+on load {
+    /say main, second load block
+}
+
+void nothing() { }

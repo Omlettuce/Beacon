@@ -1,0 +1,9 @@
+src/main.bcon:1:9: error: this `{` is never closed
+    1 | on load {
+      |         ^
+  hint: Add a `}` on a line of its own where the block ends.
+
+src/main.bcon:2:13: error: this backslash ends the last line of the file, so there is no line to join
+    2 |     /say hi \
+      |             ^
+  hint: Remove the backslash, or write the rest of the command on the next line.

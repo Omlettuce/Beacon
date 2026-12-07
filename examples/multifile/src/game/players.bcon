@@ -1,0 +1,34 @@
+# Every player starts a round with three lives and loses one each time they die.
+#
+# Minecraft adds to deaths by itself, because that value tracks a statistic.
+
+entity int lives
+entity int deaths tracks deathCount
+
+void reset() {
+    @a.lives = 3
+    @a.deaths = 0
+}
+
+void tick() {
+    as @a {
+        if (@s.deaths > 0) {
+            @s.deaths = 0
+            if (game.round.active) {
+                lose_life()
+            }
+        }
+    }
+}
+
+# Runs as the player who died.
+void lose_life() {
+    if (@s.lives > 0) {
+        @s.lives -= 1
+    }
+    if (@s.lives == 0) {
+        /gamemode spectator @s
+    } else {
+        /tellraw @s "Lives left: ${@s.lives}"
+    }
+}

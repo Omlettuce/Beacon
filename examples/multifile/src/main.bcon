@@ -1,0 +1,30 @@
+# Multi-file project: every file can use every other file by its folder path.
+#
+#   src/game/round.bcon    ->  game.round.start()        arena:game/round/start
+#   src/game/mobs.bcon     ->  game.mobs.spawn_wave(n)   arena:game/mobs/spawn_wave
+#   src/game/players.bcon  ->  @s.game.players.lives     a per-entity value
+#   src/util/text.bcon     ->  util.text.round_over(n)   arena:util/text/round_over
+
+on load {
+    game.mobs.reset()
+}
+
+on tick {
+    game.round.tick()
+    game.players.tick()
+}
+
+# Run from chat with: /function arena:main/begin
+void begin() {
+    game.round.start()
+}
+
+# Run from chat with: /function arena:main/status
+void status() {
+    if (game.round.active) {
+        /tellraw @s "Round ${game.round.number} is running"
+        /tellraw @s "You have ${@s.game.players.lives} lives left"
+    } else {
+        /tellraw @s "No round is running"
+    }
+}

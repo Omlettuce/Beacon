@@ -1,0 +1,4 @@
+src/main.bcon:4:1: error: this `}` does not close anything
+    4 | }
+      | ^
+  hint: Remove it, or check that the block above it did not end too early.
