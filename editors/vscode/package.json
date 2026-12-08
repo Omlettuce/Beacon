@@ -1,0 +1,60 @@
+{
+  "name": "beacon-language",
+  "displayName": "Beacon",
+  "description": "Syntax highlighting for Beacon, a small language that builds Minecraft datapacks",
+  "version": "0.1.0",
+  "publisher": "beaconmc",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WHYBRUHHH/Beacon.git",
+    "directory": "editors/vscode"
+  },
+  "bugs": {
+    "url": "https://github.com/WHYBRUHHH/Beacon/issues"
+  },
+  "homepage": "https://github.com/WHYBRUHHH/Beacon#readme",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "beacon",
+    "minecraft",
+    "datapack",
+    "mcfunction"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "beacon",
+        "aliases": [
+          "Beacon",
+          "beacon"
+        ],
+        "extensions": [
+          ".bcon"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "beacon",
+        "scopeName": "source.beacon",
+        "path": "./syntaxes/beacon.tmLanguage.json"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "vscode-tmgrammar-test \"tests/*.bcon\"",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "4.1.1",
+    "vscode-tmgrammar-test": "0.1.3"
+  }
+}

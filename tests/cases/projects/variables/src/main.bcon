@@ -1,0 +1,35 @@
+# Top-level variables, local variables and what setup does for them.
+
+int score = 5
+int total
+bool running = true
+bool done
+int lowest = -3
+
+void update() {
+    int step = 2
+    bool first = false
+    total = score
+    score = step
+    done = running
+    running = first
+    lowest = -2147483648
+    step = step
+}
+
+# A local variable that ends with its block gives its name back.
+void scopes() {
+    if (running) {
+        int inner = 1
+        total = inner
+    }
+    if (done) {
+        int inner = 2
+        total = inner
+    }
+}
+
+on load {
+    int started = 1
+    total = started
+}

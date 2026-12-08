@@ -3,13 +3,16 @@
 This is the working definition of the Beacon language for v0.1, which targets
 Minecraft Java Edition 1.21.1. It records what was agreed in milestone 1.
 
-The compiler so far (milestone 2) builds only part of it: `void` functions
-without parameters and `on load` / `on tick` blocks, with raw commands inside
-them, including long commands and `\${`. Everything else in this document is
-a build error for now, and has not been run through a compiler.
+To learn the language, start with [getting started](getting-started.md) and
+[the guide](guide.md). This page is the exact definition they are built on.
+
+The compiler builds all of it (milestone 3). Every part of the language has a
+small project under `tests/cases/projects/` with the pack it builds, and every
+error message has a test under `tests/cases/errors/`. What has and has not
+been run in Minecraft itself is listed in section 7 of `docs/output.md`.
 
 Parts marked **(after v0.1)** describe features that are planned but are not
-in the first release.
+in the first release. Using one is a build error that says so.
 
 The last section, "Details this draft filled in", lists the points that follow
 from the agreed decisions but were not each confirmed by the owner. Review
@@ -48,18 +51,28 @@ myproject/
 
 `#` starts a comment that runs to the end of the line.
 
-`#` is **not** a comment in three places, so that Minecraft tags such as
+`#` is **not** a comment in four places, so that Minecraft tags such as
 `#minecraft:logs` work:
 
 - anywhere on a command line, including the lines it continues onto
 - inside parentheses `( ... )`
 - inside the brackets of a selector `@e[ ... ]`
+- in the header of a context block, before the `{` that opens the block
+
+A comment can follow the `{` of a context block, as it can follow any other
+`{`. It cannot go between the header and its `{`, because everything there is
+passed to Minecraft. A `#` that stands alone in a header, with a space after
+it or with nothing after it, was most likely meant to start a comment and
+gets a warning.
 
 ```
 # a comment on its own line
 on tick {                      # a comment after a brace
     if (block ~ ~-1 ~ #minecraft:logs) {
         /say standing on a log #not-a-comment
+    }
+    as @a at @s if block ~ ~-1 ~ #minecraft:leaves {   # also a comment
+        /say standing on leaves
     }
 }
 ```
@@ -81,9 +94,16 @@ a hyphen, so the two can never clash.
 A file and a folder with the same name may not sit in the same folder
 (`src/game.bcon` next to `src/game/`).
 
+A file or a folder under `src/` cannot be named with a reserved word
+(section 2.4). `src/data.bcon` and `src/items/sword.bcon` are build errors:
+other files would reach them as `data` and `items.sword`, and a reserved word
+cannot be part of a path. A name that only has a reserved word inside it,
+such as `src/database.bcon`, is fine.
+
 ### 2.4 Reserved words
 
-These cannot be used as names.
+These cannot be used as names. That includes the names of files and folders
+under `src/`.
 
 | Group | Words |
 |---|---|
@@ -179,11 +199,14 @@ text.
   per-entity value, a calculation, a function call.
 - An `int` is inserted as its digits. A `bool` is inserted as `1` or `0`.
 - The value is read at the moment the command runs.
-- **(after v0.1)** When the expression is a constant, the text is pasted in
-  while building, and no Minecraft macro is used.
+- When the expression is just a number, `true` or `false`, the text is pasted
+  in while building, and no Minecraft macro is used: `/say ${5}` builds as
+  `say 5`. **(after v0.1)** The same will go for any constant.
 
 Minecraft's own macro form `$(name)` is not part of Beacon. The compiler warns
-when it sees one in a command.
+when it sees one in a command, and passes the command on as written. In a
+command that also has a `${...}` it is a build error: that command is built as
+a macro line, and Minecraft would try to fill in the `$(name)` as well.
 
 ## 3. Declarations and statements
 
@@ -304,9 +327,9 @@ path          = NAME "." NAME { "." NAME }
 entity_place  = SELECTOR "." ( NAME | path )
 ```
 
-**Local variables.** A variable declared inside a block exists until that
-block's closing brace. It must be given a starting value. The variable in a
-`for` header belongs to the loop.
+**Local variables.** A variable declared inside a block exists from its own
+line until that block's closing brace. It must be given a starting value. The
+variable in a `for` header belongs to the loop.
 
 **Assignment.** `=` stores a value. `x += 1` means `x = x + 1`, and the same
 for `-=`, `*=`, `/=` and `%=`. An assignment is a statement, not a value, and
@@ -352,13 +375,21 @@ as whom, the next repeat runs. Moves add up: the tenth repeat of the loops
 above runs 0.9 blocks further forward than the first. When the loop ends, the
 code after it runs where the loop began.
 
+The assignments of a change run first, in the order they are written. Then the
+moves are applied, in the order they are written, and the condition is tested
+in the new place. That holds whatever order the list mixes them in.
+
 **break and continue.** `break` leaves the nearest enclosing loop. `continue`
 skips the rest of the body; the change still runs, then the condition is
 tested.
 
 **return.** `return` leaves the function it is written in, from anywhere:
 inside an `if`, a loop, or a context block. In a function with a return type
-it must give a value; in a `void` function it must not.
+it must give a value; in a `void` function it must not. In an `on load` or
+`on tick` block, `return` on its own leaves the block.
+
+**Lines that can never run.** A line that follows a `return`, `break` or
+`continue` in the same block gets a warning and is left out of the pack.
 
 **Context blocks.** A block may be headed by one or more Minecraft `execute`
 modifiers. The body runs in the context they produce.
@@ -376,6 +407,9 @@ anchored eyes positioned ^ ^ ^ {
 - The header starts with one of `as`, `at`, `positioned`, `rotated`, `facing`,
   `anchored`, `in`, `align`, `on`. Everything from there to the `{` is written
   exactly as it would be after `/execute`.
+- That includes a `#`, so a header can test for a tag:
+  `as @a at @s if block ~ ~-1 ~ #minecraft:logs {`. A comment goes after the
+  `{` (section 2.2).
 - When the header selects several entities, the body runs once for each, one
   after another.
 - Variables are not per entity. A variable changed during one entity's run
@@ -544,6 +578,9 @@ in `src/game/players.bcon`.
 - A parameter or local variable may share a name with a top-level variable.
   Inside that function the name then means the local one, and the top-level
   variable is still reachable by its path.
+- A parameter or local variable may also share a name with a function or a
+  per-entity value. They cannot be mixed up: a function is always followed by
+  `(`, and a per-entity value always follows a selector and a dot.
 
 ## 7. Calling Beacon functions from commands
 
@@ -618,3 +655,36 @@ one. Each can be changed.
     out once (section 4.4).
 16. All top-level names in a file must differ, and a path always starts at
     `src/` (sections 3.1 and 6).
+
+Added while the compiler for the whole language was built (milestone 3):
+
+17. The criterion after `tracks` is passed to Minecraft as written. The only
+    ones the compiler knows are the six that cannot be written to
+    (section 3.1).
+18. `return` on its own is allowed in an `on load` or `on tick` block and
+    leaves the block (section 3.2).
+19. In the change part of a loop header, all the assignments run before the
+    moves are applied, whatever order they are written in (section 3.2).
+20. A line that can never run gets a warning and is left out of the pack
+    (section 3.2).
+21. `$(name)` in a command gives a warning, and is a build error in a command
+    that also has `${...}` (section 2.7).
+22. `${5}`, `${true}` and `${false}` are pasted in while building
+    (section 2.7).
+23. A parameter or local variable may share a name with a function or a
+    per-entity value (section 6).
+24. Text in quotes is passed on only inside a command. Beacon code has no text
+    values, so `${"text"}` is a build error.
+25. When functions call each other in a circle, every circle is reported once,
+    at the first call that closes it, with the functions on it.
+
+26. A `#` that stands alone in the header of a context block gets a warning,
+    because the words after it go to Minecraft with the rest of the header
+    (section 2.2).
+
+Two points that were open after milestone 3 were decided by the owner on
+2026-12-08, and are no longer part of this list:
+
+- A file or a folder cannot be named with a reserved word (section 2.3).
+- In the header of a context block, a `#` before the `{` is part of the
+  header (section 2.2).

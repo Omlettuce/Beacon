@@ -1,0 +1,27 @@
+int steps = 0
+int steps = 1
+bool steps = true
+entity int steps
+entity int cooldown
+entity bool cooldown
+
+void steps() {
+}
+
+void locals(int speed) {
+    int speed = 1
+    int x = 1
+    int x = 2
+    if (x > 0) {
+        int x = 3
+        int y = 1
+    }
+    # The first `y` ended with its block, so this one is fine.
+    int y = 2
+    for (int i = 0; i < 3; i += 1) {
+        int i = 5
+    }
+    int i = 0
+    # A variable inside a function may have the name of something at the top level.
+    int cooldown = 0
+}

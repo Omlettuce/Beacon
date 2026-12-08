@@ -1,3 +1,4 @@
 src/main.bcon:1:1: error: a command must be inside a function or an `on load` / `on tick` block
     1 | /say this command is not inside anything
       | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: To run it when the pack loads, put it inside an `on load { ... }` block. If it belongs to the function above, check that a `}` does not end that function too early.

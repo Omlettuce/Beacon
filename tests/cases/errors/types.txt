@@ -1,0 +1,127 @@
+src/main.bcon:3:13: error: `count` is an `int`, but its starting value is a `bool`
+    3 | int count = true
+      |             ^^^^
+  hint: An `int` is a whole number, such as `0`.
+
+src/main.bcon:4:13: error: `flag` is a `bool`, but its starting value is an `int`
+    4 | bool flag = 5
+      |             ^
+  hint: A `bool` is `true` or `false`.
+
+src/main.bcon:11:13: error: `a` is an `int`, but this value is a `bool`
+   11 |     int a = true
+      |             ^^^^
+
+src/main.bcon:12:14: error: `b` is a `bool`, but this value is an `int`
+   12 |     bool b = 1
+      |              ^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:13:13: error: `steps` is an `int`, but this value is a `bool`
+   13 |     steps = done
+      |             ^^^^
+
+src/main.bcon:14:12: error: `done` is a `bool`, but this value is an `int`
+   14 |     done = steps
+      |            ^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:15:5: error: `+=` needs an `int`, but `done` is a `bool`
+   15 |     done += 1
+      |     ^^^^
+
+src/main.bcon:16:14: error: `+=` needs an `int`, but this value is a `bool`
+   16 |     steps += done
+      |              ^^^^
+
+src/main.bcon:17:16: error: `@s.ready` is a `bool`, but this value is an `int`
+   17 |     @s.ready = 5
+      |                ^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:18:19: error: `@s.cooldown` is an `int`, but this value is a `bool`
+   18 |     @s.cooldown = true
+      |                   ^^^^
+
+src/main.bcon:19:5: error: `-=` needs an `int`, but `@s.ready` is a `bool`
+   19 |     @s.ready -= 1
+      |     ^^^^^^^^
+
+src/main.bcon:20:20: error: `*=` needs an `int`, but this value is a `bool`
+   20 |     @s.cooldown *= done
+      |                    ^^^^
+
+src/main.bcon:24:21: error: `+` needs an `int` on both sides, but the right side is a `bool`
+   24 |     int c = steps + done
+      |                     ^^^^
+
+src/main.bcon:25:13: error: `*` needs an `int` on both sides, but the left side is a `bool`
+   25 |     int d = done * 2
+      |             ^^^^
+
+src/main.bcon:26:14: error: `&&` needs a `bool` on both sides, but the left side is an `int`
+   26 |     bool e = steps && done
+      |              ^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:27:22: error: `||` needs a `bool` on both sides, but the right side is an `int`
+   27 |     bool f = done || steps
+      |                      ^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:28:15: error: `!` needs a `bool`, but this is an `int`
+   28 |     bool g = !steps
+      |               ^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:29:14: error: `-` needs an `int`, but this is a `bool`
+   29 |     int h = -done
+      |              ^^^^
+
+src/main.bcon:30:20: error: `==` compares two values of the same type, but the left side is an `int` and the right side is a `bool`
+   30 |     bool i = steps == done
+      |                    ^^
+
+src/main.bcon:31:19: error: `!=` compares two values of the same type, but the left side is a `bool` and the right side is an `int`
+   31 |     bool j = done != 1
+      |                   ^^
+
+src/main.bcon:32:14: error: `<` needs an `int` on both sides, but the left side is a `bool`
+   32 |     bool k = done < steps
+      |              ^^^^
+
+src/main.bcon:33:15: error: `+` needs an `int` on both sides, but the left side is a `bool`
+   33 |     bool l = (entity @s[tag=a]) + 1
+      |               ^^^^^^^^^^^^^^^^
+
+src/main.bcon:37:9: error: the condition of an `if` must be a `bool`, but this is an `int`
+   37 |     if (steps) {
+      |         ^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:40:16: error: the condition of an `if` must be a `bool`, but this is an `int`
+   40 |     } else if (steps + 1) {
+      |                ^^^^^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:42:12: error: the condition of a `while` loop must be a `bool`, but this is an `int`
+   42 |     while (steps) {
+      |            ^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:44:21: error: the condition of a `for` loop must be a `bool`, but this is an `int`
+   44 |     for (int n = 0; n; n += 1) {
+      |                     ^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:46:18: error: `n` is an `int`, but this value is a `bool`
+   46 |     for (int n = true; n < 3; n += done) {
+      |                  ^^^^
+
+src/main.bcon:46:36: error: `+=` needs an `int`, but this value is a `bool`
+   46 |     for (int n = true; n < 3; n += done) {
+      |                                    ^^^^
+
+src/main.bcon:48:20: error: `+` needs an `int` on both sides, but the right side is a `bool`
+   48 |     /say ${steps + done}
+      |                    ^^^^

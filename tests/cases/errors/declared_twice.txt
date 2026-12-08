@@ -1,0 +1,44 @@
+src/main.bcon:2:5: error: there is already a variable called `steps` in this file
+    2 | int steps = 1
+      |     ^^^^^
+  hint: The first one is on line 1. Give one of them another name.
+
+src/main.bcon:3:6: error: there is already a variable called `steps` in this file
+    3 | bool steps = true
+      |      ^^^^^
+  hint: The first one is on line 1. Give one of them another name.
+
+src/main.bcon:4:12: error: there is already a variable called `steps` in this file
+    4 | entity int steps
+      |            ^^^^^
+  hint: The first one is on line 1. Give one of them another name.
+
+src/main.bcon:6:13: error: there is already a per-entity value called `cooldown` in this file
+    6 | entity bool cooldown
+      |             ^^^^^^^^
+  hint: The first one is on line 5. Give one of them another name.
+
+src/main.bcon:8:6: error: there is already a variable called `steps` in this file
+    8 | void steps() {
+      |      ^^^^^
+  hint: The first one is on line 1. Give one of them another name.
+
+src/main.bcon:12:9: error: there is already a parameter called `speed` here
+   12 |     int speed = 1
+      |         ^^^^^
+  hint: It is a parameter of `locals`. Choose another name.
+
+src/main.bcon:14:9: error: there is already a variable called `x` here
+   14 |     int x = 2
+      |         ^
+  hint: It is declared on line 13 and still exists here. Choose another name.
+
+src/main.bcon:16:13: error: there is already a variable called `x` here
+   16 |         int x = 3
+      |             ^
+  hint: It is declared on line 13 and still exists here. Choose another name.
+
+src/main.bcon:22:13: error: there is already a variable called `i` here
+   22 |         int i = 5
+      |             ^
+  hint: It is declared on line 21 and still exists here. Choose another name.

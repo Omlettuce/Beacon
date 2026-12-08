@@ -1,0 +1,33 @@
+int steps = 0
+entity int cooldown
+
+void statements() {
+    void inner() {
+    }
+    int inner() {
+    }
+    entity int lives
+    on load {
+    }
+    on tick {
+    }
+    tracks
+    123
+    int count
+    bool ready
+    int count 5
+    int = 5
+    int while = 5
+    int _count = 5
+    steps++
+    steps--
+    @s.cooldown++
+    steps == 5
+    steps
+    steps 5
+    steps = 5 6
+    steps. = 1
+    steps.if = 1
+    else {
+    }
+}

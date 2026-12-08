@@ -1,0 +1,15 @@
+# Called from main.bcon by path.
+
+int drawn = 0
+
+int area(int width, int height) {
+    return width * height
+}
+
+void draw(int size) {
+    drawn += 1
+    # A function in this file is called by its plain name.
+    int cells = area(size, size)
+    # A function in another file needs its path, also from here.
+    main.nothing()
+}

@@ -1,0 +1,22 @@
+int steps = 0
+
+int double(int x) {
+    return x * 2
+}
+
+void announce(int times, bool loud) {
+}
+
+void calls() {
+    double()
+    double(1, 2)
+    announce(1)
+    announce(true, 1)
+    int a = announce(1, true)
+    int b = double(true)
+    bool c = double(2)
+    steps = double(missing)
+    steps = double(double(true))
+    if (announce(1, true)) {
+    }
+}

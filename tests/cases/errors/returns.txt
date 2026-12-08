@@ -1,0 +1,84 @@
+src/main.bcon:3:5: error: not every path through `no_return` ends in a `return`
+    3 | int no_return() {
+      |     ^^^^^^^^^
+  hint: `no_return` returns an `int`, so it needs a `return` with a value at the end.
+
+src/main.bcon:7:5: error: not every path through `only_in_the_if` ends in a `return`
+    7 | int only_in_the_if(int x) {
+      |     ^^^^^^^^^^^^^^
+  hint: `only_in_the_if` returns an `int`, so it needs a `return` with a value at the end.
+
+src/main.bcon:13:5: error: not every path through `only_in_a_loop` ends in a `return`
+   13 | int only_in_a_loop() {
+      |     ^^^^^^^^^^^^^^
+  hint: `only_in_a_loop` returns an `int`, so it needs a `return` with a value at the end.
+
+src/main.bcon:30:5: error: this `return` needs a value, because `needs_a_value` returns an `int`
+   30 |     return
+      |     ^^^^^^
+  hint: For example: `return 0`.
+
+src/main.bcon:34:12: error: `gives_a_value` is a `void` function, so `return` cannot give a value
+   34 |     return 5
+      |            ^
+  hint: Write `return` on its own, or give the function a return type, as in `int gives_a_value(...)`.
+
+src/main.bcon:38:12: error: `wrong_type` returns a `bool`, but this value is an `int`
+   38 |     return 5
+      |            ^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:42:12: error: an `on load` block has nothing to give a value to
+   42 |     return 5
+      |            ^
+  hint: Write `return` on its own to leave the block early.
+
+src/main.bcon:54:5: warning: this line can never run
+   54 |     /say never
+      |     ^^^^^^^^^^
+  hint: The statement before it always leaves this block.
+
+src/main.bcon:64:5: warning: this line can never run
+   64 |     /say never
+      |     ^^^^^^^^^^
+  hint: The statement before it always leaves this block.
+
+src/main.bcon:69:9: error: `break` can only be used inside a `while` or `for` loop
+   69 |         break
+      |         ^^^^^
+  hint: To leave a function early, use `return`.
+
+src/main.bcon:71:5: error: `continue` can only be used inside a `while` or `for` loop
+   71 |     continue
+      |     ^^^^^^^^
+  hint: To skip the rest of a function, use `return`.
+
+src/main.bcon:78:9: warning: this line can never run
+   78 |         /say never
+      |         ^^^^^^^^^^
+  hint: The statement before it always leaves this block.
+
+src/main.bcon:81:9: error: `break` can only be used inside a `while` or `for` loop
+   81 |         break
+      |         ^^^^^
+  hint: A block such as `as @a { ... }` is not a loop, even when it runs once for each entity. To skip the rest for one entity, move the body into a function and use `return` there.
+
+src/main.bcon:88:9: error: `continue` can only be used inside a `while` or `for` loop
+   88 |         continue
+      |         ^^^^^^^^
+  hint: A block such as `as @a { ... }` is not a loop, even when it runs once for each entity. To skip the rest for one entity, move the body into a function and use `return` there.
+
+src/main.bcon:94:5: error: `break` can only be used inside a `while` or `for` loop
+   94 |     break
+      |     ^^^^^
+  hint: To leave the block early, use `return`.
+
+src/main.bcon:95:5: warning: this line can never run
+   95 |     continue
+      |     ^^^^^^^^
+  hint: The statement before it always leaves this block.
+
+src/main.bcon:95:5: error: `continue` can only be used inside a `while` or `for` loop
+   95 |     continue
+      |     ^^^^^^^^
+  hint: To skip the rest of the block, use `return`.

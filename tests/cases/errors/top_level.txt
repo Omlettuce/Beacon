@@ -1,0 +1,84 @@
+src/main.bcon:1:5: error: `if` is a reserved word and cannot be the name of a variable
+    1 | int if = 1
+      |     ^^
+  hint: `if` starts an `if` statement. Choose another name.
+
+src/main.bcon:2:5: error: expected the name of a variable after `int`, not `=`
+    2 | int = 5
+      |     ^
+  hint: A variable is written `int name = ...`.
+
+src/main.bcon:3:5: error: `_speed` cannot be the name of a variable
+    3 | int _speed = 5
+      |     ^^^^^^
+  hint: A name must use letters, digits and `_`, and start with a letter. Try `speed`.
+
+src/main.bcon:4:15: error: expected the end of the line, not `extra`
+    4 | int steps = 5 extra
+      |               ^^^^^
+  hint: Each statement has a line to itself.
+
+src/main.bcon:5:13: error: the starting value of a top-level variable must be a plain number, `true` or `false`
+    5 | int total = 1 + 2
+      |             ^^^^^
+  hint: To start from a calculation, set the variable in an `on load` block.
+
+src/main.bcon:6:13: error: the starting value of a top-level variable must be a plain number, `true` or `false`
+    6 | bool flag = steps
+      |             ^^^^^
+  hint: To start from a calculation, set the variable in an `on load` block.
+
+src/main.bcon:8:8: error: expected `int` or `bool` after `entity`, not `cooldown`
+    8 | entity cooldown
+      |        ^^^^^^^^
+  hint: A per-entity value is written `entity int cooldown`.
+
+src/main.bcon:9:12: error: `_cooldown` cannot be the name of a per-entity value
+    9 | entity int _cooldown
+      |            ^^^^^^^^^
+  hint: A name must use letters, digits and `_`, and start with a letter. Try `cooldown`.
+
+src/main.bcon:10:12: error: `entity` is a reserved word and cannot be the name of a per-entity value
+   10 | entity int entity
+      |            ^^^^^^
+  hint: `entity` declares a per-entity value and starts a Minecraft test. Choose another name.
+
+src/main.bcon:11:11: error: expected the name of a per-entity value, but the line ends here
+   11 | entity int
+      |           ^
+  hint: A per-entity value is written `entity int cooldown`.
+
+src/main.bcon:12:24: error: expected a scoreboard criterion after `tracks`, but the line ends here
+   12 | entity int kills tracks
+      |                        ^
+  hint: For example: `tracks deathCount` or `tracks minecraft.killed:minecraft.zombie`.
+
+src/main.bcon:13:18: error: a per-entity value cannot have a starting value
+   13 | entity int lives = 3
+      |                  ^
+  hint: It reads as 0 for every entity until something is stored. To give it a value, set it in a function, as in `@a.lives = 3`.
+
+src/main.bcon:15:1: error: `if` must be inside a function or an `on load` / `on tick` block
+   15 | if (true) {
+      | ^^
+  hint: If it belongs to the function above, check that a `}` does not end that function too early.
+
+src/main.bcon:19:1: error: `return` must be inside a function or an `on load` / `on tick` block
+   19 | return
+      | ^^^^^^
+  hint: If it belongs to the function above, check that a `}` does not end that function too early.
+
+src/main.bcon:21:1: error: `as` must be inside a function or an `on load` / `on tick` block
+   21 | as @a {
+      | ^^
+  hint: If it belongs to the function above, check that a `}` does not end that function too early.
+
+src/main.bcon:25:1: error: expected a function, a variable or an `on load` / `on tick` block, not `something`
+   25 | something else
+      | ^^^^^^^^^
+  hint: Statements go inside a function or an `on load` / `on tick` block.
+
+src/main.bcon:26:1: error: expected a function, a variable or an `on load` / `on tick` block, not `5`
+   26 | 5
+      | ^
+  hint: Statements go inside a function or an `on load` / `on tick` block.

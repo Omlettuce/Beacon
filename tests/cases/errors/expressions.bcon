@@ -1,0 +1,32 @@
+int a = 1
+int b = 2
+int c = 3
+
+int add(int x, int y) {
+    return x + y
+}
+
+void values() {
+    bool chained = a < b < c
+    bool equal = a == b == c
+    int open = (a + b
+    int moved = (positioned ~ ~1 ~)
+    bool near = entity @e[type=zombie]
+    int word = while
+    int nothing =
+    int twice = a + * b
+    int args = add(1 2)
+    int unclosed = add(1, 2
+    int path = main..a
+    int reserved = main.if
+    bool move_word = (main.at > 1)
+    bool test_word = (main.block == 1)
+}
+
+int broken() {
+    return missing
+}
+
+void compare() {
+    bool same = a == missing
+}

@@ -44,6 +44,7 @@ Decided by the owner on 2026-12-07.
 | Package name | `beaconmc`: one name for the PyPI package, the command and the Python import. Chosen by the owner at the start of milestone 2; it replaces `beacon-mc` with the command `beacon` |
 | Source file extension | `.bcon` |
 | Documentation | Markdown in the repo: README plus a `docs/` folder |
+| Documentation pages | For people who write datapacks: `docs/getting-started.md`, `docs/guide.md`, `docs/commands.md` and `docs/limits.md`. The exact rules stay in `docs/language.md` and `docs/output.md`. An example on a page is a whole source file, marked so that `tests/test_docs.py` builds it and compares the output and messages the page shows with the compiler's |
 | Contributions before v0.1 | Issues and discussion only; pull requests open after v0.1 |
 | Licence | MIT (already in the repo) |
 
@@ -56,11 +57,17 @@ Defaults chosen without asking; change any of them freely:
 | Namespace | Follows the rule for file names (`a-z`, `0-9`, `_`, starts with a letter). `minecraft` is refused |
 | Output folder | Cannot be the project folder, a folder around it, or inside `src/` or `data/` |
 | Stale files | The build writes `.beacon-manifest.json` into the output folder, listing its files. The next build removes the listed files it no longer makes. A file in the way that is not on the list and has different content stops the build; Beacon never overwrites or deletes a file it did not write |
-| `${` before milestone 3 | A `${` in a command is a build error until inserting values is built, so no pack is ever built with one left in as text. `\${` already works |
+| Features planned for later | `const`, `import` and `recursive` are build errors that say they are planned. Nothing the compiler does not build yet is passed through as text |
 | No source files | A project without `.bcon` files builds (its `data/` folder is copied) with a warning |
-| Exit codes | 0 built, 1 the build failed, 2 wrong usage or no `beacon.toml` |
+| Commands | `beaconmc build [path]`, `beaconmc watch [path]` and `beaconmc init [path] [--namespace NAME]`. Without a path each works on the current folder |
+| `beaconmc init` | Writes `beacon.toml`, `src/main.bcon` and a `.gitignore` that leaves out `build/`. The namespace is made from the folder's name (`My Pack` gives `my_pack`) unless `--namespace` gives one. It refuses a folder that already has a `beacon.toml`, never changes a file that is already there, and writes no `src/main.bcon` when `src/` already holds `.bcon` files |
+| `beaconmc watch` | Builds, then looks at `beacon.toml`, `src/` and `data/` four times a second and builds again when a file was changed, added or removed. It waits until the files have stopped changing, keeps running after a build that failed, and stops on Ctrl+C. It is written with the standard library alone, so there is still no runtime dependency |
+| Exit codes | 0 built, `init` finished or `watch` stopped; 1 the build failed; 2 wrong usage, no `beacon.toml`, or `init` refused |
+| What one build reports | Every mistake it can find in `beacon.toml` and the source files. The hand-written `data/` folder is only read, and the output folder only written, once those have no errors, so a problem there is reported by a later build |
+| A file that cannot be read or written | A build error like any other, at line 1 of the file, with the reason the system gave. For the output folder it points at `output` in `beacon.toml` and says that part of the pack may have been written |
 | Message format | `file:line:column: error: message`, then the source line with a marker under the problem, then an optional hint. Paths are relative to the project folder |
-| Packaging | Hatchling build backend; version `0.1.0.dev0` until the first release; no runtime dependencies |
+| Packaging | Hatchling build backend; version `0.1.0.dev0` until the first release; no runtime dependencies. The source archive carries `src/`, `tests/`, `examples/` and `docs/`. `pip install -e ".[release]"` adds `build` and `twine`, which make and check the files for PyPI |
+| Editor support, as built | `editors/vscode/`: a TextMate grammar with tests of its own (`npm test` there). It is not part of the Python package. `tests/test_vscode.py` fails when a reserved word is missing from the grammar |
 | Stability before 1.0 | Breaking changes allowed, each listed in a changelog |
 | Parser | Hand-written lexer and recursive descent |
 | Dependencies on Beet/Mecha | None in the core |
@@ -86,14 +93,14 @@ in `docs/language.md`. This section is the summary.
 | Minecraft tests | Ordinary `if` statements that can have `else`, with the test inside the parentheses: `if (entity @e[type=zombie,distance=..5]) { ... } else { ... }` |
 | Build time or in game | Everything runs in game unless marked `const` (`const int N = 4`, `const for ...`) |
 | Build-time loops | `const for` takes the same C-style header as the in-game `for`: `const for (int i = 0; i < N; i += 1) { ... }` |
-| Comments | `#` starts a comment and runs to the end of the line. Inside a command line, parentheses or selector brackets `#` is not a comment, so Minecraft tags such as `#minecraft:logs` work |
+| Comments | `#` starts a comment and runs to the end of the line. Inside a command line, parentheses or selector brackets, and in a block header before its `{`, `#` is not a comment, so Minecraft tags such as `#minecraft:logs` work |
 | Per-entity values | Declared with `entity int cooldown`, used as `@s.cooldown` |
 | Parameters and locals | Fixed scoreboard slots; the compiler rejects recursion. An opt-in `recursive` marker using a call stack comes after v0.1 |
 | Types at v0.1 | `int` and `bool` only; fixed-point decimals are the next milestone |
 | Entry points | `on load { ... }` and `on tick { ... }` blocks; several are allowed |
 | Order of entry points | Top to bottom within a file, then files in alphabetical path order |
 | In-game loops | `while (cond) { ... }` and C-style `for (int i = 0; i < 10; i += 1) { ... }`, both with parentheses |
-| Inserting values into commands | `${name}`, which can also hold an expression such as `${i * 2}`. Constants are pasted in at build time; in-game values use Minecraft macros behind the scenes. The compiler warns when it sees Minecraft's own `$(name)` form in a command |
+| Inserting values into commands | `${name}`, which can also hold an expression such as `${i * 2}`. Constants are pasted in at build time (in v0.1 that is a number, `true` or `false` written out; `const` comes later); in-game values use Minecraft macros behind the scenes. The compiler warns when it sees Minecraft's own `$(name)` form in a command |
 | Statement endings | End of line; no semicolons (except inside a loop header) |
 | Using other files | The whole project is visible from every file, by folder path: `tail.anim.swing()` |
 | Namespaces | One namespace per project, set in `beacon.toml`; folder and file names become the function path (`src/tail/anim.bcon` + `swing` -> `mypack:tail/anim/swing`) |
@@ -119,11 +126,21 @@ in `docs/language.md`. This section is the summary.
 | Values fed by a statistic | `entity int zombie_kills tracks minecraft.killed:minecraft.zombie`. Writable unless Minecraft itself forbids it (`health`, `xp`, `level`, `food`, `air`, `armor`), which is a build error |
 | Reading through a selector | Needs a selector that matches one entity (`@s`, `@p`, `@r`, `@n`, or `limit=1`); anything else is a build error. Writing may go through any selector: `@a.rewards = 0` |
 | Values in other files | By folder path, like functions: `game.round.number`, and after the selector for per-entity values: `@s.game.players.lives` |
-| Names | Files, folders and functions use `a-z`, `0-9` and `_` and start with a letter. Variables, constants and per-entity values may also use capitals |
+| Names | Files, folders and functions use `a-z`, `0-9` and `_` and start with a letter. Variables, constants and per-entity values may also use capitals. None of them can be a reserved word |
 | Calling Beacon functions from commands | By the generated path, `/function <namespace>:<file path>/<name>`. The compiler does not check names inside raw commands |
 | `${...}` on in-game values | May hold any `int` or `bool` expression in v0.1. A `bool` is inserted as `1` or `0` |
 | Long commands | A command continues on the next line only after a backslash at the end of the line. An open `{` or `[` does not continue a command; that rule was agreed first and then dropped. A command line cannot end with a comment |
 | Plain text in commands | `\${` means the two characters `${`, not the start of an insertion |
+
+### Settled after milestone 3 (2026-12-08)
+
+Two questions came up while the compiler for the whole language was built.
+The owner decided both.
+
+| Decision | Choice |
+|---|---|
+| Files and folders named with a reserved word | A build error with a hint to rename: `src/data.bcon`, `src/items/sword.bcon`. Other files could not reach them, because `data.bump()` starts with a reserved word. Allowing a reserved word inside a path was the other option; it can still be added later without breaking anything |
+| `#` in the header of a context block | Part of the header up to the `{` that opens the block, so `as @a at @s if block ~ ~-1 ~ #minecraft:logs {` works. A comment can follow the `{`, but cannot sit between the header and its `{`. A `#` that stands alone there gets a warning |
 
 Illustration of the decisions above (full programs are in `examples/`):
 
@@ -172,32 +189,44 @@ section 10 of `docs/language.md` for the owner to review.
 ## Architecture
 
 ```
-source -> lexer -> parser -> AST -> analysis (names, types)
-       -> IR (version-neutral) -> lowering (per target version) -> datapack files
+source -> lexer -> parser -> syntax tree
+       -> declarations -> analysis (names, types) -> checked tree -> call graph check
+       -> lowering -> IR (version-neutral) -> command text (per target version)
+       -> datapack files
 ```
 
 - The IR keeps everything above it unaware of Minecraft versions.
-- Lowering consults a capability table for the target version.
 - Version data (pack formats, command trees) comes from data files, not hardcoded.
+- The checking stages (parser, declarations, analysis, call graph) all run
+  even when an earlier one reported errors, on what could be read, so one
+  build shows the mistakes of all of them. Lowering only runs when there were
+  none.
 
-As built in milestone 2, following the task names in `TASKS.md`: the stage
-called *lowering* (`lower.py`) turns syntax trees into the IR, and the
-*emitter* (`emit.py`) turns the IR into files, reading the pack format and
-folder names from the target data file (`targets/1.21.1.toml`). The diagram
-above puts lowering after the IR. Which stage turns IR instructions into
-command text is still to be settled, when the IR gets real instructions in
-task 3.9.
+As built in milestones 2 and 3, following the task names in `TASKS.md`: the
+stage called *lowering* (`lower.py`) turns the checked tree into the IR.
+`commands.py` turns each IR instruction into the command text of 1.21.1, and
+the *emitter* (`emit.py`) puts the files together, reading the pack format and
+folder names from the target data file (`targets/1.21.1.toml`).
+
+For milestone 8: `commands.py` is the only place that spells commands, so it
+is where a capability table will be consulted. The IR itself leans on two
+things older versions do not have, macro functions (1.20.2) and `return run`
+(1.20.3). Lowering will need another way to write those for older targets.
 
 | Module in `src/beaconmc/` | Stage |
 |---|---|
 | `source.py`, `diagnostics.py` | Source files, positions, errors and how they are printed |
 | `project.py`, `naming.py` | `beacon.toml`, finding `.bcon` files, the rules for names |
 | `lexer.py`, `syntax.py`, `parser.py` | Tokens, the syntax tree, the parser with error recovery |
-| `declarations.py` | The table of functions; duplicate names |
-| `ir.py`, `lower.py` | The IR with its text dump; syntax trees to IR |
+| `declarations.py` | The project-wide table of functions, top-level variables and per-entity values; names declared twice |
+| `analysis.py`, `checked.py` | Name lookup, scopes and types; the checked tree, in which every name is resolved and every expression has a type |
+| `callgraph.py` | Which function calls which; the recursion check |
+| `ir.py`, `lower.py` | The IR with its text dump and its checker; checked tree to IR |
+| `commands.py` | IR instructions to command text for 1.21.1 |
 | `target.py`, `targets/` | Per-version data |
 | `emit.py` | The pack in memory, copying `data/`, merging tags, writing and cleaning the output folder |
 | `compiler.py`, `cli.py` | The whole pipeline; the `beaconmc` command |
+| `scaffold.py`, `watch.py` | The files `beaconmc init` writes; noticing changed files for `beaconmc watch` |
 
 ## How constructs become commands
 
@@ -208,9 +237,12 @@ The names used in the built pack are in `docs/output.md`.
 | `int` or `bool` variable | A score in the objective `<namespace>.vars`, held by a fake player named after the variable |
 | Per-entity value | Its own objective, `<namespace>.<file>.<name>` |
 | Strings, floats, lists (after v0.1) | `data storage` |
-| `if` / `else` | `execute if ... run function`, condition stored once in a flag |
+| `if` / `else` | `execute if ... run function`, condition stored once in a flag. A block of one command stays on the `execute` line |
+| `&&` | The `if` parts of one `execute` |
+| `\|\|`, and a function call on the right of `&&` | Worked out into a score first. A right-hand side that calls a function goes into a function of its own, which only runs when the left side has not decided the answer |
 | `while` / `for` (in game) | Generated function that calls itself |
 | A move in a loop | The self-call is wrapped in the move: `execute positioned ^ ^ ^0.1 if ... run function <loop>` |
+| `return`, `break`, `continue` | Minecraft's `return` command leaves the generated function. When more than one function has to be left, a flag score is set first and every function on the way out tests it after its call |
 | Function arguments and results | Copied into the called function's parameter scores; the result comes back in the score `#return`. The `return` command only leaves a function early (the `return run` form needs 1.20.3 or later) |
 | `/` and `%` | Minecraft's own `scoreboard players operation` (`/=` and `%=`), with nothing added |
 | `${...}` on an in-game value | The value is copied into storage, then a one-line macro function runs (1.20.2 or later) |
@@ -253,10 +285,15 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   output conventions are in `docs/output.md`.
 - Three hand-written expected datapacks (cooldown, maths, raycast) ran
   correctly in Minecraft 1.21.1 on 2026-12-07. Two lines were added to the end
-  of the maths demo afterwards (`-7 / 2` and `-7 % 2`); those have not been
-  run in the game. `docs/output.md` lists what has and has not been tried.
-- Milestone 2 (walking skeleton) is finished except for task 2.15, the owner's
-  check of the built Hello pack in Minecraft. `beaconmc build` compiles `void`
+  of the maths demo afterwards (`-7 / 2` and `-7 % 2`). `docs/output.md` lists
+  what has and has not been tried.
+- The owner loaded the packs the compiler builds from the eight v0.1 examples
+  in Minecraft 1.21.1 and checked them against the table in
+  `examples/README.md`: task 3.18.2, ticked on 2026-12-08, and task 3.18 with
+  it. That table includes the Hello pack, which is what task 2.15 asks for,
+  but the box of 2.15 itself has not been ticked.
+- Milestone 2 (walking skeleton) is finished, apart from the box of task 2.15
+  (see the line above). `beaconmc build` compiles `void`
   functions without parameters and `on load` / `on tick` blocks that contain
   raw commands into a 1.21.1 datapack, copies the project's `data/` folder,
   and merges hand-written load and tick tags. The `hello` and `mixed` examples
@@ -264,11 +301,90 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
 - Decided by the owner at the start of milestone 2 (2026-12-07): the package,
   the command and the Python import are all named `beaconmc`; and in a merged
   load or tick tag the hand-written entries run before Beacon's blocks.
-- Not verified: `beaconmc` has not been checked for being free on PyPI. The
-  GitHub Actions workflow has not run, because nothing has been pushed; the
-  same checks pass locally on Windows with Python 3.12, 3.13 and 3.14. No pack
-  built by the compiler has been loaded in Minecraft yet.
-- Every generated function already starts with the comment naming its source
-  line, which task 4.2.1 asks for. That task stays open until the blocks
-  generated in milestone 3 have it too.
-- Milestone 3 (core language) is next, starting with task 3.1.
+- Milestone 3 (core language) is finished. The compiler builds the whole
+  v0.1 language in `docs/language.md`. All eight v0.1 examples build
+  (`cooldown`, `countdown`, `hello`, `kill_counter`, `maths`, `mixed`,
+  `multifile`, `raycast`) and their packs are kept as snapshots; `tail` needs
+  `const`, which is milestone 5, and stops with a build error that says so.
+- For `cooldown`, `maths` and `raycast` the compiler builds the same commands
+  as the packs written by hand in milestone 1. The only line that differs is
+  the comment at the top of the setup function.
+- Tests: one project per part of the language under `tests/cases/projects/`,
+  each with the pack it builds, and every error and warning the compiler can
+  give has a test. The packs were read line by line against their sources
+  when they were first made.
+- Not verified: `beaconmc` has not been checked for being free on PyPI. Only
+  the milestone 2 commit is on GitHub (`origin/main`); whether the workflow
+  passed for it has not been looked at from here. Nothing of milestones 3 and
+  4 has been pushed, so none of it has run on Linux. Locally on Windows the
+  tests pass with Python 3.12, 3.13 and 3.14; Ruff and Pyright were run with
+  3.12. The parts of the language that no example uses (`continue`, and a
+  `return`, `break` or `continue` that has more than one function to leave,
+  among others) have not been run in the game; section 7 of `docs/output.md`
+  lists them.
+- Every generated function starts with the comment naming its source line,
+  the blocks generated in milestone 3 included, which is what task 4.2.1 asks
+  for.
+- Two questions about syntax came up during milestone 3. The owner decided
+  both on 2026-12-08 and both are built (task 3.19); they are under "Settled
+  after milestone 3" above. The smaller points the compiler had to settle are
+  items 17 to 26 in section 10 of `docs/language.md`.
+- Milestone 4 (release readiness) was started on 2026-12-08. Finished:
+  the error message pass (4.1), readable output (4.2), `beaconmc init` (4.3),
+  `beaconmc watch` (4.4), the documentation (4.6), the changelog,
+  `CONTRIBUTING.md` and issue templates (4.7), and the package metadata with
+  a trial build (4.8.1, 4.8.2). The VS Code extension is written, tested and
+  packaged (4.5.1 to 4.5.3).
+- What was checked in milestone 4, and how:
+  - Every message was read again. Each one that could say what to do now has
+    a hint, a name or a path that is nearly right gets "Did you mean ...?",
+    and a file that cannot be read or written is an error with a position
+    instead of a Python traceback. Each has a test.
+  - `init` and `watch` have unit tests and were also run as the installed
+    command: a new project built at once, and `watch` rebuilt after a failed
+    build, after the fix, and after a new file in `data/`.
+  - The wheel and the source archive were built and passed `twine check`.
+    Installed into clean environments with Python 3.12 and 3.14 on Windows,
+    the command built all eight v0.1 examples into exactly the packs kept in
+    `expected/`.
+  - Readable output (4.2) needed no change to the compiler. It is now held
+    in place by `tests/test_readable_output.py`: every generated function of
+    every test project and example (271 of them) starts with a comment whose
+    file, line and text are really in the source; a build run as a separate
+    process under another `PYTHONHASHSEED` writes the same pack, so no name
+    depends on the order Python gives a set; and code added to a project
+    does not rename or change the functions that were there. The snapshot
+    tests were also run once under five hash seeds.
+  - The documentation (4.6) is the README and four new pages in `docs/`:
+    `getting-started.md`, `guide.md`, `commands.md` and `limits.md`. Every
+    example in them is a whole source file that `tests/test_docs.py` builds,
+    and each piece of output or message a page shows is compared with what
+    the compiler gives. The test was checked by changing a page in five ways;
+    it failed each time. What the pages say about Minecraft itself (where
+    the `datapacks` folder is, what `/reload` does, the command limit of a
+    tick) is not something a test here can check.
+  - The grammar of the VS Code extension has tests for each part of the
+    language, and was run over all 46 `.bcon` files in `examples/` and
+    `tests/cases/projects/`: no reserved word turned up where the grammar did
+    not expect one, and every `#` was a comment exactly where the language
+    says it is. The packaged `.vsix` installs into an empty VS Code 1.149
+    profile.
+- Not done in milestone 4 yet:
+  - 4.5.4: nobody has looked at the extension's colours in the editor. 4.5.5,
+    publishing it, is the owner's. The publisher `beaconmc` in its
+    `package.json` is a placeholder, and `"private": true` there stops an
+    upload by accident.
+  - 4.8.3, the trial upload to TestPyPI, is the owner's. Whether the name
+    `beaconmc` is free on PyPI has still not been checked.
+  - 4.9 (release check) needs 4.5 and 4.8, so it waits for those two.
+  - When 0.1 is published (4.10): `README.md` and `docs/getting-started.md`
+    each have a note that says the package is not on PyPI yet, and the
+    README's "Status" line says the same. Take them out then. The README
+    links to the other pages by their full address on GitHub, because PyPI
+    shows the README too; those links work once this work is pushed to
+    `main`.
+  - `docs/language.md` and `docs/output.md` still say "draft" in their
+    titles. Section 10 of the reference lists 26 details the owner has not
+    confirmed one by one.
+  - The new job in the GitHub Actions workflow, which tests and packages the
+    extension, has not run. The same three commands pass locally on Windows.

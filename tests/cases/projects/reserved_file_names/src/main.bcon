@@ -1,0 +1,5 @@
+# A name that only has a reserved word inside it is fine: `src/database.bcon`.
+
+void go() {
+    /say go
+}

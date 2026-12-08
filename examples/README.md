@@ -4,19 +4,18 @@ These programs are the design targets for the Beacon language. They were
 written before the compiler. Each one is a whole project: a `beacon.toml` and
 a `src/` folder.
 
-The compiler can build `hello/` and `mixed/` so far:
+The compiler builds every example except `tail/`:
 
 ```
 beaconmc build examples/hello
 ```
 
-writes the datapack into `examples/hello/build/`. The other examples stop with
-build errors, most of them "not supported yet", until the milestone in the
-table below.
+writes the datapack into `examples/hello/build/`. `tail/` stops with build
+errors that say `const` is planned for a later version.
 
 The language they are written in is defined in `docs/language.md`.
 
-| Folder | What it shows | First milestone that should compile it |
+| Folder | What it shows | Milestone that compiles it |
 |---|---|---|
 | `hello/` | `on load`, `on tick`, one function; raw commands only | 2 |
 | `mixed/` | Beacon source next to a hand-written `data/` folder; raw commands only | 2 |
@@ -30,53 +29,66 @@ The language they are written in is defined in `docs/language.md`.
 
 ## Expected datapacks
 
-An `expected/` folder holds the datapack the compiler should produce for that
-example.
+Every example the compiler builds has an `expected/` folder with the datapack
+it should produce. The tests build each example and compare the result with
+that folder byte for byte, so the `expected/` folder is always the same as
+what `beaconmc build` writes.
 
-`hello/` and `mixed/` have one that the compiler wrote and that was then read
-through by hand. The tests build both examples and compare the result with
-these folders byte for byte. Neither pack has been loaded in Minecraft yet.
-
-### Trying the Hello pack in Minecraft 1.21.1
-
-1. Run `beaconmc build examples/hello`.
-2. Copy `examples/hello/build` into a world's `datapacks` folder, as
-   `beacon_hello`. Use a creative world in Java Edition 1.21.1 with cheats on.
-3. Run `/reload`.
-
-| Do this | You should see |
+| Example | Where its `expected/` pack came from |
 |---|---|
-| `/reload` | Gold text: "Hello from Beacon" |
-| `/function hello:main/report` | "Ticks since load: N" |
-| The same command a few seconds later | N has grown by about 20 for each second |
-| `/reload`, then the command again | N has started again from 0 |
+| `cooldown/`, `maths/`, `raycast/` | Written by hand in milestone 1, before the compiler could build them. The compiler now builds the same commands; the one line that differs is the comment at the top of `_beacon/setup`, which was changed to the compiler's wording. |
+| `hello/`, `mixed/`, `countdown/`, `kill_counter/`, `multifile/` | Written by the compiler, then read through by hand against the source. |
 
-## Hand-written expected datapacks
+What has been run in Minecraft:
 
-`cooldown/`, `maths/` and `raycast/` each have an `expected/` folder written
-by hand. They prove in the real game that the planned output works before the
-compiler can produce it. The naming rules they follow are in `docs/output.md`.
+- The three hand-written packs were run in Minecraft 1.21.1 on 2026-12-07 and
+  behaved as expected. After that, two lines were added to the end of the
+  maths demo to show how `/` and `%` round.
+- The packs the compiler builds from the eight examples were loaded in
+  Minecraft 1.21.1 by the owner and checked against the table below. That is
+  task 3.18.2 in `TASKS.md`, ticked on 2026-12-08. The table includes the two
+  lines added to the maths demo.
 
-All three were run in Minecraft 1.21.1 on 2026-12-07 and behaved as expected.
-After that, two lines were added to the end of the maths demo to show how `/`
-and `%` round. Those two lines have not been run in the game.
+The naming rules the packs follow are in `docs/output.md`.
 
-### Trying them in Minecraft 1.21.1
+### Trying the packs in Minecraft 1.21.1
 
-1. Open a creative world in Java Edition 1.21.1 with cheats on.
-2. Copy each `expected` folder into the world's `datapacks` folder, giving each
-   copy its own name, for example `beacon_cooldown`, `beacon_maths` and
-   `beacon_raycast`.
-3. Run `/reload`, then `/datapack list` to see that all three are enabled.
+1. Build the examples: `beaconmc build examples/hello`, and the same for the
+   others. (Copying an `expected` folder gives the same pack.)
+2. Open a creative world in Java Edition 1.21.1 with cheats on.
+3. Copy each `build` folder into the world's `datapacks` folder, giving each
+   copy its own name, for example `beacon_hello` and `beacon_cooldown`.
+4. Run `/reload`, then `/datapack list` to see that they are enabled.
+
+Each pack has its own namespace, so they can all be loaded at once.
 
 | Pack | Do this | You should see |
 |---|---|---|
+| hello | `/reload` | Gold text: "Hello from Beacon" |
+| hello | `/function hello:main/report` | "Ticks since load: N" |
+| hello | The same command a few seconds later | N has grown by about 20 for each second |
+| hello | `/reload`, then the command again | N has started again from 0 |
+| mixed | `/reload` | Aqua text: "Mixed project loaded" |
+| mixed | Sneak | Green sparkles around you while you sneak |
+| mixed | `/tag @s add mixed_glow` | Glow particles around you until the tag is removed |
 | cooldown | `/trigger dash` | Speed for two seconds and a wing-flap sound |
 | cooldown | `/trigger dash` again straight away | Red text: "Dash is not ready" |
 | cooldown | Wait five seconds, then `/trigger dash` | The dash works again |
 | maths | `/function maths:main/demo` | Seven lines of text; every result equals its expected value. The last two are `-7 / 2 = -4` and `-7 % 2 = 1`. |
 | raycast | Look at a block less than ten blocks away, then `/function raycast:main/look` | "Hit a block after N steps", with N about ten times the distance, and flames on the face of the block |
 | raycast | Look at the sky, then the same command | "Nothing within ten blocks" |
+| countdown | `/function countdown:main/start` | The title "Get ready". Once a second, "N seconds left" above the hotbar, from 9 down to 4, then a red bold 3, 2, 1. A column of particles above you that gets one shorter each second. |
+| countdown | Wait for the ten seconds to pass | The title "Go!" and five fireworks where you stand, one block above the other |
+| countdown | `/reload` while it is counting | The countdown stops, because both variables go back to their starting values |
+| kill_counter | Kill ten zombies (`/summon minecraft:zombie` makes one) | An emerald, and green text: "Ten zombies down. Rewards earned: 1" |
+| kill_counter | Kill three more, then `/function kills:main/report` | "Zombies since your last reward: 3" and "Rewards earned: 1" |
+| kill_counter | `/function kills:main/reset_all`, then the report again | Both numbers are 0 |
+| multifile | `/function arena:main/status` | "No round is running" |
+| multifile | `/function arena:main/begin` | The title "Round 1" and one zombie where you stand |
+| multifile | `/function arena:main/status` during the round | "Round 1 is running" and "You have 3 lives left" |
+| multifile | Kill the zombie, or wait thirty seconds (in daylight it may burn first) | The title "Round 1 over"; any zombie left is removed |
+| multifile | `/function arena:main/begin` again | "Round 2" and two zombies. Round 12 would still have ten. |
+| multifile | `/kill @s` during a round | "Lives left: 2". The third time in the same round you become a spectator. |
 
 If a command does nothing or shows red text, the game log (`logs/latest.log`)
 names the function and the line that failed to load.

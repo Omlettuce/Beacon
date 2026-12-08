@@ -1,0 +1,34 @@
+src/main.bcon:9:5: error: `health` tracks `health`, which only Minecraft can change
+    9 |     @s.health = 5
+      |     ^^^^^^^^^
+  hint: It can be read, but nothing can be stored in it.
+
+src/main.bcon:10:5: error: `level` tracks `level`, which only Minecraft can change
+   10 |     @a.level += 1
+      |     ^^^^^^^^
+  hint: It can be read, but nothing can be stored in it.
+
+src/main.bcon:17:13: error: `@a` can match several entities, so this cannot be read
+   17 |     steps = @a.cooldown
+      |             ^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.cooldown` inside it.
+
+src/main.bcon:18:13: error: `@e[type=pig]` can match several entities, so this cannot be read
+   18 |     steps = @e[type=pig].cooldown
+      |             ^^^^^^^^^^^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.cooldown` inside it.
+
+src/main.bcon:20:9: error: `@a` can match several entities, so this cannot be read
+   20 |     if (@a.cooldown > 0) {
+      |         ^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.cooldown` inside it.
+
+src/main.bcon:22:19: error: `@e` can match several entities, so this cannot be read
+   22 |     @a.cooldown = @e.cooldown + 1
+      |                   ^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.cooldown` inside it.
+
+src/main.bcon:23:12: error: `@a` can match several entities, so this cannot be read
+   23 |     /say ${@a.cooldown}
+      |            ^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.cooldown` inside it.

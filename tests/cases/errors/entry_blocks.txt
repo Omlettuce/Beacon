@@ -1,19 +1,24 @@
 src/main.bcon:1:4: error: expected `load` or `tick` after `on`, not `{`
     1 | on {
       |    ^
+  hint: `on load { ... }` runs when the pack loads, and `on tick { ... }` runs every game tick.
 
 src/main.bcon:4:4: error: expected `load` or `tick` after `on`, not `reload`
     4 | on reload {
       |    ^^^^^^
+  hint: `on load { ... }` runs when the pack loads, and `on tick { ... }` runs every game tick.
 
 src/main.bcon:8:8: error: expected `{` after `on load`, but the line ends here
     8 | on load
       |        ^
+  hint: A block starts with `{` at the end of the line and ends with `}` on a line of its own.
 
 src/main.bcon:9:1: error: a command must be inside a function or an `on load` / `on tick` block
     9 | /say hi
       | ^^^^^^^
+  hint: To run it when the pack loads, put it inside an `on load { ... }` block. If it belongs to the function above, check that a `}` does not end that function too early.
 
 src/main.bcon:11:9: error: expected `{` after `on tick`, not `tock`
    11 | on tick tock {
       |         ^^^^
+  hint: A block starts with `{` at the end of the line and ends with `}` on a line of its own.

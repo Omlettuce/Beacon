@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from beaconmc.diagnostics import Diagnostics, render_all
-from beaconmc.naming import is_path_name, suggest_path_name
+from beaconmc.naming import RESERVED_WORDS, is_path_name, suggest_path_name
 from beaconmc.project import NoProjectError, Project, load_project
 from harness import EXAMPLES, write_project
 
@@ -263,6 +263,50 @@ def test_file_name_with_a_dot_in_it(tmp_path: Path) -> None:
     assert messages(diagnostics) == ["the file name `a.b.bcon` is not allowed"]
 
 
+def test_file_named_with_a_reserved_word(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/data.bcon": "void bump() {\n}\n"}
+    project, diagnostics = load(write_project(tmp_path, files))
+    assert len(project.modules) == 1  # still read, so its other mistakes are reported too
+    assert render_all(diagnostics.in_order()) == (
+        "src/data.bcon:1:1: error: `data` is a reserved word and cannot be the name of a file\n"
+        "    1 | void bump() {\n"
+        "      | ^\n"
+        "  hint: Rename `data.bcon`. Beacon code reaches this file as `data`, "
+        "and a reserved word cannot be part of a path.\n"
+    )
+
+
+def test_folder_named_with_a_reserved_word_is_reported_once(tmp_path: Path) -> None:
+    files = {
+        "beacon.toml": TOML,
+        "src/gear/items/shield.bcon": "",
+        "src/gear/items/sword.bcon": "",
+    }
+    _, diagnostics = load(write_project(tmp_path, files))
+    assert render_all(diagnostics.in_order()) == (
+        "src/gear/items/shield.bcon:1:1: error: "
+        "`items` is a reserved word and cannot be the name of a folder\n"
+        "  hint: Rename the folder `src/gear/items/`. Beacon code reaches this file as "
+        "`gear.items.shield`, and a reserved word cannot be part of a path.\n"
+    )
+
+
+@pytest.mark.parametrize("word", sorted(RESERVED_WORDS))
+def test_no_reserved_word_can_name_a_file_or_a_folder(tmp_path: Path, word: str) -> None:
+    files = {"beacon.toml": TOML, f"src/{word}.bcon": "", f"src/a/{word}/main.bcon": ""}
+    _, diagnostics = load(write_project(tmp_path, files))
+    assert messages(diagnostics) == [
+        f"`{word}` is a reserved word and cannot be the name of a folder",
+        f"`{word}` is a reserved word and cannot be the name of a file",
+    ]
+
+
+def test_a_name_with_a_reserved_word_inside_it_is_fine(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/database.bcon": "", "src/in_game/blocks_2.bcon": ""}
+    _, diagnostics = load(write_project(tmp_path, files))
+    assert len(diagnostics) == 0
+
+
 def test_uppercase_extension(tmp_path: Path) -> None:
     files = {"beacon.toml": TOML, "src/main.BCON": ""}
     _, diagnostics = load(write_project(tmp_path, files))
@@ -290,3 +334,49 @@ def test_source_file_that_is_not_utf8_is_left_out(tmp_path: Path) -> None:
     project, diagnostics = load(write_project(tmp_path, files))
     assert project.modules == ()
     assert located(diagnostics) == [("this file is not valid UTF-8", 2, 13)]
+
+
+# --- files the system will not hand over --------------------------------------
+
+
+def refuse_to_read(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
+    """Make reading every file with this name fail the way a locked file does."""
+    real = Path.read_bytes
+
+    def read_bytes(self: Path) -> bytes:
+        if self.name == name:
+            raise PermissionError(13, "Permission denied", str(self))
+        return real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", read_bytes)
+
+
+def test_a_source_file_that_cannot_be_read_is_reported_at_the_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    files = {"beacon.toml": TOML, "src/locked.bcon": "", "src/main.bcon": ""}
+    root = write_project(tmp_path, files)
+    refuse_to_read(monkeypatch, "locked.bcon")
+    project, diagnostics = load(root)
+    assert [module.dotted for module in project.modules] == ["main"]
+    assert render_all(diagnostics.in_order()) == (
+        "src/locked.bcon:1:1: error: this file cannot be read: Permission denied\n"
+        "  hint: Check that no other program has it open and that you are allowed to read it.\n"
+    )
+
+
+def test_a_beacon_toml_that_cannot_be_read_is_reported_at_the_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    root = write_project(tmp_path, {"beacon.toml": TOML, "src/main.bcon": "int x = \n"})
+    refuse_to_read(monkeypatch, "beacon.toml")
+    project, diagnostics = load(root)
+    assert project.config is None
+    assert [module.dotted for module in project.modules] == ["main"]  # the sources are still read
+    [error] = diagnostics.in_order()
+    assert (error.span.file.name, error.message, error.span.line, error.span.column) == (
+        "beacon.toml",
+        "this file cannot be read: Permission denied",
+        1,
+        1,
+    )

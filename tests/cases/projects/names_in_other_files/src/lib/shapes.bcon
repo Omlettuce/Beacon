@@ -1,0 +1,10 @@
+int drawn = 0
+entity int sides
+
+int area(int width, int height) {
+    return width * height
+}
+
+void draw(int size) {
+    drawn += 1
+}

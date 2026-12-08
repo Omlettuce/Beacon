@@ -1,0 +1,48 @@
+void again() {
+    again()
+}
+
+int count_down(int n) {
+    if (n > 0) {
+        return count_down(n - 1)
+    }
+    return 0
+}
+
+void ping() {
+    pong()
+}
+
+void pong() {
+    ping()
+    ping()
+}
+
+void first() {
+    second()
+}
+
+void second() {
+    /say ${third()}
+}
+
+int third() {
+    for (int i = 0; i < 3; i += 1) {
+        first()
+    }
+    return 0
+}
+
+# Calling the same function twice, or from two places, is not a circle.
+void fine() {
+    leaf()
+    leaf()
+}
+
+void leaf() {
+}
+
+on tick {
+    fine()
+    leaf()
+}

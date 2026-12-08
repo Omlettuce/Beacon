@@ -22,8 +22,18 @@ from harness import CASES, EXAMPLES, check_pack, check_text, write_project
 ERROR_FILES = sorted((CASES / "errors").glob("*.bcon"))
 PROJECTS = sorted(path for path in (CASES / "projects").iterdir() if path.is_dir())
 
-# The examples the compiler can build so far. The rest need milestone 3 or later.
-BUILDABLE_EXAMPLES = ["hello", "mixed"]
+# The examples the compiler can build so far. `tail` needs `const`, which is
+# planned for after v0.1.
+BUILDABLE_EXAMPLES = [
+    "cooldown",
+    "countdown",
+    "hello",
+    "kill_counter",
+    "maths",
+    "mixed",
+    "multifile",
+    "raycast",
+]
 OTHER_EXAMPLES = sorted(
     path.name
     for path in EXAMPLES.iterdir()

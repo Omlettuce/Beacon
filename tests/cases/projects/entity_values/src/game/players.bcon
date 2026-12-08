@@ -1,0 +1,6 @@
+entity int lives
+
+# In its own file the value needs no path.
+void lose_one() {
+    @s.lives -= 1
+}

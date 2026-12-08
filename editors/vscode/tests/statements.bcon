@@ -1,0 +1,119 @@
+# SYNTAX TEST "source.beacon" "conditions, loops, tests, calls and per-entity values"
+
+int clamp(int x) {
+    if (x >= 10 && !started) {
+#   ^^ keyword.control.beacon
+#      ^ punctuation.section.parens.begin.beacon
+#       ^ variable.other.beacon
+#         ^^ keyword.operator.comparison.beacon
+#            ^^ constant.numeric.integer.beacon
+#               ^^ keyword.operator.logical.beacon
+#                  ^ keyword.operator.logical.beacon
+#                   ^^^^^^^ variable.other.beacon
+#                          ^ punctuation.section.parens.end.beacon
+#                            ^ punctuation.section.block.beacon
+        return x * 2
+#       ^^^^^^ keyword.control.beacon
+#                ^ keyword.operator.arithmetic.beacon
+#                  ^ constant.numeric.integer.beacon
+    } else if (entity @e[type=zombie,distance=..5] || x < 0) {
+#   ^ punctuation.section.block.beacon
+#     ^^^^ keyword.control.beacon
+#          ^^ keyword.control.beacon
+#              ^^^^^^ meta.test.beacon keyword.other.test.beacon
+#                     ^^ meta.test.beacon variable.language.selector.beacon
+#                        ^^^^ entity.other.attribute-name.beacon
+#                            ^ keyword.operator.assignment.beacon
+#                                    ^^^^^^^^ entity.other.attribute-name.beacon
+#                                               ^ constant.numeric.beacon
+#                                                  ^^ keyword.operator.logical.beacon - meta.test.beacon
+#                                                     ^ variable.other.beacon - meta.test.beacon
+#                                                       ^ keyword.operator.comparison.beacon
+        return 0 - x
+#                ^ keyword.operator.arithmetic.beacon
+    } else if (predicate mypack:is_sneaking && !done) {
+#              ^^^^^^^^^ keyword.other.test.beacon
+#                        ^^^^^^^^^^^^^^^^^^ support.class.resource-location.beacon
+#                                           ^^ keyword.operator.logical.beacon - meta.test.beacon
+#                                               ^^^^ variable.other.beacon
+        game.round.start(x, 3)
+#       ^^^^ variable.other.beacon
+#           ^ punctuation.accessor.beacon
+#            ^^^^^ variable.other.property.beacon
+#                  ^^^^^ entity.name.function.beacon
+#                        ^ variable.other.beacon
+#                         ^ punctuation.separator.beacon
+#                           ^ constant.numeric.integer.beacon
+    } else {
+#     ^^^^ keyword.control.beacon
+#          ^ punctuation.section.block.beacon
+        reset()
+#       ^^^^^ entity.name.function.beacon
+    }
+
+    # The last part of a loop header can move the loop each repeat.
+    while (steps < 100 && !hit; positioned ^ ^ ^0.1) {
+#   ^^^^^ keyword.control.beacon
+#          ^^^^^ variable.other.beacon
+#                  ^^^ constant.numeric.integer.beacon
+#                             ^ punctuation.separator.beacon
+#                               ^^^^^^^^^^ meta.move.beacon keyword.control.context.beacon
+#                                          ^ constant.numeric.coordinate.beacon
+#                                              ^^^^ constant.numeric.coordinate.beacon
+#                                                  ^ punctuation.section.parens.end.beacon - meta.move.beacon
+#                                                    ^ punctuation.section.block.beacon
+        steps += 1
+#             ^^ keyword.operator.assignment.beacon
+    }
+    for (int i = 0; i < 100; i += 1, positioned ^ ^ ^0.1) {
+#   ^^^ keyword.control.beacon
+#        ^^^ storage.type.beacon
+#            ^ variable.other.beacon
+#              ^ keyword.operator.assignment.beacon
+#                 ^ punctuation.separator.beacon
+#                              ^^ keyword.operator.assignment.beacon
+#                                  ^ punctuation.separator.beacon
+#                                    ^^^^^^^^^^ keyword.control.context.beacon
+#                                                   ^^^^ constant.numeric.coordinate.beacon
+
+        # Inside parentheses a `#` is part of the test, not a comment.
+        if (!block ~ ~-1 ~ #minecraft:logs) {   # so this is one
+#           ^ keyword.operator.logical.beacon
+#            ^^^^^ keyword.other.test.beacon
+#                  ^ constant.numeric.coordinate.beacon
+#                    ^^^ constant.numeric.coordinate.beacon
+#                          ^^^^^^^^^^^^^^^ support.class.resource-location.beacon - comment.line.number-sign.beacon
+#                                           ^ punctuation.section.block.beacon
+#                                               ^^^^^^^^^^^^^^^^ comment.line.number-sign.beacon
+            break
+#           ^^^^^ keyword.control.beacon
+        }
+        continue
+#       ^^^^^^^^ keyword.control.beacon
+    }
+
+    @s.cooldown -= 1
+#   ^^ variable.language.selector.beacon
+#     ^ punctuation.accessor.beacon
+#      ^^^^^^^^ variable.other.property.beacon
+#               ^^ keyword.operator.assignment.beacon
+#                  ^ constant.numeric.integer.beacon
+    int total = lib.maths.total + @s.kills % 3
+#       ^^^^^ variable.other.beacon
+#               ^^^ variable.other.beacon
+#                   ^^^^^ variable.other.property.beacon
+#                         ^^^^^ variable.other.property.beacon
+#                                 ^^ variable.language.selector.beacon
+#                                    ^^^^^ variable.other.property.beacon
+#                                          ^ keyword.operator.arithmetic.beacon
+    bool near = (entity @e[type=zombie,distance=..5])
+#   ^^^^ storage.type.beacon
+#        ^^^^ variable.other.beacon
+#                ^^^^^^ keyword.other.test.beacon
+#                       ^^ variable.language.selector.beacon
+    bool ready = true && near != false
+#                ^^^^ constant.language.boolean.beacon
+#                             ^^ keyword.operator.comparison.beacon
+#                                ^^^^^ constant.language.boolean.beacon
+    return total
+}

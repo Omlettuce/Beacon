@@ -1,0 +1,63 @@
+# `${...}`: putting a value into a command.
+
+int steps = 3
+bool done = false
+entity int rewards
+
+int double(int x) {
+    return x * 2
+}
+
+void values() {
+    /say steps: ${steps}
+    /say done: ${done}
+    /say rewards: ${@s.rewards}
+    /say sum: ${steps + 1}
+    /say test: ${steps > 2 && !done}
+    /say result: ${double(steps)}
+}
+
+void several_in_one_command() {
+    /say ${steps} of ${steps + 1}, with ${@s.rewards} rewards
+    /tp @s ~${steps} ~ ~${steps}
+}
+
+# A later value calls a function, so the earlier ones are kept safe first.
+void calls() {
+    /say ${double(1)} then ${steps}
+    /say ${steps} then ${double(1)}
+    /say ${double(1)} then ${double(2)}
+}
+
+# A plain number needs no macro: it is written into the command.
+void numbers() {
+    /say five: ${5}
+    /say minus five: ${-5}
+    /say true: ${true}
+    /say ${1} and ${steps}
+}
+
+void plain_text() {
+    /say costs \${price}
+    /say \${a} and ${steps} and \${b}
+    /tellraw @a {"text":"${steps} steps","color":"gold"}
+}
+
+void long_commands() {
+    /tellraw @a [\
+        {"text":"Steps: "},\
+        {"text":"${steps}","color":"gold"}\
+    ]
+}
+
+void in_blocks() {
+    if (done) {
+        /say finished after ${steps}
+    }
+    as @a {
+        /say I have ${@s.rewards}
+    }
+    for (int i = 0; i < 3; i += 1) {
+        /say round ${i}
+    }
+}

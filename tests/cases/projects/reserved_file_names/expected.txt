@@ -1,0 +1,14 @@
+src/data.bcon:1:1: error: `data` is a reserved word and cannot be the name of a file
+    1 | # `data` starts a Minecraft test, so another file could not write `data.bump()`.
+      | ^
+  hint: Rename `data.bcon`. Beacon code reaches this file as `data`, and a reserved word cannot be part of a path.
+
+src/gear/if.bcon:1:1: error: `if` is a reserved word and cannot be the name of a file
+    1 | # A reserved word of any kind, in a folder with an ordinary name.
+      | ^
+  hint: Rename `if.bcon`. Beacon code reaches this file as `gear.if`, and a reserved word cannot be part of a path.
+
+src/items/shield.bcon:1:1: error: `items` is a reserved word and cannot be the name of a folder
+    1 | # The folder `items` is reported once, at the first of its files.
+      | ^
+  hint: Rename the folder `src/items/`. Beacon code reaches this file as `items.shield`, and a reserved word cannot be part of a path.

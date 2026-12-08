@@ -1,0 +1,78 @@
+# `while` and `for`, and the change part of their headers.
+
+int n = 0
+
+void count() {
+    int i = 0
+    while (i < 5) {
+        /say again
+        i += 1
+    }
+}
+
+void with_change() {
+    int i = 0
+    while (i < 5; i += 1) {
+        /say again
+    }
+}
+
+void for_loop() {
+    for (int i = 0; i < 3; i += 1) {
+        /say again
+    }
+}
+
+void for_with_a_variable_from_outside() {
+    int i = 9
+    for (i = 3; i > 0; i -= 1) {
+        /say down
+    }
+    n = i
+}
+
+# A move adds up: each repeat runs one block higher than the one before.
+void moving() {
+    for (int i = 0; i < 10; i += 1, positioned ~ ~1 ~) {
+        /setblock ~ ~ ~ minecraft:stone
+    }
+}
+
+void two_moves_and_two_changes() {
+    int turns = 0
+    while (n > 0; n -= 1, positioned ^ ^ ^1, turns += 1, rotated ~10 ~) {
+        /particle minecraft:flame ~ ~ ~
+    }
+}
+
+# The condition needs working out, and that has to happen after the move.
+void move_then_work() {
+    while (n * 2 < 10; n += 1, positioned ^ ^ ^1) {
+        /particle minecraft:flame ~ ~ ~
+    }
+}
+
+void forever() {
+    while (true) {
+        n += 1
+    }
+}
+
+void never() {
+    while (false) {
+        n += 1
+    }
+}
+
+void nested() {
+    for (int i = 0; i < 3; i += 1) {
+        for (int j = 0; j < i; j += 1) {
+            /say pair
+        }
+    }
+}
+
+void empty_body() {
+    while (n < 3; n += 1) {
+    }
+}

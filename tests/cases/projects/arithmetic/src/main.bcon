@@ -1,0 +1,63 @@
+# Arithmetic: every operator, numbers on either side, and values that are
+# read while they are being written.
+
+int a = 7
+int b = 2
+
+void basics() {
+    int sum = a + b
+    int difference = a - b
+    int product = a * b
+    int quotient = a / b
+    int rest = a % b
+    int negative = -a
+    int mixed = a + b * 2 - (a - 1) / b
+}
+
+void numbers() {
+    int x = a + 5
+    x = a - 5
+    x = a + -5
+    x = a * 3
+    x = a / 4
+    x = a % 10
+    x = 5 + a
+    x = 10 - a
+    x = a + 0
+    x = 1 + 2 * 3
+    x = -(a + b)
+    x = -(-a)
+    x = -(5)
+    x = a - -2147483648
+    x = a + -2147483648
+    x = a + 2147483647
+}
+
+void compound() {
+    int x = 10
+    x += 1
+    x -= 1
+    x *= 2
+    x /= 3
+    x %= 4
+    x += a
+    x -= a * b
+    x *= x
+    x += 0
+    x -= -2147483648
+    a += 1
+    b -= x
+}
+
+void aliasing() {
+    int x = 3
+    x = x + 1
+    x = 1 + x
+    x = b - x
+    x = -x
+    x = x * x
+    x = (x + 1) * (x - 1)
+    a = a - b
+    a = b - a
+    a = b * (a + 1)
+}

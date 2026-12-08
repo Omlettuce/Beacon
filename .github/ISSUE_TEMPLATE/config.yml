@@ -1,0 +1,2 @@
+# Issues that fit neither template can still be opened as a blank issue.
+blank_issues_enabled: true

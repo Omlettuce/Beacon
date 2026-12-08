@@ -1,0 +1,63 @@
+# Functions: parameters, results, calls inside expressions, calls into other files.
+
+int total = 0
+
+int double(int x) {
+    return x * 2
+}
+
+int add(int a, int b) {
+    return a + b
+}
+
+bool is_big(int x) {
+    return x > 100
+}
+
+void announce(int times, bool loud) {
+    /say called
+}
+
+void nothing() {
+}
+
+void calls() {
+    nothing()
+    announce(3, true)
+    announce(total + 1, total > 5)
+    int a = double(4)
+    int b = add(a, 5)
+    bool big = is_big(a)
+    if (is_big(b)) {
+        /say big
+    }
+}
+
+# An argument that is itself a call, and results that must survive another call.
+void calls_inside_calls() {
+    int a = 1
+    int b = 2
+    int c = add(double(a), double(b))
+    int d = add(a, double(b))
+    int e = add(double(a), b)
+    int f = double(a) + double(b)
+    int g = add(1, 2) * add(3, 4)
+    int h = double(double(double(a)))
+    int i = add(total, double(total))
+}
+
+# The place that is written is one a called function could read or change.
+void calls_and_top_level_variables() {
+    total = add(total, 1)
+    total = total + double(total)
+    total = 1 + double(total)
+    total += double(total)
+    total = double(total)
+}
+
+void other_files() {
+    lib.shapes.draw(3)
+    int area = lib.shapes.area(4, 5)
+    lib.shapes.drawn += 1
+    total = lib.shapes.drawn + lib.shapes.area(total, 2)
+}

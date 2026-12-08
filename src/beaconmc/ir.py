@@ -1,18 +1,31 @@
 """The intermediate representation: a program as Minecraft functions.
 
-The stages before this one deal with Beacon source. The emitter after it
-deals with files. In between, a program is a list of functions, each with a
-Minecraft name and a list of instructions, plus the functions that the load
-and tick tags run.
+The stages before this one deal with Beacon source. The stages after it deal
+with command text and files. In between, a program is a list of functions,
+each with a Minecraft name and a list of instructions, plus the functions
+that the load and tick tags run.
 
-For the walking skeleton (milestone 2) the only instruction is a raw command.
+Every instruction is one Minecraft command, held as data instead of text.
+Where a value lives is data too: a fixed score slot, a score of an entity,
+or a constant. `commands.py` writes the text for a Minecraft version.
+
+`check` finds programs that are put together wrongly. It is for the tests of
+the compiler; a wrong program here is a mistake in the compiler, not in the
+user's source.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from beaconmc.source import Span
+
+INT_MIN = -2147483648
+INT_MAX = 2147483647
+
+GENERATED_FOLDER = "_beacon"
+"""Everything the compiler makes, as opposed to what the user named, is under this folder."""
 
 
 @dataclass(frozen=True)
@@ -38,6 +51,86 @@ class Origin:
         return f"{self.file}:{self.line}  {self.text}"
 
 
+def variables_objective(namespace: str) -> str:
+    """The objective that holds every variable, parameter and temporary value."""
+    return f"{namespace}.vars"
+
+
+# --- where values live -------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Slot:
+    """A fixed score: the holder `#<name>` in the objective for variables."""
+
+    name: str
+
+
+@dataclass(frozen=True)
+class EntityScore:
+    """The score of the entities a selector picks, in the objective of a per-entity value."""
+
+    selector: str
+    objective: str
+
+
+@dataclass(frozen=True)
+class Constant:
+    """A number as a score, for commands that only take scores. Setup creates it."""
+
+    value: int
+
+
+type Location = Slot | EntityScore
+type Operand = Slot | EntityScore | Constant
+
+
+# --- conditions --------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ScoreMatches:
+    """`score <score> matches <low>..<high>`, both ends included."""
+
+    score: Operand
+    low: int
+    high: int
+
+
+@dataclass(frozen=True)
+class ScoreCompare:
+    """`score <left> <operator> <right>`, with `<`, `<=`, `=`, `>=` or `>`."""
+
+    left: Operand
+    operator: str
+    right: Operand
+
+
+@dataclass(frozen=True)
+class Test:
+    """A Minecraft test, as the user wrote it: `block ~ ~ ~ #minecraft:air`."""
+
+    text: str
+
+
+@dataclass(frozen=True)
+class Condition:
+    """One `if ...` or `unless ...` of an `execute` command."""
+
+    negated: bool
+    check: ScoreMatches | ScoreCompare | Test
+
+
+@dataclass(frozen=True)
+class Modifiers:
+    """`execute` modifiers as the user wrote them: `as @a at @s`."""
+
+    text: str
+
+
+# --- instructions ------------------------------------------------------------
+
+
 @dataclass(frozen=True)
 class RawCommand:
     """A command the user wrote, passed on as it is."""
@@ -45,17 +138,125 @@ class RawCommand:
     text: str
 
 
-# The kinds of instruction. Milestone 3 adds the rest.
-type Instruction = RawCommand
+@dataclass(frozen=True)
+class Set:
+    """Store a number."""
+
+    target: Location
+    value: int
+
+
+@dataclass(frozen=True)
+class Add:
+    """Add a number, which may be negative."""
+
+    target: Location
+    amount: int
+
+
+@dataclass(frozen=True)
+class Operation:
+    """`target <operator> source`, with `=`, `+=`, `-=`, `*=`, `/=` or `%=`."""
+
+    target: Location
+    operator: str
+    source: Operand
+
+
+@dataclass(frozen=True)
+class StoreCondition:
+    """Store 1 when a condition holds and 0 when it does not."""
+
+    target: Location
+    condition: Condition
+
+
+@dataclass(frozen=True)
+class Execute:
+    """Run an instruction under conditions, in another context, or both."""
+
+    parts: tuple[Condition | Modifiers, ...]
+    run: Instruction
+
+
+@dataclass(frozen=True)
+class Call:
+    function: FunctionId
+
+
+@dataclass(frozen=True)
+class Return:
+    """Leave the function. With `run`: do that first, then leave."""
+
+    run: Instruction | None
+
+
+@dataclass(frozen=True)
+class StoreMacroArgument:
+    """Copy a value into storage, as argument number `index` of the next macro call."""
+
+    index: int
+    source: Operand
+
+
+@dataclass(frozen=True)
+class MacroCall:
+    """Call a macro function with the arguments that were stored."""
+
+    function: FunctionId
+
+
+@dataclass(frozen=True)
+class MacroCommand:
+    """A command with values inserted. It is the only instruction of a macro function."""
+
+    parts: tuple[str | int, ...]
+    """Plain text, and the numbers of the arguments to insert."""
+
+
+@dataclass(frozen=True)
+class AddObjective:
+    """Create a scoreboard objective. Only setup does this."""
+
+    objective: str
+    criterion: str
+
+
+@dataclass(frozen=True)
+class DefineConstant:
+    """Give a constant its value. Only setup does this."""
+
+    value: int
+
+
+type Instruction = (
+    RawCommand
+    | Set
+    | Add
+    | Operation
+    | StoreCondition
+    | Execute
+    | Call
+    | Return
+    | StoreMacroArgument
+    | MacroCall
+    | MacroCommand
+    | AddObjective
+    | DefineConstant
+)
+
+OPERATORS = ("=", "+=", "-=", "*=", "/=", "%=")
+COMPARISONS = ("<", "<=", "=", ">=", ">")
 
 
 @dataclass(frozen=True)
 class Function:
     id: FunctionId
-    origin: Origin
+    comment: str
+    """The first line of the file: what this function was made from."""
     body: tuple[Instruction, ...]
-    span: Span
-    """The declaration in the source, for messages about this function."""
+    span: Span | None = None
+    """For a function the user named: its declaration, for messages about it."""
 
 
 @dataclass(frozen=True)
@@ -66,6 +267,74 @@ class Program:
     """The functions made from `on load` blocks, in the order they run."""
     tick: tuple[FunctionId, ...]
     """The functions made from `on tick` blocks, in the order they run."""
+    setup: FunctionId | None = None
+    """The function that creates objectives and starting values. It runs first on load."""
+
+
+# --- text dump ---------------------------------------------------------------
+
+
+def _show_operand(operand: Operand) -> str:
+    match operand:
+        case Slot(name):
+            return f"#{name}"
+        case EntityScore(selector, objective):
+            return f"{selector}.{objective}"
+        case Constant(value):
+            return str(value)
+
+
+def _show_range(low: int, high: int) -> str:
+    if low == high:
+        return str(low)
+    return f"{'' if low == INT_MIN else low}..{'' if high == INT_MAX else high}"
+
+
+def _show_condition(condition: Condition) -> str:
+    word = "unless" if condition.negated else "if"
+    match condition.check:
+        case ScoreMatches(score, low, high):
+            return f"{word} {_show_operand(score)} in {_show_range(low, high)}"
+        case ScoreCompare(left, operator, right):
+            return f"{word} {_show_operand(left)} {operator} {_show_operand(right)}"
+        case Test(text):
+            return f"{word} test {text}"
+
+
+def show(instruction: Instruction) -> str:
+    """One instruction as text, for the dump."""
+    match instruction:
+        case RawCommand(text):
+            return f"raw {text}"
+        case Set(target, value):
+            return f"set {_show_operand(target)} {value}"
+        case Add(target, amount):
+            return f"add {_show_operand(target)} {amount}"
+        case Operation(target, operator, source):
+            return f"{_show_operand(target)} {operator} {_show_operand(source)}"
+        case StoreCondition(target, condition):
+            return f"{_show_operand(target)} = {_show_condition(condition)}"
+        case Execute(parts, run):
+            shown = [
+                f"context {part.text}" if isinstance(part, Modifiers) else _show_condition(part)
+                for part in parts
+            ]
+            return f"{', '.join(shown)}: {show(run)}"
+        case Call(function):
+            return f"call {function}"
+        case Return(run):
+            return "return" if run is None else f"return after {show(run)}"
+        case StoreMacroArgument(index, source):
+            return f"argument {index} = {_show_operand(source)}"
+        case MacroCall(function):
+            return f"call macro {function}"
+        case MacroCommand(parts):
+            text = "".join(part if isinstance(part, str) else f"<{part}>" for part in parts)
+            return f"macro {text}"
+        case AddObjective(objective, criterion):
+            return f"objective {objective} {criterion}"
+        case DefineConstant(value):
+            return f"constant {value}"
 
 
 def dump(program: Program) -> str:
@@ -74,7 +343,7 @@ def dump(program: Program) -> str:
     program hello
 
     function hello:main/report
-      from src/main.bcon:18  void report()
+      # src/main.bcon:18  void report()
       raw tellraw @a "hi"
 
     tag load
@@ -85,12 +354,208 @@ def dump(program: Program) -> str:
     """
     lines = [f"program {program.namespace}"]
     for function in program.functions:
-        lines += ["", f"function {function.id}", f"  from {function.origin}"]
-        for instruction in function.body:
-            match instruction:
-                case RawCommand(text):
-                    lines.append(f"  raw {text}")
-    for name, entries in (("load", program.load), ("tick", program.tick)):
+        lines += ["", f"function {function.id}", f"  # {function.comment}"]
+        lines += [f"  {show(instruction)}" for instruction in function.body]
+    load = [*([program.setup] if program.setup is not None else []), *program.load]
+    for name, tag in (("load", load), ("tick", list(program.tick))):
         lines += ["", f"tag {name}"]
-        lines += [f"  {entry}" for entry in entries] or ["  (nothing)"]
+        lines += [f"  {entry}" for entry in tag] or ["  (nothing)"]
     return "\n".join(lines) + "\n"
+
+
+# --- checking ----------------------------------------------------------------
+
+
+def walk(instruction: Instruction) -> Iterator[Instruction]:
+    """An instruction, then the instructions inside it."""
+    yield instruction
+    match instruction:
+        case Execute(run=run):
+            yield from walk(run)
+        case Return(run=run) if run is not None:
+            yield from walk(run)
+        case _:
+            pass
+
+
+def operands(instruction: Instruction) -> Iterator[Operand]:
+    """Every place one instruction reads or writes, not counting instructions inside it."""
+    match instruction:
+        case Set(target=target) | Add(target=target):
+            yield target
+        case Operation(target=target, source=source):
+            yield target
+            yield source
+        case StoreCondition(target=target, condition=condition):
+            yield target
+            yield from _condition_operands(condition)
+        case Execute(parts=parts):
+            for part in parts:
+                if isinstance(part, Condition):
+                    yield from _condition_operands(part)
+        case StoreMacroArgument(source=source):
+            yield source
+        case _:
+            pass
+
+
+def _condition_operands(condition: Condition) -> Iterator[Operand]:
+    match condition.check:
+        case ScoreMatches(score=score):
+            yield score
+        case ScoreCompare(left=left, right=right):
+            yield left
+            yield right
+        case Test():
+            pass
+
+
+def check(program: Program) -> list[str]:
+    """What is wrong with a program. An empty list means nothing was found."""
+    problems: list[str] = []
+    functions: dict[FunctionId, Function] = {}
+    for function in program.functions:
+        if function.id in functions:
+            problems.append(f"{function.id}: there are two functions with this name")
+        functions[function.id] = function
+
+    for name, entries in (("load", program.load), ("tick", program.tick)):
+        problems += [
+            f"tag {name}: {entry} is not a function of the program"
+            for entry in entries
+            if entry not in functions
+        ]
+
+    setup = functions.get(program.setup) if program.setup is not None else None
+    if program.setup is not None and setup is None:
+        problems.append(f"setup: {program.setup} is not a function of the program")
+    objectives: set[str] = set()
+    constants: set[int] = set()
+    for instruction in setup.body if setup is not None else ():
+        match instruction:
+            case AddObjective(objective=objective):
+                objectives.add(objective)
+            case DefineConstant(value=value):
+                constants.add(value)
+            case _:
+                pass
+
+    for function in program.functions:
+        where = str(function.id)
+        if function.id.namespace != program.namespace:
+            problems.append(f"{where}: is not in the namespace of the program")
+        macros = [item for item in function.body if isinstance(item, MacroCommand)]
+        if macros and len(function.body) != 1:
+            problems.append(f"{where}: a macro command must be the only instruction")
+        stored: set[int] = set()
+        for top in function.body:
+            for instruction in walk(top):
+                if instruction is not top and isinstance(
+                    instruction, MacroCommand | AddObjective | DefineConstant
+                ):
+                    problems.append(f"{where}: `{show(instruction)}` cannot be inside another")
+                problems += [
+                    f"{where}: {problem}"
+                    for problem in _check_instruction(instruction, functions, stored)
+                ]
+                if function is not setup and isinstance(instruction, AddObjective | DefineConstant):
+                    problems.append(f"{where}: only setup may run `{show(instruction)}`")
+                for operand in operands(instruction):
+                    match operand:
+                        case Slot():
+                            needed = variables_objective(program.namespace)
+                        case EntityScore(objective=needed):
+                            pass
+                        case Constant(value=value):
+                            needed = variables_objective(program.namespace)
+                            if value not in constants:
+                                problems.append(f"{where}: setup does not define constant {value}")
+                    if needed not in objectives:
+                        problems.append(f"{where}: setup does not create objective {needed}")
+    return list(dict.fromkeys(problems))
+
+
+def _check_instruction(
+    instruction: Instruction, functions: dict[FunctionId, Function], stored: set[int]
+) -> Iterator[str]:
+    """Problems with one instruction. `stored` is the macro arguments stored so far."""
+    shown = show(instruction)
+    match instruction:
+        case Set(target=target, value=value):
+            yield from _check_target(target, shown)
+            if not INT_MIN <= value <= INT_MAX:
+                yield f"`{shown}`: the number does not fit in a score"
+        case Add(target=target, amount=amount):
+            yield from _check_target(target, shown)
+            if not -INT_MAX <= amount <= INT_MAX:
+                yield f"`{shown}`: the amount cannot be written as add or remove"
+        case Operation(target=target, operator=operator):
+            yield from _check_target(target, shown)
+            if operator not in OPERATORS:
+                yield f"`{shown}`: `{operator}` is not an operation"
+        case StoreCondition(target=target, condition=condition):
+            yield from _check_target(target, shown)
+            yield from _check_condition(condition, shown)
+        case Execute(parts=parts, run=run):
+            if not parts:
+                yield f"`{shown}`: an execute needs a condition or a context"
+            if isinstance(run, Execute):
+                yield f"`{shown}`: an execute inside an execute should be one execute"
+            for part in parts:
+                if isinstance(part, Condition):
+                    yield from _check_condition(part, shown)
+                elif not part.text.strip():
+                    yield f"`{shown}`: the context is empty"
+        case Call(function=function):
+            if function not in functions:
+                yield f"`{shown}`: there is no such function"
+            elif any(isinstance(item, MacroCommand) for item in functions[function].body):
+                yield f"`{shown}`: a macro function must be called as a macro"
+        case Return(run=run):
+            if isinstance(run, Return):
+                yield f"`{shown}`: a return inside a return"
+        case StoreMacroArgument(index=index):
+            stored.add(index)
+        case MacroCall(function=function):
+            target = functions.get(function)
+            if target is None:
+                yield f"`{shown}`: there is no such function"
+            else:
+                needed = {
+                    part
+                    for item in target.body
+                    if isinstance(item, MacroCommand)
+                    for part in item.parts
+                    if isinstance(part, int)
+                }
+                if not needed:
+                    yield f"`{shown}`: the function is not a macro"
+                for index in sorted(needed - stored):
+                    yield f"`{shown}`: argument {index} was not stored before the call"
+            stored.clear()
+        case MacroCommand(parts=parts):
+            if not any(isinstance(part, int) for part in parts):
+                yield f"`{shown}`: a macro command must insert at least one value"
+        case RawCommand(text=text):
+            if not text.strip() or "\n" in text:
+                yield f"`{shown}`: a command must be one line that is not empty"
+        case AddObjective() | DefineConstant():
+            pass
+
+
+def _check_target(target: Operand, shown: str) -> Iterator[str]:
+    if isinstance(target, Constant):
+        yield f"`{shown}`: a constant cannot be written to"
+
+
+def _check_condition(condition: Condition, shown: str) -> Iterator[str]:
+    match condition.check:
+        case ScoreMatches(low=low, high=high):
+            if not INT_MIN <= low <= high <= INT_MAX:
+                yield f"`{shown}`: the range {low}..{high} is not a range of scores"
+        case ScoreCompare(operator=operator):
+            if operator not in COMPARISONS:
+                yield f"`{shown}`: `{operator}` is not a comparison of scores"
+        case Test(text=text):
+            if not text.strip():
+                yield f"`{shown}`: the test is empty"

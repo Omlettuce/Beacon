@@ -101,6 +101,37 @@ def test_a_clash_that_differs_only_in_capitals_is_still_a_clash(project: Path) -
     ]
 
 
+def test_two_hand_written_files_that_differ_only_in_capitals(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Windows and macOS cannot hold such a pair, so the list of files is given directly.
+    write_project(project, {"data/demo/loot/chest.json": "{}\n"})
+    on_disk = project / "data" / "demo" / "loot" / "chest.json"
+
+    def both_files(_: object) -> list[tuple[str, Path]]:
+        return [("data/demo/loot/Chest.json", on_disk), ("data/demo/loot/chest.json", on_disk)]
+
+    monkeypatch.setattr("beaconmc.emit._hand_written", both_files)
+    result = compile_project(project)
+    assert result.pack is None
+    assert [(item.message, item.span.file.name) for item in result.diagnostics] == [
+        (
+            "another file of the project has this name, apart from capital letters",
+            "data/demo/loot/chest.json",
+        )
+    ]
+
+
+def test_a_hand_written_tag_that_is_not_utf8(project: Path) -> None:
+    tag = b'{"values": ["caf\xe9:start"]}\n'
+    write_project(project, {"data/minecraft/tags/function/load.json": tag})
+    result = compile_project(project)
+    assert result.pack is None
+    assert [(item.message, item.span.line, item.span.column) for item in result.diagnostics] == [
+        ("this file is not valid UTF-8", 1, 17)
+    ]
+
+
 def test_a_project_without_source_files_builds_with_a_warning(tmp_path: Path) -> None:
     files = {"beacon.toml": TOML, "data/demo/function/by_hand.mcfunction": "say hi\n"}
     result = compile_project(write_project(tmp_path, files))
@@ -264,3 +295,39 @@ def test_the_output_folder_can_be_outside_the_project(tmp_path: Path) -> None:
     assert result.pack is not None
     assert (world / "pack.mcmeta").is_file()
     assert not (project / "build").exists()
+
+
+# --- files and folders the system refuses -------------------------------------
+
+
+def test_a_hand_written_file_that_cannot_be_read_is_reported_at_the_file(
+    project: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_project(project, {"data/demo/function/locked.mcfunction": "say hi\n"})
+    real = Path.read_bytes
+
+    def read_bytes(self: Path) -> bytes:
+        if self.name == "locked.mcfunction":
+            raise PermissionError(13, "Permission denied", str(self))
+        return real(self)
+
+    monkeypatch.setattr(Path, "read_bytes", read_bytes)
+    result = compile_project(project)
+    assert result.pack is None
+    assert render_all(result.diagnostics) == (
+        "data/demo/function/locked.mcfunction:1:1: error: "
+        "this file cannot be read: Permission denied\n"
+        "  hint: Check that no other program has it open and that you are allowed to read it.\n"
+    )
+
+
+def test_an_output_folder_that_cannot_be_made_is_reported_at_the_setting(project: Path) -> None:
+    # `taken` is a file, so no folder can be made inside it.
+    write_project(project, {"beacon.toml": TOML + 'output = "taken/pack"\n', "taken": ""})
+    result = build_project(project)
+    assert result.pack is None
+    assert result.written is None
+    [error] = result.diagnostics
+    assert error.message.startswith("the pack could not be written to the output folder: ")
+    assert error.hint is not None
+    assert (error.span.file.name, error.span.line, error.span.column) == ("beacon.toml", 3, 10)

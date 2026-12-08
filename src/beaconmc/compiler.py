@@ -1,7 +1,8 @@
 """The whole pipeline, from a project folder to a datapack.
 
 source -> lexer -> parser -> syntax tree -> declarations
-       -> lowering -> intermediate representation -> emitter -> files
+       -> analysis -> checked tree -> call-graph check
+       -> lowering -> intermediate representation -> commands -> emitter -> files
 """
 
 from __future__ import annotations
@@ -9,6 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+from beaconmc.analysis import analyse
+from beaconmc.callgraph import check_recursion
 from beaconmc.declarations import collect
 from beaconmc.diagnostics import Diagnostic, Diagnostics, Severity
 from beaconmc.emit import Pack, WriteSummary, build_pack, write_pack
@@ -42,7 +45,9 @@ def _compile(
 ) -> tuple[Project, Pack | None]:
     project = load_project(root, diagnostics)
     files = [(module, parse(module.source, diagnostics)) for module in project.modules]
-    collect(files, diagnostics)
+    declarations = collect(files, diagnostics)
+    checked = analyse(files, declarations, diagnostics)
+    check_recursion(checked, diagnostics)
     if not files:
         diagnostics.warning(
             f"this project has no `{SOURCE_SUFFIX}` files in `{SOURCE_FOLDER}/`",
@@ -50,7 +55,7 @@ def _compile(
         )
     if diagnostics.has_errors or project.config is None:
         return project, None
-    program = lower(project.config.namespace, files)
+    program = lower(project.config.namespace, checked)
     return project, build_pack(program, project, target or load_target(), diagnostics)
 
 
@@ -68,8 +73,7 @@ def build_project(root: Path, target: Target | None = None) -> BuildResult:
     """Compile the project in a folder and write the pack to its output folder.
 
     Nothing is written when there are errors. Raises `NoProjectError` when
-    the folder has no `beacon.toml`, and `OSError` when the output folder
-    cannot be written.
+    the folder has no `beacon.toml`.
     """
     diagnostics = Diagnostics()
     project, pack = _compile(root, target, diagnostics)

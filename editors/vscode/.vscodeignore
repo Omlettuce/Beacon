@@ -1,0 +1,6 @@
+# Left out of the packaged extension.
+tests/**
+node_modules/**
+package-lock.json
+.vscodeignore
+*.vsix

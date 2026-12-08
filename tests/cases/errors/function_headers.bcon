@@ -18,9 +18,30 @@ void no_parentheses {
 void half_open( {
 }
 
-void with_parameter(int speed) {
-    /say hi
+void no_type(speed) {
 }
 
-void fine() {
+void no_comma(int a int b) {
+}
+
+void no_name(int) {
+}
+
+void underscore(int _speed) {
+}
+
+void reserved(int while) {
+}
+
+void twice(int a, bool a) {
+}
+
+void fine(int speed, bool loud) {
+}
+
+# A word that starts a move or a test is a reserved word too.
+void moved(int at) {
+}
+
+void tested(bool entity) {
 }

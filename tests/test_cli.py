@@ -59,10 +59,11 @@ def test_errors_are_printed_and_the_exit_code_is_1(
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err == (
-        "src/main.bcon:2:5: error: expected a command, not `say`\n"
+        "src/main.bcon:2:9: error: expected `=` or `(` after `say`, not `hi`\n"
         "    2 |     say hi\n"
-        "      |     ^^^\n"
-        "  hint: A command starts with `/` and has a line to itself.\n"
+        "      |         ^^\n"
+        "  hint: To store a value write `say = ...`, and to call a function write `say()`. "
+        "A command starts with `/`.\n"
         "\n"
         "src/main.bcon:5:1: error: this `}` does not close anything\n"
         "    5 | }\n"
@@ -89,6 +90,7 @@ def test_a_folder_without_beacon_toml(tmp_path: Path, capsys: pytest.CaptureFixt
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err.startswith("beaconmc: error: there is no beacon.toml in ")
+    assert captured.err.endswith("  hint: `beaconmc init` starts a new project in a folder.\n")
 
 
 def test_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -98,7 +100,10 @@ def test_version(capsys: pytest.CaptureFixture[str]) -> None:
     assert capsys.readouterr().out == f"beaconmc {beaconmc.__version__}\n"
 
 
-@pytest.mark.parametrize("arguments", [[], ["frobnicate"], ["build", "a", "b"]])
+@pytest.mark.parametrize(
+    "arguments",
+    [[], ["frobnicate"], ["build", "a", "b"], ["watch", "a", "b"], ["init", "a", "b"]],
+)
 def test_wrong_usage_exits_with_2(arguments: list[str], capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exit_info:
         main(arguments)
@@ -123,3 +128,129 @@ def test_run_as_a_module(project: Path) -> None:
         check=False,
     )
     assert (version.returncode, version.stdout) == (0, f"beaconmc {beaconmc.__version__}\n")
+
+
+# --- init --------------------------------------------------------------------
+
+
+def test_init_starts_a_project_that_builds(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(["init", "sky_wars"]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert captured.out == (
+        "Started the project `sky_wars` in sky_wars.\n"
+        "  wrote beacon.toml\n"
+        "  wrote src/main.bcon\n"
+        "  wrote .gitignore\n"
+        "Build it with `beaconmc build sky_wars`.\n"
+    )
+    assert main(["build", "sky_wars"]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert captured.out == (
+        "Built `sky_wars` into sky_wars/build: 4 files (4 written, 0 unchanged).\n"
+    )
+
+
+def test_init_in_the_current_folder_with_a_namespace(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(["init", "--namespace", "demo"]) == 0
+    assert capsys.readouterr().out == (
+        "Started the project `demo` in this folder.\n"
+        "  wrote beacon.toml\n"
+        "  wrote src/main.bcon\n"
+        "  wrote .gitignore\n"
+        "Build it with `beaconmc build`.\n"
+    )
+
+
+def test_init_says_which_files_it_kept(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_project(tmp_path / "my pack", {".gitignore": "*.log\n", "src/main.bcon": ""})
+    monkeypatch.chdir(tmp_path)
+    assert main(["init", "my pack"]) == 0
+    assert capsys.readouterr().out == (
+        "Started the project `my_pack` in my pack.\n"
+        "  wrote beacon.toml\n"
+        "  kept  .gitignore, which was already there\n"
+        "  Add `build/` to .gitignore to keep the built pack out of git.\n"
+        'Build it with `beaconmc build "my pack"`.\n'
+    )
+
+
+def test_init_says_nothing_about_a_gitignore_that_names_the_output(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_project(tmp_path, {".gitignore": "/build/\n"})
+    assert main(["init", str(tmp_path), "--namespace", "demo"]) == 0
+    assert "Add `build/`" not in capsys.readouterr().out
+
+
+def test_init_refuses_a_folder_that_is_a_project(
+    project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["init", str(project)]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("beaconmc: error: there is already a beacon.toml in ")
+    assert (project / "beacon.toml").read_bytes() == TOML.encode()
+
+
+def test_init_refuses_a_namespace_that_is_not_allowed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["init", str(tmp_path / "pack"), "--namespace", "My Pack"]) == 2
+    assert capsys.readouterr().err == (
+        "beaconmc: error: `My Pack` cannot be a namespace. A namespace must use `a-z`, `0-9` "
+        "and `_`, and start with a letter. Try `my_pack`\n"
+    )
+    assert not (tmp_path / "pack").exists()
+
+
+# --- watch -------------------------------------------------------------------
+
+
+def test_watch_builds_again_and_keeps_going_after_a_failed_build(
+    project: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    steps = [
+        lambda: write_project(project, {"src/main.bcon": "on load {\n    say hi\n}\n"}),
+        None,  # the save is over: this build fails
+        lambda: write_project(project, {"src/main.bcon": MAIN + "\nvoid hi() {\n}\n"}),
+        None,  # this one works again
+    ]
+
+    def wait() -> None:
+        if not steps:
+            raise KeyboardInterrupt  # what Ctrl+C does
+        step = steps.pop(0)
+        if step is not None:
+            step()
+
+    monkeypatch.setattr("beaconmc.watch.wait", wait)
+    monkeypatch.chdir(project)
+    assert main(["watch"]) == 0
+    captured = capsys.readouterr()
+    assert captured.out == (
+        "Built `demo` into build: 3 files (3 written, 0 unchanged).\n"
+        "Watching beacon.toml, src/ and data/ for changes. Press Ctrl+C to stop.\n"
+        "\nChanged: src/main.bcon\n"
+        "\nChanged: src/main.bcon\n"
+        "Built `demo` into build: 4 files (1 written, 3 unchanged).\n"
+        "\nStopped watching.\n"
+    )
+    assert captured.err.startswith("src/main.bcon:2:9: error: expected `=` or `(` after `say`")
+    assert captured.err.endswith("Build failed: 1 error.\n")
+
+
+def test_watch_needs_a_project(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["watch", str(tmp_path)]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("beaconmc: error: there is no beacon.toml in ")

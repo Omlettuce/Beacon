@@ -1,0 +1,70 @@
+int steps = 0
+
+void helper() {
+}
+
+void ifs() {
+    if steps > 0 {
+    }
+    if (steps > 0 {
+    }
+    if (steps > 0) {
+    }
+    else {
+    }
+    if (steps > 0)
+    {
+    }
+    if (steps > 0) {
+    } else
+    {
+    }
+    if (steps > 0) {
+    } else steps = 1
+}
+
+void whiles() {
+    while steps < 10 {
+    }
+    while (steps < 10 {
+    }
+    while (steps < 10; ) {
+    }
+    while (steps < 10; helper()) {
+    }
+}
+
+void fors() {
+    for int i = 0; i < 3; i += 1 {
+    }
+    for (; steps < 3; steps += 1) {
+    }
+    for (int i = 0, i < 3; i += 1) {
+    }
+    for (int i = 0; i < 3, i += 1) {
+    }
+    for (int i = 0; i < 3; i += 1 {
+    }
+    for (int i = 0; i < 3; 5) {
+    }
+    for (int i = 0; i < 3; positioned) {
+    }
+    for (int i; i < 3; i += 1) {
+    }
+}
+
+void context_blocks() {
+    as {
+    }
+    as @a
+    {
+    }
+    as @a { /say hi }
+    if (entity) {
+    }
+    as @a # everyone
+    {
+    }
+    as @a # everyone {
+    }
+}

@@ -1,0 +1,30 @@
+# Everything used here is declared in `src/lib/shapes.bcon`, so each name needs
+# its path. The messages say what to write.
+
+void uses() {
+    drawn += 1
+    draw(3)
+    @s.sides = 4
+    int area = area(2, 3)
+    bool many = @s.sides > drawn
+}
+
+# With the path, the kind of thing still has to match.
+void wrong_kind() {
+    lib.shapes.draw = 1
+    lib.shapes.drawn()
+    @s.lib.shapes.drawn = 1
+    lib.shapes.sides = 1
+    lib.shapes.missing()
+    lib.missing.draw(1)
+    lib.shapes.draw(1, 2)
+}
+
+# A path starts at `src/`, and a file name that is nearly right gets a suggestion.
+void wrong_path() {
+    shapes.drawn = 1
+    shapes.draw(1)
+    @s.shapes.sides = 1
+    lib.shaeps.drawn = 1
+    lib.shapes.drwan = 1
+}

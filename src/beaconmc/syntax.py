@@ -1,7 +1,8 @@
 """The syntax tree: what the parser makes of one source file.
 
-This is the tree for the walking skeleton (milestone 2): `void` functions
-without parameters, `on load` and `on tick` blocks, and command statements.
+The tree follows the grammar in sections 3 and 4 of `docs/language.md`. It
+records what was written and where. What a name means, and whether the types
+fit, is worked out later, in `analysis.py`.
 """
 
 from __future__ import annotations
@@ -12,17 +13,236 @@ from enum import Enum
 from beaconmc.source import SourceFile, Span
 
 
+class Type(Enum):
+    INT = "int"
+    BOOL = "bool"
+
+
+def type_name(type_: Type | None) -> str:
+    """A type as Beacon code writes it. No type at all is `void`."""
+    return "void" if type_ is None else type_.value
+
+
+# --- expressions -------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class IntLiteral:
+    value: int
+    span: Span
+
+
+@dataclass(frozen=True)
+class BoolLiteral:
+    value: bool
+    span: Span
+
+
+@dataclass(frozen=True)
+class Name:
+    """A single name such as `steps`, or a path such as `game.round.number`."""
+
+    parts: tuple[str, ...]
+    span: Span
+
+    @property
+    def dotted(self) -> str:
+        return ".".join(self.parts)
+
+
+@dataclass(frozen=True)
+class EntityRef:
+    """A per-entity value reached through a selector: `@s.cooldown`."""
+
+    selector: str
+    selector_span: Span
+    parts: tuple[str, ...]
+    """The name, or the path to it: `("game", "players", "lives")`."""
+    span: Span
+
+    @property
+    def dotted(self) -> str:
+        return ".".join(self.parts)
+
+
+@dataclass(frozen=True)
+class Call:
+    """`dash()` or `helpers.clamp(x, 0, 10)`."""
+
+    parts: tuple[str, ...]
+    name_span: Span
+    arguments: tuple[Expression, ...]
+    span: Span
+
+    @property
+    def dotted(self) -> str:
+        return ".".join(self.parts)
+
+
+@dataclass(frozen=True)
+class Unary:
+    """`!x` or `-x`."""
+
+    operator: str
+    operand: Expression
+    span: Span
+
+
+@dataclass(frozen=True)
+class Binary:
+    """Two values joined by an operator, such as `a + b` or `a && b`."""
+
+    operator: str
+    left: Expression
+    right: Expression
+    operator_span: Span
+    span: Span
+
+
+@dataclass(frozen=True)
+class Test:
+    """A Minecraft test: `entity @e[type=zombie,distance=..5]`."""
+
+    text: str
+    """What goes after `execute if`."""
+    span: Span
+
+
+type Expression = IntLiteral | BoolLiteral | Name | EntityRef | Call | Unary | Binary | Test
+
+
+# --- statements --------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Insert:
+    """A `${...}` in a command, with the expression inside it."""
+
+    value: Expression
+    span: Span
+
+
 @dataclass(frozen=True)
 class Command:
     """A raw Minecraft command: a line that starts with `/`."""
 
     text: str
-    """The command as it goes into the pack, without the slash."""
+    """The command as written, without the slash and with continued lines joined."""
+    span: Span
+    parts: tuple[str | Insert, ...]
+    """The plain text, as it goes into the pack, and the `${...}` parts, in order."""
+
+
+@dataclass(frozen=True)
+class Local:
+    """A variable declared inside a block: `int drawn = 0`."""
+
+    type: Type
+    name: str
+    name_span: Span
+    value: Expression
     span: Span
 
 
-# The kinds of statement. Milestone 3 adds the rest.
-type Statement = Command
+@dataclass(frozen=True)
+class Assign:
+    """`x = 1`, `@s.cooldown -= 1`."""
+
+    target: Name | EntityRef
+    operator: str
+    """`=`, `+=`, `-=`, `*=`, `/=` or `%=`."""
+    value: Expression
+    span: Span
+
+
+@dataclass(frozen=True)
+class CallStatement:
+    """A call whose result, if it has one, is not used."""
+
+    call: Call
+    span: Span
+
+
+@dataclass(frozen=True)
+class If:
+    condition: Expression
+    then: Block
+    otherwise: Block | If | None
+    """The `else` block, or the `if` of an `else if`."""
+    span: Span
+    """The header, from `if` to the closing parenthesis."""
+    else_span: Span | None
+    """The word `else`."""
+
+
+@dataclass(frozen=True)
+class Move:
+    """A move in the change part of a loop header: `positioned ^ ^ ^0.1`."""
+
+    text: str
+    """What goes after `execute`."""
+    span: Span
+
+
+@dataclass(frozen=True)
+class While:
+    condition: Expression
+    change: tuple[Assign | Move, ...]
+    body: Block
+    span: Span
+    """The header, from `while` to the closing parenthesis."""
+
+
+@dataclass(frozen=True)
+class For:
+    start: Local | Assign
+    condition: Expression
+    change: tuple[Assign | Move, ...]
+    body: Block
+    span: Span
+    """The header, from `for` to the closing parenthesis."""
+
+
+@dataclass(frozen=True)
+class Break:
+    span: Span
+
+
+@dataclass(frozen=True)
+class Continue:
+    span: Span
+
+
+@dataclass(frozen=True)
+class Return:
+    value: Expression | None
+    span: Span
+
+
+@dataclass(frozen=True)
+class Context:
+    """A block headed by `execute` modifiers: `as @a at @s { ... }`."""
+
+    header: str
+    """What goes after `execute`."""
+    body: Block
+    span: Span
+    """The header."""
+
+
+type Statement = (
+    Command
+    | Local
+    | Assign
+    | CallStatement
+    | If
+    | While
+    | For
+    | Break
+    | Continue
+    | Return
+    | Context
+)
 
 
 @dataclass(frozen=True)
@@ -32,20 +252,58 @@ class Block:
     """From the opening brace to the closing brace."""
 
 
-@dataclass(frozen=True)
-class FunctionDecl:
-    """`void name() { ... }`"""
+# --- declarations ------------------------------------------------------------
 
+
+@dataclass(frozen=True)
+class Parameter:
+    type: Type
     name: str
     name_span: Span
+
+
+@dataclass(frozen=True)
+class FunctionDecl:
+    """`void dash() { ... }` or `int clamp(int x, int low, int high) { ... }`."""
+
+    return_type: Type | None
+    """`None` for a `void` function."""
+    name: str
+    name_span: Span
+    parameters: tuple[Parameter, ...]
     body: Block
     span: Span
-    """The header, from `void` to the closing parenthesis."""
+    """The header, from the return type to the closing parenthesis."""
 
     @property
     def header(self) -> str:
         """The header in its standard spelling, for comments in the built pack."""
-        return f"void {self.name}()"
+        parameters = ", ".join(f"{item.type.value} {item.name}" for item in self.parameters)
+        return f"{type_name(self.return_type)} {self.name}({parameters})"
+
+
+@dataclass(frozen=True)
+class VariableDecl:
+    """A top-level variable: `int ticks_left = 0` or `int high_score`."""
+
+    type: Type
+    name: str
+    name_span: Span
+    value: IntLiteral | BoolLiteral | None
+    """The starting value, when it has one."""
+    span: Span
+
+
+@dataclass(frozen=True)
+class EntityDecl:
+    """A per-entity value: `entity int cooldown`, `entity int deaths tracks deathCount`."""
+
+    type: Type
+    name: str
+    name_span: Span
+    criterion: str | None
+    """The scoreboard criterion after `tracks`, as Minecraft writes it."""
+    span: Span
 
 
 class EntryKind(Enum):
@@ -68,7 +326,7 @@ class EntryBlock:
         return f"on {self.kind.value}"
 
 
-type TopItem = FunctionDecl | EntryBlock
+type TopItem = FunctionDecl | VariableDecl | EntityDecl | EntryBlock
 
 
 @dataclass(frozen=True)

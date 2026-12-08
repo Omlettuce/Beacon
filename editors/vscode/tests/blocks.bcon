@@ -1,0 +1,60 @@
+# SYNTAX TEST "source.beacon" "blocks headed by execute modifiers"
+
+on tick {
+    as @a[tag=runner] at @s {
+#   ^^ meta.context.header.beacon keyword.control.context.beacon
+#      ^^ variable.language.selector.beacon
+#         ^^^ entity.other.attribute-name.beacon
+#                     ^^ keyword.control.context.beacon
+#                        ^^ variable.language.selector.beacon
+#                           ^ punctuation.section.block.beacon - meta.context.header.beacon
+        @s.cooldown -= 1
+#       ^^ variable.language.selector.beacon
+#          ^^^^^^^^ variable.other.property.beacon
+    }
+#   ^ punctuation.section.block.beacon
+
+    # Before the `{` a `#` is part of the header. After it, a comment.
+    as @a at @s if block ~ ~-1 ~ #minecraft:logs {   # standing on a log
+#               ^^ keyword.control.context.beacon
+#                  ^^^^^ meta.context.header.beacon - keyword.other.test.beacon
+#                          ^^^ constant.numeric.coordinate.beacon
+#                                ^^^^^^^^^^^^^^^ support.class.resource-location.beacon - comment.line.number-sign.beacon
+#                                                ^ punctuation.section.block.beacon
+#                                                    ^^^^^^^^^^^^^^^^^^^ comment.line.number-sign.beacon - meta.context.header.beacon
+        /say on a log
+#        ^^^ support.function.command.beacon
+    }
+
+    anchored eyes positioned ^ ^ ^ {
+#   ^^^^^^^^ keyword.control.context.beacon
+#            ^^^^ meta.context.header.beacon
+#                 ^^^^^^^^^^ keyword.control.context.beacon
+#                            ^ constant.numeric.coordinate.beacon
+#                                  ^ punctuation.section.block.beacon
+    }
+    positioned ~ ~1 ~ rotated as @s {
+#   ^^^^^^^^^^ keyword.control.context.beacon
+#                ^^ constant.numeric.coordinate.beacon
+#                     ^^^^^^^ keyword.control.context.beacon
+#                             ^^ keyword.control.context.beacon
+#                                ^^ variable.language.selector.beacon
+    }
+    in minecraft:the_nether {
+#   ^^ keyword.control.context.beacon
+#      ^^^^^^^^^^^^^^^^^^^^ support.class.resource-location.beacon
+#                           ^ punctuation.section.block.beacon
+    }
+    as @e[type=zombie,nbt={NoAI:1b}] unless entity @s[tag=done] {
+#         ^^^^ entity.other.attribute-name.beacon
+#                     ^^^ entity.other.attribute-name.beacon
+#                         ^ meta.context.header.beacon - punctuation.section.block.beacon
+#                                    ^^^^^^ keyword.control.context.beacon
+#                                                               ^ punctuation.section.block.beacon - meta.context.header.beacon
+    }
+
+    # A name that only starts with one of the words is an ordinary name.
+    at_spawn = true
+#   ^^^^^^^^ variable.other.beacon - meta.context.header.beacon
+#            ^ keyword.operator.assignment.beacon
+}

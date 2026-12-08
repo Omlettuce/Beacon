@@ -34,3 +34,23 @@ jobs:
         run: pyright
       - name: Tests
         run: pytest
+
+  vscode:
+    name: VS Code extension
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: editors/vscode
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: editors/vscode/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Grammar tests
+        run: npm test
+      - name: Package
+        run: npm run package

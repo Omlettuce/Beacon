@@ -1,0 +1,114 @@
+src/main.bcon:5:5: error: a function cannot be declared inside a block
+    5 |     void inner() {
+      |     ^^^^
+  hint: Check whether a `}` is missing above this line.
+
+src/main.bcon:7:5: error: a function cannot be declared inside a block
+    7 |     int inner() {
+      |     ^^^
+  hint: Check whether a `}` is missing above this line.
+
+src/main.bcon:9:5: error: a per-entity value must be declared outside functions and blocks
+    9 |     entity int lives
+      |     ^^^^^^
+  hint: Move this line to the top level of the file.
+
+src/main.bcon:10:5: error: an `on load` block must be outside functions and blocks
+   10 |     on load {
+      |     ^^^^^^^
+  hint: Check whether a `}` is missing above this line.
+
+src/main.bcon:12:5: error: an `on tick` block must be outside functions and blocks
+   12 |     on tick {
+      |     ^^^^^^^
+  hint: Check whether a `}` is missing above this line.
+
+src/main.bcon:14:5: error: expected a statement, not `tracks`
+   14 |     tracks
+      |     ^^^^^^
+  hint: A command starts with `/`. Other lines set a variable, call a function, or start a block such as `if (...) {`.
+
+src/main.bcon:15:5: error: expected a statement, not `123`
+   15 |     123
+      |     ^^^
+  hint: A command starts with `/`. Other lines set a variable, call a function, or start a block such as `if (...) {`.
+
+src/main.bcon:16:9: error: a variable inside a function needs a starting value
+   16 |     int count
+      |         ^^^^^
+  hint: For example: `int count = 0`.
+
+src/main.bcon:17:10: error: a variable inside a function needs a starting value
+   17 |     bool ready
+      |          ^^^^^
+  hint: For example: `bool ready = false`.
+
+src/main.bcon:18:15: error: expected `=` after the name of the variable, not `5`
+   18 |     int count 5
+      |               ^
+  hint: The starting value follows a `=`, as in `int count = 0`.
+
+src/main.bcon:19:9: error: expected the name of a variable after `int`, not `=`
+   19 |     int = 5
+      |         ^
+  hint: A variable is written `int name = 0`.
+
+src/main.bcon:20:9: error: `while` is a reserved word and cannot be the name of a variable
+   20 |     int while = 5
+      |         ^^^^^
+  hint: `while` starts a loop. Choose another name.
+
+src/main.bcon:21:9: error: `_count` cannot be the name of a variable
+   21 |     int _count = 5
+      |         ^^^^^^
+  hint: A name must use letters, digits and `_`, and start with a letter. Try `count`.
+
+src/main.bcon:22:10: error: Beacon has no `++`
+   22 |     steps++
+      |          ^^
+  hint: Write `steps += 1`.
+
+src/main.bcon:23:10: error: Beacon has no `--`
+   23 |     steps--
+      |          ^^
+  hint: Write `steps -= 1`.
+
+src/main.bcon:24:16: error: Beacon has no `++`
+   24 |     @s.cooldown++
+      |                ^^
+  hint: Write `@s.cooldown += 1`.
+
+src/main.bcon:25:11: error: expected `=` after `steps`, not `==`
+   25 |     steps == 5
+      |           ^^
+  hint: A single `=` stores a value. `==` compares two values.
+
+src/main.bcon:26:10: error: expected `=` or `(` after `steps`, but the line ends here
+   26 |     steps
+      |          ^
+  hint: To store a value write `steps = ...`, and to call a function write `steps()`. A command starts with `/`.
+
+src/main.bcon:27:11: error: expected `=` or `(` after `steps`, not `5`
+   27 |     steps 5
+      |           ^
+  hint: To store a value write `steps = ...`, and to call a function write `steps()`. A command starts with `/`.
+
+src/main.bcon:28:15: error: expected the end of the line, not `6`
+   28 |     steps = 5 6
+      |               ^
+  hint: Each statement has a line to itself.
+
+src/main.bcon:29:12: error: expected a name after `.`, not `=`
+   29 |     steps. = 1
+      |            ^
+  hint: A path is names joined by dots, as in `game.round.number`.
+
+src/main.bcon:30:11: error: `if` is a reserved word and cannot be part of a path
+   30 |     steps.if = 1
+      |           ^^
+  hint: `if` starts an `if` statement.
+
+src/main.bcon:31:5: error: this `else` does not follow an `if`
+   31 |     else {
+      |     ^^^^
+  hint: An `else` goes on the same line as the `}` that ends the `if` block, as in `} else {`.

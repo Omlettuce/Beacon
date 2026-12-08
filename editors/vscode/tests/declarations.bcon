@@ -1,0 +1,79 @@
+# SYNTAX TEST "source.beacon" "comments, values, functions and entry blocks"
+
+# a comment on a line of its own
+# <- punctuation.definition.comment.beacon
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment.line.number-sign.beacon
+int ticks_left = 0      # counts down
+# <--- storage.type.beacon
+#   ^^^^^^^^^^ variable.other.beacon
+#              ^ keyword.operator.assignment.beacon
+#                ^ constant.numeric.integer.beacon
+#                       ^^^^^^^^^^^^^ comment.line.number-sign.beacon
+bool started = false
+# <---- storage.type.beacon
+#    ^^^^^^^ variable.other.beacon
+#              ^^^^^ constant.language.boolean.beacon
+int lowest = -5 + ticks_left * 2
+#            ^ keyword.operator.arithmetic.beacon
+#             ^ constant.numeric.integer.beacon
+#               ^ keyword.operator.arithmetic.beacon
+#                 ^^^^^^^^^^ variable.other.beacon
+#                            ^ keyword.operator.arithmetic.beacon
+
+entity int cooldown
+# <------ storage.modifier.entity.beacon
+#      ^^^ storage.type.beacon
+#          ^^^^^^^^ variable.other.entity-value.beacon
+entity bool ready
+#      ^^^^ storage.type.beacon
+#           ^^^^^ variable.other.entity-value.beacon
+entity int zombie_kills tracks minecraft.killed:minecraft.zombie
+#          ^^^^^^^^^^^^ variable.other.entity-value.beacon
+#                       ^^^^^^ keyword.other.tracks.beacon
+#                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ support.class.criterion.beacon
+
+on load {
+# <-- keyword.control.entry.beacon
+#  ^^^^ support.function.entry.beacon
+#       ^ punctuation.section.block.beacon
+    ticks_left = 100
+#   ^^^^^^^^^^ variable.other.beacon
+#                ^^^ constant.numeric.integer.beacon
+}
+# <- punctuation.section.block.beacon
+
+on tick {      # every tick
+# <-- keyword.control.entry.beacon
+#  ^^^^ support.function.entry.beacon
+#       ^ punctuation.section.block.beacon
+#              ^^^^^^^^^^^^ comment.line.number-sign.beacon
+}
+
+void reset() {
+# <---- storage.type.beacon
+#    ^^^^^ entity.name.function.beacon
+#         ^ punctuation.section.parens.begin.beacon
+#          ^ punctuation.section.parens.end.beacon
+#            ^ punctuation.section.block.beacon
+}
+
+int clamp(int value, bool strict) {
+# <--- storage.type.beacon
+#   ^^^^^ entity.name.function.beacon
+#         ^^^ storage.type.beacon
+#             ^^^^^ variable.parameter.beacon
+#                  ^ punctuation.separator.beacon
+#                    ^^^^ storage.type.beacon
+#                         ^^^^^^ variable.parameter.beacon
+#                                 ^ punctuation.section.block.beacon
+    return value
+#   ^^^^^^ keyword.control.beacon
+#          ^^^^^ variable.other.beacon
+}
+
+# Planned for a later version. The word is reserved now.
+const int SEGMENTS = 4
+# <----- storage.modifier.beacon
+#     ^^^ storage.type.beacon
+#         ^^^^^^^^ variable.other.beacon
+#                    ^ constant.numeric.integer.beacon

@@ -1,0 +1,78 @@
+# Minecraft tests: questions that Minecraft answers, used as `bool` values.
+
+int n = 0
+entity int cooldown
+
+void as_conditions() {
+    if (entity @e[type=zombie,distance=..5]) {
+        /say a zombie is near
+    }
+    if (!block ~ ~-1 ~ #minecraft:air) {
+        /say on the ground
+    }
+    if (predicate demo:is_sneaking) {
+        /say sneaking
+    } else {
+        /say standing
+    }
+    if (data entity @s {OnGround:1b}) {
+        /say on the ground
+    }
+}
+
+void every_kind() {
+    if (entity @s[tag=a]) { }
+    if (block ~ ~ ~ minecraft:stone) {
+        /say block
+    }
+    if (blocks ~ ~ ~ ~1 ~1 ~1 ~ ~5 ~ all) {
+        /say blocks
+    }
+    if (biome ~ ~ ~ minecraft:plains) {
+        /say biome
+    }
+    if (dimension minecraft:overworld) {
+        /say dimension
+    }
+    if (loaded ~ ~ ~) {
+        /say loaded
+    }
+    if (items entity @s weapon.mainhand minecraft:stick) {
+        /say items
+    }
+}
+
+void joined() {
+    if (entity @s[tag=a] && predicate demo:is_sneaking) {
+        /say both
+    }
+    if (entity @s[tag=a] || predicate demo:is_sneaking) {
+        /say either
+    }
+    if (entity @e[type=zombie,distance=..5] && @s.cooldown == 0 && n > 2) {
+        /say fight
+    }
+    if (!(entity @s[tag=a] || n > 0)) {
+        /say neither
+    }
+    if (!(entity @s[tag=a] && n > 0)) {
+        /say not both
+    }
+}
+
+void stored() {
+    bool near = (entity @e[type=zombie,distance=..5])
+    bool alone = (!entity @e[type=zombie,distance=..5])
+    bool safe = (!entity @e[type=zombie,distance=..5] && block ~ ~-1 ~ minecraft:stone)
+    bool busy = (entity @s[tag=busy]) || n > 0
+    @s.cooldown = 100
+}
+
+void in_loops() {
+    while (block ~ ~ ~ minecraft:air; positioned ~ ~-1 ~) {
+        /particle minecraft:flame ~ ~ ~
+    }
+    for (int i = 0; i < 20 && !entity @e[type=pig,distance=..1]; i += 1, positioned ^ ^ ^1) {
+        /particle minecraft:end_rod ~ ~ ~
+    }
+}
