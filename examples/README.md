@@ -10,8 +10,10 @@ The compiler builds every example except `tail/`:
 beaconmc build examples/hello
 ```
 
-writes the datapack into `examples/hello/build/`. `tail/` stops with build
-errors that say `const` is planned for a later version.
+writes the datapack into `examples/hello/build/hello/`. Each example builds
+into a folder named for its namespace, inside its `build/` folder, so the
+folder can go into a world as it is. `tail/` stops with build errors that say
+`const` is planned for a later version.
 
 The language they are written in is defined in `docs/language.md`.
 
@@ -54,10 +56,12 @@ The naming rules the packs follow are in `docs/output.md`.
 ### Trying the packs in Minecraft 1.21.1
 
 1. Build the examples: `beaconmc build examples/hello`, and the same for the
-   others. (Copying an `expected` folder gives the same pack.)
+   others.
 2. Open a creative world in Java Edition 1.21.1 with cheats on.
-3. Copy each `build` folder into the world's `datapacks` folder, giving each
-   copy its own name, for example `beacon_hello` and `beacon_cooldown`.
+3. Copy the folder inside each `build` folder into the world's `datapacks`
+   folder. It is named for the example's namespace, such as `hello`, `kills`
+   or `arena`, so no two have the same name. (An `expected` folder holds the
+   same pack, but each copy of one needs a name of its own.)
 4. Run `/reload`, then `/datapack list` to see that they are enabled.
 
 Each pack has its own namespace, so they can all be loaded at once.

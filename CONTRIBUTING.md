@@ -75,7 +75,7 @@ Then, with the environment active:
 | `ruff check .` | lints |
 | `ruff format .` | formats the code |
 | `pyright` | type checks in strict mode |
-| `beaconmc build examples/hello` | builds an example into `examples/hello/build/` |
+| `beaconmc build examples/hello` | builds an example into `examples/hello/build/hello/` |
 
 The same four checks run on GitHub Actions for Windows and Linux.
 

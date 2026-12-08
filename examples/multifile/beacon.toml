@@ -1,3 +1,3 @@
 namespace = "arena"
 description = "Multi-file project example"
-output = "build"
+output = "build/arena"

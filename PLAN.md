@@ -54,6 +54,7 @@ Defaults chosen without asking; change any of them freely:
 |---|---|
 | Project config file | `beacon.toml` |
 | `beacon.toml` keys | `namespace` (required), `description` (default: empty) and `output` (the build folder; default `build`). `output` is relative to the project or an absolute path, so it can point into a world's `datapacks` folder. Any other key is an error |
+| Where the examples build | Each example sets `output = "build/<namespace>"` (owner, 2026-12-08), so the folder that goes into a world's `datapacks` folder already has a name of its own. The default, and what `beaconmc init` writes, is still `build` |
 | Namespace | Follows the rule for file names (`a-z`, `0-9`, `_`, starts with a letter). `minecraft` is refused |
 | Output folder | Cannot be the project folder, a folder around it, or inside `src/` or `data/` |
 | Stale files | The build writes `.beacon-manifest.json` into the output folder, listing its files. The next build removes the listed files it no longer makes. A file in the way that is not on the list and has different content stops the build; Beacon never overwrites or deletes a file it did not write |
@@ -313,15 +314,15 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   each with the pack it builds, and every error and warning the compiler can
   give has a test. The packs were read line by line against their sources
   when they were first made.
-- Not verified: `beaconmc` has not been checked for being free on PyPI. Only
-  the milestone 2 commit is on GitHub (`origin/main`); whether the workflow
-  passed for it has not been looked at from here. Nothing of milestones 3 and
-  4 has been pushed, so none of it has run on Linux. Locally on Windows the
-  tests pass with Python 3.12, 3.13 and 3.14; Ruff and Pyright were run with
-  3.12. The parts of the language that no example uses (`continue`, and a
-  `return`, `break` or `continue` that has more than one function to leave,
-  among others) have not been run in the game; section 7 of `docs/output.md`
-  lists them.
+- On GitHub: the work of milestones 3 and 4 was merged into `main` on
+  2026-12-08 (commit `a6e885dc`). The workflow passed for it: the four checks
+  on Windows and Linux with Python 3.12, 3.13 and 3.14, and the job that tests
+  and packages the VS Code extension, which ran there for the first time.
+- Not verified: the owner reports that the name `beaconmc` is free on PyPI;
+  it was not checked from here. The parts of the language that no example
+  uses (`continue`, and a `return`, `break` or `continue` that has more than
+  one function to leave, among others) have not been run in the game; section
+  7 of `docs/output.md` lists them.
 - Every generated function starts with the comment naming its source line,
   the blocks generated in milestone 3 included, which is what task 4.2.1 asks
   for.
@@ -334,7 +335,7 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   `beaconmc watch` (4.4), the documentation (4.6), the changelog,
   `CONTRIBUTING.md` and issue templates (4.7), and the package metadata with
   a trial build (4.8.1, 4.8.2). The VS Code extension is written, tested and
-  packaged (4.5.1 to 4.5.3).
+  packaged, and the owner has looked at it in the editor (4.5.1 to 4.5.4).
 - What was checked in milestone 4, and how:
   - Every message was read again. Each one that could say what to do now has
     a hint, a name or a path that is nearly right gets "Did you mean ...?",
@@ -368,23 +369,26 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     `tests/cases/projects/`: no reserved word turned up where the grammar did
     not expect one, and every `#` was a comment exactly where the language
     says it is. The packaged `.vsix` installs into an empty VS Code 1.149
-    profile.
+    profile. The owner installed it on 2026-12-08, looked at the colours in
+    the editor and found nothing wrong (4.5.4).
 - Not done in milestone 4 yet:
-  - 4.5.4: nobody has looked at the extension's colours in the editor. 4.5.5,
-    publishing it, is the owner's. The publisher `beaconmc` in its
-    `package.json` is a placeholder, and `"private": true` there stops an
-    upload by accident.
-  - 4.8.3, the trial upload to TestPyPI, is the owner's. Whether the name
-    `beaconmc` is free on PyPI has still not been checked.
+  - 4.5.5, publishing the extension, is the owner's. The owner made the
+    publisher `Omlettuce` on 2026-12-08. It is in `package.json`,
+    `"private": true` is gone, and the `.vsix` was built again; what is left
+    is to upload that file on the Marketplace's management page. The
+    extension's `README.md` already says how to install it from the
+    Marketplace, because the page there shows that file: this is only true
+    once the upload is done. Whether the display name "Beacon" is free there
+    was not checked.
+  - 4.8.3, the trial upload to TestPyPI, is the owner's. It was started on
+    2026-12-08 and waits for an API token from a TestPyPI account.
   - 4.9 (release check) needs 4.5 and 4.8, so it waits for those two.
-  - When 0.1 is published (4.10): `README.md` and `docs/getting-started.md`
-    each have a note that says the package is not on PyPI yet, and the
-    README's "Status" line says the same. Take them out then. The README
-    links to the other pages by their full address on GitHub, because PyPI
-    shows the README too; those links work once this work is pushed to
-    `main`.
+  - When 0.1 is published (4.10): the version in `pyproject.toml` is still
+    `0.1.0.dev0`, and the changelog entry is still headed "Unreleased".
+    `README.md` and `docs/getting-started.md` each have a note that says the
+    package is not on PyPI yet, and the README's "Status" line says the same.
+    Take them out then. The README links to the other pages by their full
+    address on GitHub, because PyPI shows the README too.
   - `docs/language.md` and `docs/output.md` still say "draft" in their
     titles. Section 10 of the reference lists 26 details the owner has not
     confirmed one by one.
-  - The new job in the GitHub Actions workflow, which tests and packages the
-    extension, has not run. The same three commands pass locally on Windows.
