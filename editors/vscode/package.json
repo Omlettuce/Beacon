@@ -1,6 +1,6 @@
 {
   "name": "beacon-language",
-  "displayName": "Beacon",
+  "displayName": "Beacon Datapack Language",
   "description": "Syntax highlighting for Beacon, a small language that builds Minecraft datapacks",
   "version": "0.1.0",
   "publisher": "Omlettuce",
