@@ -1,0 +1,5 @@
+# A reserved word of any kind, in a folder with an ordinary name.
+
+void check() {
+    /say check
+}

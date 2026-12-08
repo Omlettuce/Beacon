@@ -1,0 +1,24 @@
+entity int cooldown
+entity int health tracks health
+entity int level tracks level
+entity int deaths tracks deathCount
+int steps = 0
+
+# Minecraft keeps these itself, so nothing can be stored in them.
+void read_only() {
+    @s.health = 5
+    @a.level += 1
+    @s.deaths = 0
+    steps = @s.health + @s.level
+}
+
+# A value can only be read from one entity.
+void several_entities() {
+    steps = @a.cooldown
+    steps = @e[type=pig].cooldown
+    steps = @e[type=pig,limit=1].cooldown
+    if (@a.cooldown > 0) {
+    }
+    @a.cooldown = @e.cooldown + 1
+    /say ${@a.cooldown}
+}

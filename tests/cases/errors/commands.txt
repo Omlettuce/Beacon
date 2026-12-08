@@ -1,19 +1,63 @@
-src/main.bcon:2:5: error: this command is empty
-    2 |     /
+src/main.bcon:4:5: error: this command is empty
+    4 |     /
       |     ^
   hint: Write the Minecraft command after the slash, such as `/say hello`.
 
-src/main.bcon:3:34: error: inserting a value with `${...}` is not supported yet
-    3 |     /tellraw @s "Rewards earned: ${@s.rewards}"
-      |                                  ^^
-  hint: Write `\${` if the command needs the plain characters `${`.
+src/main.bcon:6:11: error: expected `=` or `(` after `still`, not `text`
+    6 |     still text
+      |           ^^^^
+  hint: To store a value write `still = ...`, and to call a function write `still()`. A command starts with `/`.
 
-src/main.bcon:5:5: error: expected a command, not `still`
-    5 |     still text
-      |     ^^^^^
-  hint: A command starts with `/` and has a line to itself.
+src/main.bcon:10:12: error: expected a value inside `${...}`, but the `${...}` ends here
+   10 |     /say ${}
+      |            ^
+  hint: For example: `${steps}`.
 
-src/main.bcon:8:18: error: this `{` is never closed
-    8 | void swallowed() {
+src/main.bcon:11:18: error: expected `}` after the value, not `steps`
+   11 |     /say ${steps steps}
+      |                  ^^^^^
+  hint: A `${...}` holds one value, such as `${steps}` or `${steps + 1}`.
+
+src/main.bcon:12:19: error: expected a value, but the `${...}` ends here
+   12 |     /say ${steps +}
+      |                   ^
+
+src/main.bcon:13:10: error: this `${` has no closing `}`
+   13 |     /say ${steps
+      |          ^^
+  hint: Close it, as in `${steps}`, or write `\${` if the command needs the plain characters `${`.
+
+src/main.bcon:14:12: error: there is no variable called `missing` here
+   14 |     /say ${missing}
+      |            ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.
+
+src/main.bcon:15:25: error: there is no variable called `missing` here
+   15 |     /say ${steps} and ${missing} and ${also_missing}
+      |                         ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.
+
+src/main.bcon:15:40: error: there is no variable called `also_missing` here
+   15 |     /say ${steps} and ${missing} and ${also_missing}
+      |                                        ^^^^^^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int also_missing = 0`.
+
+src/main.bcon:19:10: warning: Beacon does not fill in Minecraft's own `$(...)`
+   19 |     /say $(name) is passed on as it is, with a warning
+      |          ^^
+  hint: To insert a value, write `${...}`. This text goes into the pack exactly as it is written.
+
+src/main.bcon:20:5: error: a command that inserts a value with `${...}` cannot also contain `$(`
+   20 |     /say ${steps} cannot be mixed with $(name)
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Minecraft would try to fill in the `$(...)` as well, and the command would fail. Remove it, or put that part in a command of its own.
+
+src/main.bcon:25:12: error: expected a value, not `"`
+   25 |     /say ${"}"}
+      |            ^
+  hint: A `${...}` holds a value, such as a variable. Text goes straight in the command.
+
+src/main.bcon:28:18: error: this `{` is never closed
+   28 | void swallowed() {
       |                  ^
   hint: Add a `}` on a line of its own where the block ends.

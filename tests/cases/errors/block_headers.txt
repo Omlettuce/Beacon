@@ -1,0 +1,124 @@
+src/main.bcon:7:8: error: expected `(` after `if`, not `steps`
+    7 |     if steps > 0 {
+      |        ^^^^^
+  hint: The condition goes in parentheses, as in `if (steps < 10) {`.
+
+src/main.bcon:9:19: error: expected `)` after the condition, not `{`
+    9 |     if (steps > 0 {
+      |                   ^
+  hint: The condition ends with `)`, as in `if (steps < 10) {`.
+
+src/main.bcon:13:5: error: `else` must be on the same line as the `}` before it
+   13 |     else {
+      |     ^^^^
+  hint: Write `} else {`.
+
+src/main.bcon:15:19: error: the `{` must be on the same line as `if (...)`
+   15 |     if (steps > 0)
+      |                   ^
+  hint: Move it up to the end of that line, as in `if (...) {`.
+
+src/main.bcon:19:11: error: the `{` must be on the same line as `else`
+   19 |     } else
+      |           ^
+  hint: Move it up to the end of that line, as in `else {`.
+
+src/main.bcon:23:12: error: expected `{` after `else`, not `steps`
+   23 |     } else steps = 1
+      |            ^^^^^
+  hint: A block starts with `{` at the end of the line and ends with `}` on a line of its own.
+
+src/main.bcon:27:11: error: expected `(` after `while`, not `steps`
+   27 |     while steps < 10 {
+      |           ^^^^^
+  hint: The condition goes in parentheses, as in `while (steps < 10) {`.
+
+src/main.bcon:29:23: error: expected `)` at the end of the `while` header, not `{`
+   29 |     while (steps < 10 {
+      |                       ^
+  hint: The header ends with `)`, as in `while (steps < 10) {`.
+
+src/main.bcon:31:24: error: expected what changes before the loop repeats, not `)`
+   31 |     while (steps < 10; ) {
+      |                        ^
+  hint: The last part of a loop header sets variables or moves, as in `i += 1` or `positioned ^ ^ ^0.1`.
+
+src/main.bcon:33:24: error: a call cannot be part of a loop header
+   33 |     while (steps < 10; helper()) {
+      |                        ^^^^^^
+  hint: The last part of a loop header sets variables or moves, as in `i += 1` or `positioned ^ ^ ^0.1`.
+
+src/main.bcon:38:9: error: expected `(` after `for`, not `int`
+   38 |     for int i = 0; i < 3; i += 1 {
+      |         ^^^
+  hint: A `for` header has three parts: `for (int i = 0; i < 10; i += 1)`.
+
+src/main.bcon:40:10: error: expected where the loop starts, such as `int i = 0`, not `;`
+   40 |     for (; steps < 3; steps += 1) {
+      |          ^
+  hint: A `for` header has three parts: `for (int i = 0; i < 10; i += 1)`.
+
+src/main.bcon:42:19: error: expected `;` after the first part of the `for` header, not `,`
+   42 |     for (int i = 0, i < 3; i += 1) {
+      |                   ^
+  hint: A `for` header has three parts: `for (int i = 0; i < 10; i += 1)`.
+
+src/main.bcon:44:26: error: expected `;` after the condition of the `for` header, not `,`
+   44 |     for (int i = 0; i < 3, i += 1) {
+      |                          ^
+  hint: A `for` header has three parts: `for (int i = 0; i < 10; i += 1)`.
+
+src/main.bcon:46:35: error: expected `)` at the end of the `for` header, not `{`
+   46 |     for (int i = 0; i < 3; i += 1 {
+      |                                   ^
+  hint: A `for` header has three parts: `for (int i = 0; i < 10; i += 1)`.
+
+src/main.bcon:48:28: error: expected what changes before the loop repeats, not `5`
+   48 |     for (int i = 0; i < 3; 5) {
+      |                            ^
+  hint: The last part of a loop header sets variables or moves, as in `i += 1` or `positioned ^ ^ ^0.1`.
+
+src/main.bcon:50:28: error: `positioned` needs something after it
+   50 |     for (int i = 0; i < 3; positioned) {
+      |                            ^^^^^^^^^^
+  hint: Write what would follow `positioned` in a Minecraft `/execute` command.
+
+src/main.bcon:52:14: error: a variable inside a function needs a starting value
+   52 |     for (int i; i < 3; i += 1) {
+      |              ^
+  hint: For example: `int i = 0`.
+
+src/main.bcon:57:5: error: `as` needs something after it
+   57 |     as {
+      |     ^^
+  hint: Write what would follow `as` in a Minecraft `/execute` command.
+
+src/main.bcon:59:10: error: the `{` must be on the same line as `as @a`
+   59 |     as @a
+      |          ^
+  hint: Move it up to the end of that line, as in `as @a {`.
+
+src/main.bcon:62:13: error: expected a new line after `{`, not `/`
+   62 |     as @a { /say hi }
+      |             ^
+  hint: Each statement has a line to itself.
+
+src/main.bcon:63:9: error: `entity` needs something after it
+   63 |     if (entity) {
+      |         ^^^^^^
+  hint: Write what would follow `entity` in a Minecraft `/execute` command.
+
+src/main.bcon:65:11: warning: this `#` does not start a comment: it is part of the header of the block
+   65 |     as @a # everyone
+      |           ^
+  hint: Everything before the `{` goes to Minecraft as it is written. A comment can follow the `{`.
+
+src/main.bcon:65:21: error: the `{` must be on the same line as `as @a # everyone`
+   65 |     as @a # everyone
+      |                     ^
+  hint: Move it up to the end of that line, as in `as @a # everyone {`.
+
+src/main.bcon:68:11: warning: this `#` does not start a comment: it is part of the header of the block
+   68 |     as @a # everyone {
+      |           ^
+  hint: Everything before the `{` goes to Minecraft as it is written. A comment can follow the `{`.

@@ -1,0 +1,44 @@
+src/main.bcon:2:16: error: expected a value, not `0.5`
+    2 |     int half = 0.5
+      |                ^^^
+  hint: Beacon has whole numbers only. Decimal numbers are planned for a later version.
+
+src/main.bcon:3:16: error: expected a value, not `2fast`
+    3 |     int name = 2fast
+      |                ^^^^^
+  hint: A name starts with a letter.
+
+src/main.bcon:4:15: error: this number is too big for an `int`
+    4 |     int big = 2147483648
+      |               ^^^^^^^^^^
+  hint: An `int` holds whole numbers from -2147483648 to 2147483647.
+
+src/main.bcon:5:17: error: this number is too big for an `int`
+    5 |     int small = -2147483649
+      |                 ^^^^^^^^^^^
+  hint: An `int` holds whole numbers from -2147483648 to 2147483647.
+
+src/main.bcon:11:13: error: expected a value, not `"hello"`
+   11 |     int a = "hello"
+      |             ^^^^^^^
+  hint: Text in quotes can only be used inside a command.
+
+src/main.bcon:12:19: error: expected the end of the line, not `&`
+   12 |     bool b = true & false
+      |                   ^
+  hint: Write `&&` for and, `||` for or.
+
+src/main.bcon:13:19: error: expected the end of the line, not `|`
+   13 |     bool c = true | false
+      |                   ^
+  hint: Write `&&` for and, `||` for or.
+
+src/main.bcon:14:15: error: expected the end of the line, not `?`
+   14 |     int d = 1 ? 2
+      |               ^
+  hint: Each statement has a line to itself.
+
+src/main.bcon:15:5: error: expected a statement, not `$say`
+   15 |     $say hi
+      |     ^^^^
+  hint: A command starts with `/`. Other lines set a variable, call a function, or start a block such as `if (...) {`.

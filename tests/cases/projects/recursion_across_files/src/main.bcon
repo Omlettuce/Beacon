@@ -1,0 +1,7 @@
+void start() {
+    game.round.next()
+}
+
+void finish() {
+    /say done
+}

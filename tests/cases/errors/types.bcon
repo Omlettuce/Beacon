@@ -1,0 +1,49 @@
+# An `int` where a `bool` is needed, and the other way round.
+
+int count = true
+bool flag = 5
+int steps = 0
+bool done = false
+entity int cooldown
+entity bool ready
+
+void storing() {
+    int a = true
+    bool b = 1
+    steps = done
+    done = steps
+    done += 1
+    steps += done
+    @s.ready = 5
+    @s.cooldown = true
+    @s.ready -= 1
+    @s.cooldown *= done
+}
+
+void operators() {
+    int c = steps + done
+    int d = done * 2
+    bool e = steps && done
+    bool f = done || steps
+    bool g = !steps
+    int h = -done
+    bool i = steps == done
+    bool j = done != 1
+    bool k = done < steps
+    bool l = (entity @s[tag=a]) + 1
+}
+
+void conditions() {
+    if (steps) {
+    }
+    if (done) {
+    } else if (steps + 1) {
+    }
+    while (steps) {
+    }
+    for (int n = 0; n; n += 1) {
+    }
+    for (int n = true; n < 3; n += done) {
+    }
+    /say ${steps + done}
+}

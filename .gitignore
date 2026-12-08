@@ -11,3 +11,7 @@ dist/
 
 # Datapacks built by Beacon. Every example sets output = "build".
 build/
+
+# The VS Code extension in editors/vscode: its test tools and the packaged extension.
+node_modules/
+*.vsix

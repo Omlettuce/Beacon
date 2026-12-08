@@ -19,6 +19,18 @@ from pathlib import Path
 
 import pytest
 
+from beaconmc import checked
+from beaconmc.analysis import analyse
+from beaconmc.callgraph import check_recursion
+from beaconmc.declarations import collect
+from beaconmc.diagnostics import Diagnostics, render_all
+from beaconmc.ir import Program
+from beaconmc.lower import lower
+from beaconmc.parser import parse
+from beaconmc.project import Module, load_project
+from beaconmc.source import SourceFile
+from beaconmc.syntax import File
+
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLES = REPO / "examples"
 CASES = Path(__file__).resolve().parent / "cases"
@@ -115,3 +127,49 @@ def check_text(actual: str, expected_file: Path, *, update: bool) -> None:
             tofile="reported",
         )
         pytest.fail("".join(diff), False)
+
+
+# --- running the first stages of the compiler --------------------------------
+
+
+def parse_sources(sources: Mapping[str, str]) -> tuple[list[tuple[Module, File]], Diagnostics]:
+    """Parse source files given by their place under `src/`, as in `{"game/round": "..."}`."""
+    diagnostics = Diagnostics()
+    files: list[tuple[Module, File]] = []
+    for path in sorted(tuple(name.split("/")) for name in sources):
+        name = "/".join(path)
+        source = SourceFile(f"src/{name}.bcon", sources[name])
+        files.append((Module(path, source), parse(source, diagnostics)))
+    return files, diagnostics
+
+
+def analyse_sources(sources: Mapping[str, str]) -> tuple[checked.Program, Diagnostics]:
+    """Parse and check source files, and look for functions that call themselves."""
+    files, diagnostics = parse_sources(sources)
+    program = analyse(files, collect(files, diagnostics), diagnostics)
+    check_recursion(program, diagnostics)
+    return program, diagnostics
+
+
+def checked_sources(sources: Mapping[str, str]) -> checked.Program:
+    """The checked tree of source files that have nothing wrong with them."""
+    program, diagnostics = analyse_sources(sources)
+    assert len(diagnostics) == 0, render_all(diagnostics.in_order())
+    return program
+
+
+def lower_sources(sources: Mapping[str, str], namespace: str = "demo") -> Program:
+    """The intermediate representation of source files that have nothing wrong with them."""
+    return lower(namespace, checked_sources(sources))
+
+
+def lower_project(root: Path) -> Program:
+    """The intermediate representation of a project folder that has nothing wrong with it."""
+    diagnostics = Diagnostics()
+    project = load_project(root, diagnostics)
+    assert project.config is not None
+    files = [(module, parse(module.source, diagnostics)) for module in project.modules]
+    program = analyse(files, collect(files, diagnostics), diagnostics)
+    check_recursion(program, diagnostics)
+    assert len(diagnostics) == 0, render_all(diagnostics.in_order())
+    return lower(project.config.namespace, program)

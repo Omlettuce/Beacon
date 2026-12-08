@@ -1,0 +1,83 @@
+# `&&`, `||` and `!`, stored and as conditions, without and with function calls.
+
+bool p = true
+bool q = false
+int n = 3
+
+bool check(int x) {
+    /say checking
+    return x > 0
+}
+
+void stored() {
+    bool r = p && q
+    r = p || q
+    r = !p
+    r = !(p && q)
+    r = !(p || q)
+    r = p && q && n > 2
+    r = p || q || n > 2
+    r = p && (q || n > 2)
+    r = (p && q) || n > 2
+    r = true && p
+    r = false || p
+    r = p && false
+    r = p || true
+}
+
+# The value that is being written is also read.
+void reads_itself() {
+    bool r = true
+    r = r && p
+    r = p && r
+    r = r || p
+    r = p || r
+    r = !r
+    p = p && q
+    p = q || p
+}
+
+void conditions() {
+    if (p && q) {
+        /say and
+    }
+    if (p || q) {
+        /say or
+    }
+    if (!p) {
+        /say not
+    }
+    if (!(p || q)) {
+        /say neither
+    }
+    if (!(p && q)) {
+        /say not both
+    }
+    if (p && !q && n > 2) {
+        /say three
+    }
+    if (p && q) {
+        /say yes
+    } else {
+        /say no
+    }
+    while (p && n < 10) {
+        n += 1
+    }
+}
+
+# The right-hand side must not run when the left side has decided the answer.
+void with_calls() {
+    bool r = p && check(n)
+    r = p || check(n)
+    r = check(n) && p
+    r = check(1) && check(2)
+    r = check(1) || check(2)
+    if (p && check(n)) {
+        /say both
+    }
+    if (check(n) || q) {
+        /say either
+    }
+    p = q || check(n)
+}

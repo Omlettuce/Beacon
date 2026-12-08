@@ -1,0 +1,89 @@
+src/main.bcon:5:5: error: there is no variable called `drawn` here
+    5 |     drawn += 1
+      |     ^^^^^
+  hint: `drawn` is declared in `src/lib/shapes.bcon`. From this file it is written `lib.shapes.drawn`.
+
+src/main.bcon:6:5: error: there is no function called `draw` here
+    6 |     draw(3)
+      |     ^^^^
+  hint: `draw` is declared in `src/lib/shapes.bcon`. From this file it is written `lib.shapes.draw()`.
+
+src/main.bcon:7:5: error: there is no per-entity value called `sides` here
+    7 |     @s.sides = 4
+      |     ^^^^^^^^
+  hint: `sides` is declared in `src/lib/shapes.bcon`. From this file it is written `lib.shapes.sides`.
+
+src/main.bcon:8:16: error: there is no function called `area` here
+    8 |     int area = area(2, 3)
+      |                ^^^^
+  hint: `area` is declared in `src/lib/shapes.bcon`. From this file it is written `lib.shapes.area()`.
+
+src/main.bcon:9:17: error: there is no per-entity value called `sides` here
+    9 |     bool many = @s.sides > drawn
+      |                 ^^^^^^^^
+  hint: `sides` is declared in `src/lib/shapes.bcon`. From this file it is written `lib.shapes.sides`.
+
+src/main.bcon:9:28: error: there is no variable called `drawn` here
+    9 |     bool many = @s.sides > drawn
+      |                            ^^^^^
+  hint: `drawn` is declared in `src/lib/shapes.bcon`. From this file it is written `lib.shapes.drawn`.
+
+src/main.bcon:14:5: error: `lib.shapes.draw` is a function, not a variable
+   14 |     lib.shapes.draw = 1
+      |     ^^^^^^^^^^^^^^^
+  hint: To call it, write `lib.shapes.draw()`.
+
+src/main.bcon:15:5: error: `lib.shapes.drawn` is a variable, not a function
+   15 |     lib.shapes.drawn()
+      |     ^^^^^^^^^^^^^^^^
+  hint: Only a function can be called. Remove the parentheses to use its value.
+
+src/main.bcon:16:5: error: `lib.shapes.drawn` is a variable, not a per-entity value
+   16 |     @s.lib.shapes.drawn = 1
+      |     ^^^^^^^^^^^^^^^^^^^
+  hint: Only a value declared with `entity`, as in `entity int drawn`, can follow a selector.
+
+src/main.bcon:17:5: error: `lib.shapes.sides` is a per-entity value, so it needs a selector
+   17 |     lib.shapes.sides = 1
+      |     ^^^^^^^^^^^^^^^^
+  hint: For example: `@s.lib.shapes.sides`.
+
+src/main.bcon:18:5: error: `src/lib/shapes.bcon` has no function called `missing`
+   18 |     lib.shapes.missing()
+      |     ^^^^^^^^^^^^^^^^^^
+  hint: Check the spelling, or declare it in `src/lib/shapes.bcon`.
+
+src/main.bcon:19:5: error: there is no file `src/lib/missing.bcon`
+   19 |     lib.missing.draw(1)
+      |     ^^^^^^^^^^^^^^^^
+  hint: A path names the folders, then the file, then the name: `game.round.number` is `number` in `src/game/round.bcon`.
+
+src/main.bcon:20:5: error: `lib.shapes.draw` takes 1 argument, but this call gives 2
+   20 |     lib.shapes.draw(1, 2)
+      |     ^^^^^^^^^^^^^^^^^^^^^
+  hint: It is declared as `void draw(int size)`.
+
+src/main.bcon:25:5: error: there is no file `src/shapes.bcon`
+   25 |     shapes.drawn = 1
+      |     ^^^^^^^^^^^^
+  hint: A path starts at `src/`, so this is written `lib.shapes.drawn`.
+
+src/main.bcon:26:5: error: there is no file `src/shapes.bcon`
+   26 |     shapes.draw(1)
+      |     ^^^^^^^^^^^
+  hint: A path starts at `src/`, so this is written `lib.shapes.draw()`.
+
+src/main.bcon:27:5: error: there is no file `src/shapes.bcon`
+   27 |     @s.shapes.sides = 1
+      |     ^^^^^^^^^^^^^^^
+  hint: A path starts at `src/`, so this is written `@s.lib.shapes.sides`.
+
+src/main.bcon:28:5: error: there is no file `src/lib/shaeps.bcon`
+   28 |     lib.shaeps.drawn = 1
+      |     ^^^^^^^^^^^^^^^^
+  hint: Did you mean `lib.shapes.drawn`?
+
+src/main.bcon:29:5: error: `src/lib/shapes.bcon` has no variable called `drwan`
+   29 |     lib.shapes.drwan = 1
+      |     ^^^^^^^^^^^^^^^^
+  hint: Did you mean `lib.shapes.drawn`?

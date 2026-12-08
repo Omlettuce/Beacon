@@ -11,22 +11,59 @@ src/main.bcon:5:6: error: `_hidden` cannot be the name of a function
 src/main.bcon:8:6: error: `if` is a reserved word and cannot be the name of a function
     8 | void if() {
       |      ^^
+  hint: `if` starts an `if` statement. Choose another name.
 
-src/main.bcon:11:6: error: expected the name of the function after `void`, not `(`
+src/main.bcon:11:6: error: expected the name of a function after `void`, not `(`
    11 | void () {
       |      ^
+  hint: A function is written `void name() { ... }`.
 
 src/main.bcon:14:21: error: expected `(` after the name of the function, not `{`
    14 | void no_parentheses {
       |                     ^
   hint: A function is written `void no_parentheses() { ... }`.
 
-src/main.bcon:18:17: error: expected `)`, not `{`
+src/main.bcon:18:17: error: expected a parameter, or `)`, not `{`
    18 | void half_open( {
       |                 ^
-  hint: A function is written `void half_open() { ... }`.
+  hint: A parameter is written with its type first, as in `int speed`.
 
-src/main.bcon:21:21: error: parameters are not supported yet
-   21 | void with_parameter(int speed) {
+src/main.bcon:21:14: error: expected the type of the parameter, `int` or `bool`, not `speed`
+   21 | void no_type(speed) {
+      |              ^^^^^
+  hint: A parameter is written with its type first, as in `int speed`.
+
+src/main.bcon:24:21: error: expected `,` or `)` after the parameter, not `int`
+   24 | void no_comma(int a int b) {
       |                     ^^^
-  hint: This version of the compiler builds `void` functions without parameters and `on load` / `on tick` blocks, with commands inside them.
+  hint: Parameters are separated by commas, as in `int a, int b`.
+
+src/main.bcon:27:17: error: expected the name of a parameter, not `)`
+   27 | void no_name(int) {
+      |                 ^
+  hint: A parameter is written with its type first, as in `int speed`.
+
+src/main.bcon:30:21: error: `_speed` cannot be the name of a parameter
+   30 | void underscore(int _speed) {
+      |                     ^^^^^^
+  hint: A name must use letters, digits and `_`, and start with a letter. Try `speed`.
+
+src/main.bcon:33:19: error: `while` is a reserved word and cannot be the name of a parameter
+   33 | void reserved(int while) {
+      |                   ^^^^^
+  hint: `while` starts a loop. Choose another name.
+
+src/main.bcon:36:24: error: `twice` already has a parameter called `a`
+   36 | void twice(int a, bool a) {
+      |                        ^
+  hint: Give one of them another name.
+
+src/main.bcon:43:16: error: `at` is a reserved word and cannot be the name of a parameter
+   43 | void moved(int at) {
+      |                ^^
+  hint: `at` starts a block, as Minecraft's `execute at` does. Choose another name.
+
+src/main.bcon:46:18: error: `entity` is a reserved word and cannot be the name of a parameter
+   46 | void tested(bool entity) {
+      |                  ^^^^^^
+  hint: `entity` declares a per-entity value and starts a Minecraft test. Choose another name.

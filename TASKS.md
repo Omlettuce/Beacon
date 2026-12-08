@@ -145,127 +145,132 @@ datapack through `beaconmc build`.
 
 Goal: every v0.1 example from 1.2 compiles and behaves correctly in game.
 
-- [ ] **3.1 Lexer: the full token set** (needs 2.5, 1.5)
-  - [ ] 3.1.1 Numbers, `true`, `false`, all keywords
-  - [ ] 3.1.2 Operators, including `+=` style assignments and `;` inside `for` headers
-  - [ ] 3.1.3 Selectors such as `@a[tag=x]` as one token, with balanced brackets
-  - [ ] 3.1.4 Command lines split into text parts and `${...}` parts, with `\${` as plain text
-  - [ ] 3.1.5 Warning when a command contains Minecraft's own `$(name)` form
-  - [ ] 3.1.6 The criterion word after `tracks`; the raw text of block headers, moves and Minecraft tests
-- [ ] **3.2 Syntax tree: the full language** (needs 2.6, 1.5)
-  - [ ] 3.2.1 Expressions: literals, names, paths, operators, calls, `selector.name`
-  - [ ] 3.2.2 Statements: declaration, assignment, `if`/`else`, `while`, `for`, `return`, call
-  - [ ] 3.2.3 Declarations: functions with parameters and return type, top-level variables, `entity` values
-  - [ ] 3.2.4 Context blocks and Minecraft-test conditions
-  - [ ] 3.2.5 `else if`, `break`, `continue`, the change part of a loop header (assignments and moves), `tracks`
-- [ ] **3.3 Parser: expressions** (needs 3.1, 3.2)
-  - [ ] 3.3.1 Operator precedence from 1.5.3
-  - [ ] 3.3.2 Calls, paths and per-entity access
-- [ ] **3.4 Parser: statements and declarations** (needs 3.3, 2.7)
-  - [ ] 3.4.1 Tell a variable declaration from a function declaration from an expression
-  - [ ] 3.4.2 `if`/`else`, `while`, `for`, `return`
-  - [ ] 3.4.3 Error recovery for each form
-  - [ ] 3.4.4 `else if`, `break`, `continue`, and the change part of `while` and `for` headers
-  - [ ] 3.4.5 `entity` declarations with `tracks`
-- [ ] **3.5 Parser: context blocks and Minecraft tests** (needs 3.4)
-  - [ ] 3.5.1 Chains of modifiers (`as`, `at`, `positioned`, `rotated`, `facing`, `anchored`, `in`, `align`, `on`)
-  - [ ] 3.5.2 Tests inside `if (...)` (`entity`, `block`, `blocks`, `predicate`, `biome`, `data`, `dimension`, `loaded`, `items`)
-  - [ ] 3.5.3 Tests as `bool` values: combined with `!`, `&&`, `||` and with ordinary values
-- [ ] **3.6 Scopes and name lookup** (needs 3.4, 2.8)
-  - [ ] 3.6.1 Project-wide table of functions, top-level variables and per-entity values
-  - [ ] 3.6.2 Block scopes for local variables
-  - [ ] 3.6.3 Paths into other files (`tail.anim.swing`)
-  - [ ] 3.6.4 Errors for unknown and duplicate names
-  - [ ] 3.6.5 Name rules: reserved words, lowercase function names, reusing a name inside a function
-  - [ ] 3.6.6 Per-entity values in other files (`@s.game.players.lives`)
-- [ ] **3.7 Type checking** (needs 3.6)
-  - [ ] 3.7.1 Types of expressions and operators
-  - [ ] 3.7.2 Assignments, call arguments and return values
-  - [ ] 3.7.3 Every path through a non-`void` function returns a value
-  - [ ] 3.7.4 Conditions are `bool` or a Minecraft test
-  - [ ] 3.7.5 Local variables need a starting value; `break` and `continue` only inside a loop
-  - [ ] 3.7.6 Reading a per-entity value needs a one-entity selector; no writing to a read-only tracked value
-- [ ] **3.8 Call graph and recursion check** (needs 3.6)
-  - [ ] 3.8.1 Build the graph of which function calls which
-  - [ ] 3.8.2 Report any cycle as an error that names the functions involved
-- [ ] **3.9 Intermediate representation: in-game logic** (needs 2.9, 1.6)
-  - [ ] 3.9.1 Storage locations: fixed score slots, per-entity scores, constants
-  - [ ] 3.9.2 Instructions: set, copy, arithmetic, compare, conditional call, call, return, context call
-  - [ ] 3.9.3 Checker that rejects malformed programs, used in tests
-- [ ] **3.10 Lowering: variables and expressions** (needs 3.7, 3.9)
-  - [ ] 3.10.1 Assign a fixed slot to every variable, parameter and temporary value
-  - [ ] 3.10.2 Setup function that creates objectives and constants and runs before `on load` blocks
-  - [ ] 3.10.3 Assignment and arithmetic as scoreboard commands
-  - [ ] 3.10.4 Comparisons and `bool` values stored as 0 or 1
-  - [ ] 3.10.5 `&&`, `||` and `!`, skipping the right-hand side when it cannot matter
-  - [ ] 3.10.6 `/` and `%` as Minecraft's own operations, which round down (nothing added)
-  - [ ] 3.10.7 Setup sets top-level variables that have a starting value and leaves the others alone
-- [ ] **3.11 Lowering: `if`/`else` and conditions** (needs 3.5, 3.10)
-  - [ ] 3.11.1 Condition evaluated once, so the `else` branch cannot run by mistake
-  - [ ] 3.11.2 Minecraft tests as conditions
-  - [ ] 3.11.3 Blocks become generated functions; a single-command block stays inline
-- [ ] **3.12 Lowering: `while` and `for`** (needs 3.11)
-  - [ ] 3.12.1 Loop as a generated function that calls itself
-  - [ ] 3.12.2 `break` and `continue`, if agreed in 1.4.4
-  - [ ] 3.12.3 Document Minecraft's command limit per tick for long loops
-  - [ ] 3.12.4 The change part: assignments, and moves that add up from one repeat to the next
-- [ ] **3.13 Lowering: function calls** (needs 3.8, 3.10, 3.11)
-  - [ ] 3.13.1 Arguments copied into the callee's parameter slots
-  - [ ] 3.13.2 Return value slot, and using a call inside an expression
-  - [ ] 3.13.3 Early `return` from inside nested blocks and loops
-  - [ ] 3.13.4 Calls into other files
-- [ ] **3.14 Lowering: context blocks** (needs 3.5, 3.11, 3.13)
-  - [ ] 3.14.1 `execute <modifiers> run function <generated>`
-  - [ ] 3.14.2 `return` inside a context block, as agreed in 1.4.5
-- [ ] **3.15 Lowering: per-entity values** (needs 3.10)
-  - [ ] 3.15.1 `entity int name` creates an objective
-  - [ ] 3.15.2 Reading and writing `@s.name`
-  - [ ] 3.15.3 Writing through a selector that matches several entities
-  - [ ] 3.15.4 Reading through a multi-entity selector, as agreed in 1.4.7
-  - [ ] 3.15.5 A value that was never set reads as 0
-  - [ ] 3.15.6 `tracks`: the objective is created with the given criterion
-- [ ] **3.16 Value insertion with `${...}`** (needs 3.1, 3.10)
-  - [ ] 3.16.1 Copy the values into storage and call a generated macro function
-  - [ ] 3.16.2 Several insertions in one command
-  - [ ] 3.16.3 Writing a literal `${` in a command
-- [ ] **3.17 Snapshot tests for every feature** (needs 2.14, 3.10, 3.11, 3.12, 3.13, 3.14, 3.15, 3.16)
-  - [ ] 3.17.1 One small project per language feature
-  - [ ] 3.17.2 One error test per diagnostic
-- [ ] **3.18 Build every v0.1 example and check it in Minecraft 1.21.1** (owner for the in-game part) (needs 3.17, 1.2)
+- [x] **3.1 Lexer: the full token set** (needs 2.5, 1.5)
+  - [x] 3.1.1 Numbers, `true`, `false`, all keywords
+  - [x] 3.1.2 Operators, including `+=` style assignments and `;` inside `for` headers
+  - [x] 3.1.3 Selectors such as `@a[tag=x]` as one token, with balanced brackets
+  - [x] 3.1.4 Command lines split into text parts and `${...}` parts, with `\${` as plain text
+  - [x] 3.1.5 Warning when a command contains Minecraft's own `$(name)` form
+  - [x] 3.1.6 The criterion word after `tracks`; the raw text of block headers, moves and Minecraft tests
+- [x] **3.2 Syntax tree: the full language** (needs 2.6, 1.5)
+  - [x] 3.2.1 Expressions: literals, names, paths, operators, calls, `selector.name`
+  - [x] 3.2.2 Statements: declaration, assignment, `if`/`else`, `while`, `for`, `return`, call
+  - [x] 3.2.3 Declarations: functions with parameters and return type, top-level variables, `entity` values
+  - [x] 3.2.4 Context blocks and Minecraft-test conditions
+  - [x] 3.2.5 `else if`, `break`, `continue`, the change part of a loop header (assignments and moves), `tracks`
+- [x] **3.3 Parser: expressions** (needs 3.1, 3.2)
+  - [x] 3.3.1 Operator precedence from 1.5.3
+  - [x] 3.3.2 Calls, paths and per-entity access
+- [x] **3.4 Parser: statements and declarations** (needs 3.3, 2.7)
+  - [x] 3.4.1 Tell a variable declaration from a function declaration from an expression
+  - [x] 3.4.2 `if`/`else`, `while`, `for`, `return`
+  - [x] 3.4.3 Error recovery for each form
+  - [x] 3.4.4 `else if`, `break`, `continue`, and the change part of `while` and `for` headers
+  - [x] 3.4.5 `entity` declarations with `tracks`
+- [x] **3.5 Parser: context blocks and Minecraft tests** (needs 3.4)
+  - [x] 3.5.1 Chains of modifiers (`as`, `at`, `positioned`, `rotated`, `facing`, `anchored`, `in`, `align`, `on`)
+  - [x] 3.5.2 Tests inside `if (...)` (`entity`, `block`, `blocks`, `predicate`, `biome`, `data`, `dimension`, `loaded`, `items`)
+  - [x] 3.5.3 Tests as `bool` values: combined with `!`, `&&`, `||` and with ordinary values
+- [x] **3.6 Scopes and name lookup** (needs 3.4, 2.8)
+  - [x] 3.6.1 Project-wide table of functions, top-level variables and per-entity values
+  - [x] 3.6.2 Block scopes for local variables
+  - [x] 3.6.3 Paths into other files (`tail.anim.swing`)
+  - [x] 3.6.4 Errors for unknown and duplicate names
+  - [x] 3.6.5 Name rules: reserved words, lowercase function names, reusing a name inside a function
+  - [x] 3.6.6 Per-entity values in other files (`@s.game.players.lives`)
+- [x] **3.7 Type checking** (needs 3.6)
+  - [x] 3.7.1 Types of expressions and operators
+  - [x] 3.7.2 Assignments, call arguments and return values
+  - [x] 3.7.3 Every path through a non-`void` function returns a value
+  - [x] 3.7.4 Conditions are `bool` or a Minecraft test
+  - [x] 3.7.5 Local variables need a starting value; `break` and `continue` only inside a loop
+  - [x] 3.7.6 Reading a per-entity value needs a one-entity selector; no writing to a read-only tracked value
+- [x] **3.8 Call graph and recursion check** (needs 3.6)
+  - [x] 3.8.1 Build the graph of which function calls which
+  - [x] 3.8.2 Report any cycle as an error that names the functions involved
+- [x] **3.9 Intermediate representation: in-game logic** (needs 2.9, 1.6)
+  - [x] 3.9.1 Storage locations: fixed score slots, per-entity scores, constants
+  - [x] 3.9.2 Instructions: set, copy, arithmetic, compare, conditional call, call, return, context call
+  - [x] 3.9.3 Checker that rejects malformed programs, used in tests
+- [x] **3.10 Lowering: variables and expressions** (needs 3.7, 3.9)
+  - [x] 3.10.1 Assign a fixed slot to every variable, parameter and temporary value
+  - [x] 3.10.2 Setup function that creates objectives and constants and runs before `on load` blocks
+  - [x] 3.10.3 Assignment and arithmetic as scoreboard commands
+  - [x] 3.10.4 Comparisons and `bool` values stored as 0 or 1
+  - [x] 3.10.5 `&&`, `||` and `!`, skipping the right-hand side when it cannot matter
+  - [x] 3.10.6 `/` and `%` as Minecraft's own operations, which round down (nothing added)
+  - [x] 3.10.7 Setup sets top-level variables that have a starting value and leaves the others alone
+- [x] **3.11 Lowering: `if`/`else` and conditions** (needs 3.5, 3.10)
+  - [x] 3.11.1 Condition evaluated once, so the `else` branch cannot run by mistake
+  - [x] 3.11.2 Minecraft tests as conditions
+  - [x] 3.11.3 Blocks become generated functions; a single-command block stays inline
+- [x] **3.12 Lowering: `while` and `for`** (needs 3.11)
+  - [x] 3.12.1 Loop as a generated function that calls itself
+  - [x] 3.12.2 `break` and `continue`, if agreed in 1.4.4
+  - [x] 3.12.3 Document Minecraft's command limit per tick for long loops
+  - [x] 3.12.4 The change part: assignments, and moves that add up from one repeat to the next
+- [x] **3.13 Lowering: function calls** (needs 3.8, 3.10, 3.11)
+  - [x] 3.13.1 Arguments copied into the callee's parameter slots
+  - [x] 3.13.2 Return value slot, and using a call inside an expression
+  - [x] 3.13.3 Early `return` from inside nested blocks and loops
+  - [x] 3.13.4 Calls into other files
+- [x] **3.14 Lowering: context blocks** (needs 3.5, 3.11, 3.13)
+  - [x] 3.14.1 `execute <modifiers> run function <generated>`
+  - [x] 3.14.2 `return` inside a context block, as agreed in 1.4.5
+- [x] **3.15 Lowering: per-entity values** (needs 3.10)
+  - [x] 3.15.1 `entity int name` creates an objective
+  - [x] 3.15.2 Reading and writing `@s.name`
+  - [x] 3.15.3 Writing through a selector that matches several entities
+  - [x] 3.15.4 Reading through a multi-entity selector, as agreed in 1.4.7
+  - [x] 3.15.5 A value that was never set reads as 0
+  - [x] 3.15.6 `tracks`: the objective is created with the given criterion
+- [x] **3.16 Value insertion with `${...}`** (needs 3.1, 3.10)
+  - [x] 3.16.1 Copy the values into storage and call a generated macro function
+  - [x] 3.16.2 Several insertions in one command
+  - [x] 3.16.3 Writing a literal `${` in a command
+- [x] **3.17 Snapshot tests for every feature** (needs 2.14, 3.10, 3.11, 3.12, 3.13, 3.14, 3.15, 3.16)
+  - [x] 3.17.1 One small project per language feature
+  - [x] 3.17.2 One error test per diagnostic
+- [x] **3.18 Build every v0.1 example and check it in Minecraft 1.21.1** (owner for the in-game part) (needs 3.17, 1.2)
+  - [x] 3.18.1 Every v0.1 example builds, and the pack it builds is kept as a snapshot
+  - [x] 3.18.2 Load each built pack in Minecraft 1.21.1 and check it against the table in `examples/README.md` (owner)
+- [x] **3.19 Two syntax decisions made after the milestone, 2026-12-08** (needs 3.17)
+  - [x] 3.19.1 A file or folder named with a reserved word is a build error
+  - [x] 3.19.2 In a context block header, `#` is part of the header up to its `{`
 
 ## Milestone 4: Release readiness (v0.1)
 
-- [ ] **4.1 Error message pass** (needs 2.2, 3.7, 3.8)
-  - [ ] 4.1.1 Every error has a position, a plain-language message and, where possible, a hint
-  - [ ] 4.1.2 One build reports several errors instead of stopping at the first
-- [ ] **4.2 Readable output** (needs 3.18)
-  - [ ] 4.2.1 Comment at the top of each generated function naming the source file and line
-  - [ ] 4.2.2 Generated names are stable between builds
-- [ ] **4.3 `beaconmc init`** (needs 2.4, 2.13)
-  - [ ] 4.3.1 Creates `beacon.toml`, `src/main.bcon` and a `.gitignore`
-- [ ] **4.4 Watch mode** (needs 2.13)
-  - [ ] 4.4.1 `beaconmc watch` rebuilds when a source file changes
-  - [ ] 4.4.2 Keeps running after a failed build
-  - [ ] 4.4.3 Output folder can point into a world's `datapacks` folder
+- [x] **4.1 Error message pass** (needs 2.2, 3.7, 3.8)
+  - [x] 4.1.1 Every error has a position, a plain-language message and, where possible, a hint
+  - [x] 4.1.2 One build reports several errors instead of stopping at the first
+- [x] **4.2 Readable output** (needs 3.18)
+  - [x] 4.2.1 Comment at the top of each generated function naming the source file and line
+  - [x] 4.2.2 Generated names are stable between builds
+- [x] **4.3 `beaconmc init`** (needs 2.4, 2.13)
+  - [x] 4.3.1 Creates `beacon.toml`, `src/main.bcon` and a `.gitignore`
+- [x] **4.4 Watch mode** (needs 2.13)
+  - [x] 4.4.1 `beaconmc watch` rebuilds when a source file changes
+  - [x] 4.4.2 Keeps running after a failed build
+  - [x] 4.4.3 Output folder can point into a world's `datapacks` folder
 - [ ] **4.5 VS Code syntax highlighting** (needs 3.1, 1.5)
-  - [ ] 4.5.1 Extension scaffold in `editors/vscode/`
-  - [ ] 4.5.2 Brackets, comment toggling and auto-closing pairs
-  - [ ] 4.5.3 Grammar for keywords, types, selectors, command lines and `${...}`
+  - [x] 4.5.1 Extension scaffold in `editors/vscode/`
+  - [x] 4.5.2 Brackets, comment toggling and auto-closing pairs
+  - [x] 4.5.3 Grammar for keywords, types, selectors, command lines and `${...}`
   - [ ] 4.5.4 Package and test the extension locally
   - [ ] 4.5.5 Create a Marketplace publisher account and publish (owner)
-- [ ] **4.6 Documentation** (needs 3.18, 4.3, 4.4)
-  - [ ] 4.6.1 README: what Beacon is, install, a first project
-  - [ ] 4.6.2 `docs/`: getting started
-  - [ ] 4.6.3 `docs/`: language guide, built from 1.5
-  - [ ] 4.6.4 `docs/`: commands, `beacon.toml`, and how output maps to the datapack (from 1.6)
-  - [ ] 4.6.5 `docs/`: known limits (no recursion, `int` and `bool` only, 1.21.1 only)
-- [ ] **4.7 Repository housekeeping** (needs 2.1)
-  - [ ] 4.7.1 `CHANGELOG.md`
-  - [ ] 4.7.2 `CONTRIBUTING.md` saying issues and discussion only before v0.1
-  - [ ] 4.7.3 Issue templates
+- [x] **4.6 Documentation** (needs 3.18, 4.3, 4.4)
+  - [x] 4.6.1 README: what Beacon is, install, a first project
+  - [x] 4.6.2 `docs/`: getting started
+  - [x] 4.6.3 `docs/`: language guide, built from 1.5
+  - [x] 4.6.4 `docs/`: commands, `beacon.toml`, and how output maps to the datapack (from 1.6)
+  - [x] 4.6.5 `docs/`: known limits (no recursion, `int` and `bool` only, 1.21.1 only)
+- [x] **4.7 Repository housekeeping** (needs 2.1)
+  - [x] 4.7.1 `CHANGELOG.md`
+  - [x] 4.7.2 `CONTRIBUTING.md` saying issues and discussion only before v0.1
+  - [x] 4.7.3 Issue templates
 - [ ] **4.8 Packaging** (needs 2.1, 2.13)
-  - [ ] 4.8.1 Package metadata: description, licence, links, supported Python versions
-  - [ ] 4.8.2 Build the package and install it into a clean environment on Windows
+  - [x] 4.8.1 Package metadata: description, licence, links, supported Python versions
+  - [x] 4.8.2 Build the package and install it into a clean environment on Windows
   - [ ] 4.8.3 Trial upload to TestPyPI (owner account)
 - [ ] **4.9 Release check** (needs 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8)
   - [ ] 4.9.1 From a clean install, build every example

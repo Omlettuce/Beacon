@@ -1,0 +1,76 @@
+src/main.bcon:10:26: error: comparisons cannot be chained
+   10 |     bool chained = a < b < c
+      |                          ^
+  hint: Join two comparisons with `&&`, as in `a < b && b < c`.
+
+src/main.bcon:11:25: error: comparisons cannot be chained
+   11 |     bool equal = a == b == c
+      |                         ^^
+  hint: Join two comparisons with `&&`, as in `a < b && b < c`.
+
+src/main.bcon:12:22: error: expected `)`, but the line ends here
+   12 |     int open = (a + b
+      |                      ^
+
+src/main.bcon:13:18: error: `positioned` cannot be used as a value
+   13 |     int moved = (positioned ~ ~1 ~)
+      |                  ^^^^^^^^^^^^^^^^^
+  hint: It is a reserved word. Inside parentheses it starts a move, which belongs in the last part of a loop header.
+
+src/main.bcon:14:17: error: a Minecraft test must be inside parentheses
+   14 |     bool near = entity @e[type=zombie]
+      |                 ^^^^^^
+  hint: For example: `bool near = (entity @e[type=zombie,distance=..5])`.
+
+src/main.bcon:15:16: error: `while` is a reserved word and cannot be used as a value
+   15 |     int word = while
+      |                ^^^^^
+  hint: `while` starts a loop.
+
+src/main.bcon:16:18: error: expected a value, but the line ends here
+   16 |     int nothing =
+      |                  ^
+
+src/main.bcon:17:21: error: expected a value, not `*`
+   17 |     int twice = a + * b
+      |                     ^
+
+src/main.bcon:18:22: error: expected `,` or `)` after the argument, not `2`
+   18 |     int args = add(1 2)
+      |                      ^
+  hint: Arguments are separated by commas, as in `add(1, 2)`.
+
+src/main.bcon:19:28: error: expected `,` or `)` after the argument, but the line ends here
+   19 |     int unclosed = add(1, 2
+      |                            ^
+  hint: Arguments are separated by commas, as in `add(1, 2)`.
+
+src/main.bcon:20:21: error: expected a name after `.`, not `.`
+   20 |     int path = main..a
+      |                     ^
+  hint: A path is names joined by dots, as in `game.round.number`.
+
+src/main.bcon:21:25: error: `if` is a reserved word and cannot be part of a path
+   21 |     int reserved = main.if
+      |                         ^^
+  hint: `if` starts an `if` statement.
+
+src/main.bcon:22:28: error: `at` is a reserved word and cannot be part of a path
+   22 |     bool move_word = (main.at > 1)
+      |                            ^^
+  hint: `at` starts a block, as Minecraft's `execute at` does.
+
+src/main.bcon:23:28: error: `block` is a reserved word and cannot be part of a path
+   23 |     bool test_word = (main.block == 1)
+      |                            ^^^^^
+  hint: `block` starts a Minecraft test, as `execute if block` does.
+
+src/main.bcon:27:12: error: there is no variable called `missing` here
+   27 |     return missing
+      |            ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.
+
+src/main.bcon:31:22: error: there is no variable called `missing` here
+   31 |     bool same = a == missing
+      |                      ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.

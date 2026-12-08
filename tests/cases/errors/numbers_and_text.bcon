@@ -1,0 +1,16 @@
+void numbers() {
+    int half = 0.5
+    int name = 2fast
+    int big = 2147483648
+    int small = -2147483649
+    int largest = 2147483647
+    int smallest = -2147483648
+}
+
+void text() {
+    int a = "hello"
+    bool b = true & false
+    bool c = true | false
+    int d = 1 ? 2
+    $say hi
+}

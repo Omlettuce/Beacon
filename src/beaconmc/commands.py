@@ -1,0 +1,130 @@
+"""Writing instructions of the intermediate representation as Minecraft commands.
+
+This is the one place that knows what the commands look like. The text is
+the syntax of Minecraft 1.21.1. The names of objectives, score holders and
+storage are fixed by `docs/output.md`.
+"""
+
+from __future__ import annotations
+
+from beaconmc.ir import (
+    GENERATED_FOLDER,
+    INT_MAX,
+    INT_MIN,
+    Add,
+    AddObjective,
+    Call,
+    Condition,
+    Constant,
+    DefineConstant,
+    EntityScore,
+    Execute,
+    Function,
+    Instruction,
+    MacroCall,
+    MacroCommand,
+    Modifiers,
+    Operand,
+    Operation,
+    RawCommand,
+    Return,
+    ScoreCompare,
+    ScoreMatches,
+    Set,
+    Slot,
+    StoreCondition,
+    StoreMacroArgument,
+    Test,
+    variables_objective,
+)
+
+MACRO_PATH = "macro"
+"""Where in storage the values for a macro call go, as `v0`, `v1` and so on."""
+
+
+def storage(namespace: str) -> str:
+    """The storage the compiler uses."""
+    return f"{namespace}:{GENERATED_FOLDER}"
+
+
+def function_text(function: Function, namespace: str) -> str:
+    """The content of the `.mcfunction` file of a function."""
+    lines = [f"# {function.comment}"]
+    lines += [command(instruction, namespace) for instruction in function.body]
+    return "\n".join(lines) + "\n"
+
+
+def _score(operand: Operand, namespace: str) -> str:
+    """A score as commands name it: the holder, then the objective."""
+    match operand:
+        case Slot(name):
+            return f"#{name} {variables_objective(namespace)}"
+        case EntityScore(selector, objective):
+            return f"{selector} {objective}"
+        case Constant(value):
+            return f"#{value} {variables_objective(namespace)}"
+
+
+def _range(low: int, high: int) -> str:
+    if low == high:
+        return str(low)
+    if (low, high) == (INT_MIN, INT_MAX):
+        return f"{low}.."  # `..` on its own is not a range Minecraft reads
+    return f"{'' if low == INT_MIN else low}..{'' if high == INT_MAX else high}"
+
+
+def _condition(condition: Condition, namespace: str) -> str:
+    word = "unless" if condition.negated else "if"
+    match condition.check:
+        case ScoreMatches(score, low, high):
+            return f"{word} score {_score(score, namespace)} matches {_range(low, high)}"
+        case ScoreCompare(left, comparison, right):
+            return f"{word} score {_score(left, namespace)} {comparison} {_score(right, namespace)}"
+        case Test(text):
+            return f"{word} {text}"
+
+
+def command(instruction: Instruction, namespace: str) -> str:
+    """One instruction as one line of a function file."""
+    match instruction:
+        case RawCommand(text):
+            return text
+        case Set(target, value):
+            return f"scoreboard players set {_score(target, namespace)} {value}"
+        case Add(target, amount):
+            # `add` does not take a negative number.
+            word = "add" if amount >= 0 else "remove"
+            return f"scoreboard players {word} {_score(target, namespace)} {abs(amount)}"
+        case Operation(target, operation, source):
+            return (
+                f"scoreboard players operation {_score(target, namespace)} "
+                f"{operation} {_score(source, namespace)}"
+            )
+        case StoreCondition(target, condition):
+            return (
+                f"execute store success score {_score(target, namespace)} "
+                f"{_condition(condition, namespace)}"
+            )
+        case Execute(parts, run):
+            written = [
+                part.text if isinstance(part, Modifiers) else _condition(part, namespace)
+                for part in parts
+            ]
+            return f"execute {' '.join(written)} run {command(run, namespace)}"
+        case Call(function):
+            return f"function {function}"
+        case Return(run):
+            return "return 0" if run is None else f"return run {command(run, namespace)}"
+        case StoreMacroArgument(index, source):
+            return (
+                f"execute store result storage {storage(namespace)} {MACRO_PATH}.v{index} int 1 "
+                f"run scoreboard players get {_score(source, namespace)}"
+            )
+        case MacroCall(function):
+            return f"function {function} with storage {storage(namespace)} {MACRO_PATH}"
+        case MacroCommand(parts):
+            return "$" + "".join(part if isinstance(part, str) else f"$(v{part})" for part in parts)
+        case AddObjective(objective, criterion):
+            return f"scoreboard objectives add {objective} {criterion}"
+        case DefineConstant(value):
+            return f"scoreboard players set {_score(Constant(value), namespace)} {value}"

@@ -1,7 +1,9 @@
 src/main.bcon:1:12: error: the `{` must be on the same line as `void dash()`
     1 | void dash()
       |            ^
+  hint: Move it up to the end of that line, as in `void dash() {`.
 
 src/main.bcon:6:8: error: the `{` must be on the same line as `on tick`
     6 | on tick
       |        ^
+  hint: Move it up to the end of that line, as in `on tick {`.

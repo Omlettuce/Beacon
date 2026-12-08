@@ -1,0 +1,19 @@
+src/main.bcon:2:5: error: `again` calls itself
+    2 |     again()
+      |     ^^^^^
+  hint: A Beacon function cannot call itself, directly or through other functions, because its parameters and variables have one fixed place each. Use a `while` or `for` loop.
+
+src/main.bcon:7:16: error: `count_down` calls itself
+    7 |         return count_down(n - 1)
+      |                ^^^^^^^^^^
+  hint: A Beacon function cannot call itself, directly or through other functions, because its parameters and variables have one fixed place each. Use a `while` or `for` loop.
+
+src/main.bcon:13:5: error: `ping` calls `pong`, which calls `ping` again
+   13 |     pong()
+      |     ^^^^
+  hint: A Beacon function cannot call itself, directly or through other functions, because its parameters and variables have one fixed place each. Use a `while` or `for` loop.
+
+src/main.bcon:22:5: error: `first` calls `second`, which calls `third`, which calls `first` again
+   22 |     second()
+      |     ^^^^^^
+  hint: A Beacon function cannot call itself, directly or through other functions, because its parameters and variables have one fixed place each. Use a `while` or `for` loop.

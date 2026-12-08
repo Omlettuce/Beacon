@@ -1,0 +1,2 @@
+namespace = "demo"
+description = "Functions in two files that call each other"

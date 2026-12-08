@@ -1,0 +1,85 @@
+# `if`, `else` and `else if`.
+
+int n = 0
+bool ready = false
+
+void one_command() {
+    if (n > 0) {
+        /say positive
+    }
+}
+
+void several_commands() {
+    if (n > 0) {
+        /say positive
+        /say twice
+    }
+}
+
+void with_else() {
+    if (ready) {
+        /say ready
+    } else {
+        /say not ready
+        /say wait
+    }
+}
+
+void else_if() {
+    if (n > 60) {
+        /say high
+    } else if (n > 0) {
+        /say low
+    } else {
+        /say none
+    }
+}
+
+void nested() {
+    if (n > 0) {
+        if (ready) {
+            /say both
+        }
+        /say positive
+    }
+}
+
+void inline_twice() {
+    if (n > 0) {
+        if (ready) {
+            /say both
+        }
+    }
+}
+
+void empty_blocks() {
+    if (n > 0) {
+    }
+    if (ready) {
+    } else {
+        /say not ready
+    }
+}
+
+# The first block changes what the condition reads. The second must not run.
+void changes_its_condition() {
+    if (n == 0) {
+        n = 1
+    } else {
+        n = 0
+    }
+}
+
+void fixed_conditions() {
+    if (true) {
+        /say always
+    }
+    if (false) {
+        /say never
+    }
+    if (true) {
+        /say yes
+    } else {
+        /say no
+    }
+}

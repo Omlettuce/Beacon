@@ -8,8 +8,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from beaconmc.diagnostics import BOM_HINT, BOM_MESSAGE, Diagnostics
-from beaconmc.naming import PATH_NAME_RULE, is_path_name, suggest_path_name
+from beaconmc.diagnostics import (
+    BOM_HINT,
+    BOM_MESSAGE,
+    NOT_UTF8_HINT,
+    NOT_UTF8_MESSAGE,
+    Diagnostics,
+    system_reason,
+)
+from beaconmc.naming import PATH_NAME_RULE, RESERVED_WORDS, is_path_name, suggest_path_name
 from beaconmc.source import SourceFile, Span, decode_source
 
 CONFIG_NAME = "beacon.toml"
@@ -74,12 +81,18 @@ def load_project(root: Path, diagnostics: Diagnostics) -> Project:
     if not config_path.is_file():
         raise NoProjectError(f"there is no {CONFIG_NAME} in {root}")
 
-    config_file, bad_at = decode_source(CONFIG_NAME, config_path.read_bytes())
     config: Config | None = None
-    if bad_at is not None:
-        _not_utf8(config_file, bad_at, diagnostics)
+    try:
+        data = config_path.read_bytes()
+    except OSError as error:
+        config_file = SourceFile(CONFIG_NAME)
+        _unreadable(config_file, error, diagnostics)
     else:
-        config = _read_config(root, config_file, diagnostics)
+        config_file, bad_at = decode_source(CONFIG_NAME, data)
+        if bad_at is not None:
+            _not_utf8(config_file, bad_at, diagnostics)
+        else:
+            config = _read_config(root, config_file, diagnostics)
 
     data_folder = root / DATA_FOLDER
     return Project(
@@ -92,10 +105,14 @@ def load_project(root: Path, diagnostics: Diagnostics) -> Project:
 
 
 def _not_utf8(file: SourceFile, bad_at: int, diagnostics: Diagnostics) -> None:
+    diagnostics.error(NOT_UTF8_MESSAGE, file.span(bad_at, bad_at + 1), NOT_UTF8_HINT)
+
+
+def _unreadable(file: SourceFile, error: OSError, diagnostics: Diagnostics) -> None:
     diagnostics.error(
-        "this file is not valid UTF-8",
-        file.span(bad_at, bad_at + 1),
-        "Save it with the encoding UTF-8.",
+        f"this file cannot be read: {system_reason(error)}",
+        file.start(),
+        "Check that no other program has it open and that you are allowed to read it.",
     )
 
 
@@ -152,7 +169,11 @@ def _read_config(root: Path, file: SourceFile, diagnostics: Diagnostics) -> Conf
         data: dict[str, Any] = tomllib.loads(file.text)
     except tomllib.TOMLDecodeError as error:
         message, span = _toml_error(error, file)
-        diagnostics.error(f"{CONFIG_NAME} cannot be read: {message}", span)
+        diagnostics.error(
+            f"{CONFIG_NAME} cannot be read: {message}",
+            span,
+            'Each setting has a line to itself, with its value in quotes: `namespace = "mypack"`.',
+        )
         return None
 
     for key in data:
@@ -262,7 +283,12 @@ def _find_modules(root: Path, diagnostics: Diagnostics) -> tuple[Module, ...]:
     bad_folders: set[tuple[str, ...]] = set()
     for parts, path in found:
         name = path.relative_to(root).as_posix()
-        source, bad_at = decode_source(name, path.read_bytes())
+        try:
+            data = path.read_bytes()
+        except OSError as error:
+            _unreadable(SourceFile(name), error, diagnostics)
+            continue
+        source, bad_at = decode_source(name, data)
         if bad_at is not None:
             _not_utf8(source, bad_at, diagnostics)
             continue
@@ -280,8 +306,12 @@ def _check_names(
     bad_folders: set[tuple[str, ...]],
     diagnostics: Diagnostics,
 ) -> None:
-    """Report a file or folder name that cannot be part of a function name."""
+    """Report a file or folder name that cannot be part of a function name or of a path."""
     why = "File and folder names become part of a Minecraft function name, so they must"
+    reached = (
+        f"Beacon code reaches this file as `{'.'.join(parts)}`, "
+        "and a reserved word cannot be part of a path."
+    )
     if path.suffix != SOURCE_SUFFIX:
         diagnostics.error(
             f"the file extension `{path.suffix}` must be lowercase",
@@ -289,7 +319,9 @@ def _check_names(
             f"Rename the file to `{path.name[: -len(SOURCE_SUFFIX)]}{SOURCE_SUFFIX}`.",
         )
     for depth, folder in enumerate(parts[:-1], start=1):
-        if not is_path_name(folder) and parts[:depth] not in bad_folders:
+        if parts[:depth] in bad_folders:
+            continue
+        if not is_path_name(folder):
             bad_folders.add(parts[:depth])
             suggestion = suggest_path_name(folder)
             diagnostics.error(
@@ -298,13 +330,27 @@ def _check_names(
                 f"{why} {PATH_NAME_RULE}."
                 + (f" Try `{suggestion}`." if suggestion is not None else ""),
             )
-    if not is_path_name(parts[-1]):
-        suggestion = suggest_path_name(parts[-1])
+        elif folder in RESERVED_WORDS:
+            bad_folders.add(parts[:depth])
+            diagnostics.error(
+                f"`{folder}` is a reserved word and cannot be the name of a folder",
+                source.start(),
+                f"Rename the folder `{SOURCE_FOLDER}/{'/'.join(parts[:depth])}/`. {reached}",
+            )
+    name = parts[-1]
+    if not is_path_name(name):
+        suggestion = suggest_path_name(name)
         diagnostics.error(
-            f"the file name `{parts[-1]}{SOURCE_SUFFIX}` is not allowed",
+            f"the file name `{name}{SOURCE_SUFFIX}` is not allowed",
             source.start(),
             f"{why} {PATH_NAME_RULE}."
             + (f" Try `{suggestion}{SOURCE_SUFFIX}`." if suggestion is not None else ""),
+        )
+    elif name in RESERVED_WORDS:
+        diagnostics.error(
+            f"`{name}` is a reserved word and cannot be the name of a file",
+            source.start(),
+            f"Rename `{name}{SOURCE_SUFFIX}`. {reached}",
         )
 
 

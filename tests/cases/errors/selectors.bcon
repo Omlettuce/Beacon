@@ -1,0 +1,15 @@
+entity int cooldown
+int steps = 0
+
+void selectors() {
+    @x.cooldown = 1
+    @self.cooldown = 1
+    @e[type=pig.cooldown = 1
+    @ = 1
+    @s = 1
+    @s cooldown = 1
+    steps = @s
+    steps = @s.
+    @s.cooldown
+    @s.cooldown == 1
+}

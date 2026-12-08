@@ -1,0 +1,121 @@
+# Context blocks: a block that runs as other entities, or somewhere else.
+
+entity int cooldown
+int count = 0
+
+void one_command() {
+    as @a {
+        /say hi
+    }
+}
+
+void several_commands() {
+    as @a at @s {
+        /say hi
+        /particle minecraft:flame ~ ~1 ~
+    }
+}
+
+void one_inside_another() {
+    as @a {
+        at @s {
+            positioned ~ ~1 ~ {
+                /particle minecraft:flame ~ ~ ~
+            }
+        }
+    }
+}
+
+void with_a_condition() {
+    as @a {
+        if (@s.cooldown > 0) {
+            @s.cooldown -= 1
+        }
+    }
+}
+
+void empty() {
+    as @a { }
+    at @s {
+    }
+}
+
+# A variable is not per entity, so this counts the players.
+int players() {
+    count = 0
+    as @a {
+        count += 1
+    }
+    return count
+}
+
+# `return` leaves the whole function, and the entities that are left are skipped.
+void stop_at_the_first() {
+    as @a {
+        if (entity @s[tag=stop]) {
+            return
+        }
+        /say still going
+    }
+    /say nobody stopped
+}
+
+int find_a_pig() {
+    as @e[type=pig] {
+        return 1
+    }
+    return 0
+}
+
+# `break` inside a context block acts on the loop around it.
+void break_out_of_the_loop_around() {
+    for (int i = 0; i < 5; i += 1) {
+        as @a {
+            if (@s.cooldown > i) {
+                break
+            }
+            /say waiting
+        }
+        /say next round
+    }
+}
+
+void continue_the_loop_around() {
+    for (int i = 0; i < 5; i += 1) {
+        as @a {
+            if (@s.cooldown > i) {
+                continue
+            }
+        }
+        /say nobody is waiting
+    }
+}
+
+void a_loop_inside() {
+    anchored eyes positioned ^ ^ ^ {
+        for (int i = 0; i < 10; i += 1, positioned ^ ^ ^0.5) {
+            /particle minecraft:end_rod ~ ~ ~
+        }
+    }
+}
+
+# A `#` before the `{` is part of the header, so a tag can be tested there.
+void with_a_tag() {
+    as @a at @s if block ~ ~-1 ~ #minecraft:logs {   # a comment after the brace
+        /say standing on a log
+    }
+}
+
+void with_two_tags() {
+    at @s if biome ~ ~ ~ #minecraft:is_forest if block ~ ~-1 ~ #minecraft:dirt {
+        /say in a forest
+        /say on dirt
+    }
+}
+
+on tick {
+    as @a[scores={demo.main.cooldown=1..}] at @s {
+        /particle minecraft:smoke ~ ~ ~
+        one_command()
+    }
+}

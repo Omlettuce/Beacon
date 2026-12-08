@@ -6,13 +6,21 @@ architecture and milestones. Keep it current when a decision changes.
 
 ## Current state
 
-Milestones 1 (design by example) and 2 (walking skeleton) are finished, apart
-from the owner's in-game check in task 2.15; milestone 3 (core language) is
-next. The compiler in `src/beaconmc/` builds `void` functions without
-parameters and `on load` / `on tick` blocks that contain raw commands. The
-agreed syntax is defined in `docs/language.md` and summarised under "Language
-decisions" in `PLAN.md`. Do not invent syntax beyond that in code or docs
-without the owner agreeing first.
+Milestones 1 (design by example), 2 (walking skeleton) and 3 (core language)
+are finished; only the box of task 2.15 is still open, and the owner's check
+in task 3.18.2 covered the same pack. Milestone 4 (release readiness) is under
+way. Done: the error message pass, readable output, `beaconmc init`,
+`beaconmc watch`, the documentation, the changelog and contributing files,
+the package metadata and a trial build, and the VS Code extension up to
+packaging. Left: a look at the extension in the editor (4.5.4), the owner's
+publishing tasks (4.5.5, 4.8.3), then the release check (4.9) and the release
+(4.10). The "Status" section of `PLAN.md` says what was checked and what is
+left. The compiler in `src/beaconmc/`
+builds the whole v0.1 language. `const`, `import` and `recursive` are build
+errors that say they are planned. The agreed syntax is defined in
+`docs/language.md` and summarised under "Language decisions" in `PLAN.md`. Do
+not invent syntax beyond that in code or docs without the owner agreeing
+first.
 
 ## Layout
 
@@ -24,6 +32,9 @@ without the owner agreeing first.
   the owner has not confirmed one by one.
 - `docs/output.md`: how functions, scores and storage are named in the built
   pack, and which parts have been run in Minecraft.
+- `docs/getting-started.md`, `docs/guide.md`, `docs/commands.md` and
+  `docs/limits.md`: the pages for people who use Beacon. `README.md` is the
+  front page, on GitHub and on PyPI, so it links by full address.
 - `examples/`: the programs the language is designed against, one project per
   folder. `examples/README.md` lists what each one shows and how to try the
   hand-written expected datapacks in Minecraft.
@@ -31,7 +42,14 @@ without the owner agreeing first.
   says which module is which stage.
 - `tests/`: `test_*.py`, plus `tests/cases/` with source files that must fail
   with given messages (`errors/`) and whole projects (`projects/`).
-  `tests/test_cases.py` explains the layout.
+  `tests/test_cases.py` explains the layout. Every part of the language has a
+  project there with the pack it builds, and every message the compiler can
+  give has a test. A new feature or message gets one too.
+- `editors/vscode/`: the Visual Studio Code extension, a TextMate grammar
+  with tests of its own. Its `README.md` says how it is laid out. It needs
+  Node.js and is not part of the Python package.
+- `CHANGELOG.md`: what someone using Beacon would notice, newest first. A
+  change they would notice gets a line under "Unreleased".
 - Source files for the Beacon language use the `.bcon` extension.
 - The package publishes to PyPI as `beaconmc`. The command and the Python
   import name are `beaconmc` too. The language is still called Beacon.
@@ -39,15 +57,18 @@ without the owner agreeing first.
 
 ## Running the checks
 
-The virtual environment is `.venv` (Python 3.12; `README.md` says how to make
-it). Activate it first: Pyright only finds `pytest` when it is active.
+The virtual environment is `.venv` (Python 3.12; `CONTRIBUTING.md` says how to
+make it). Activate it first: Pyright only finds `pytest` when it is active.
 
 ```powershell
 & .\.venv\Scripts\Activate.ps1; ruff check .; ruff format --check .; pyright; pytest -q
 ```
 
 All four must pass before a task is ticked. `.github/workflows/ci.yml` runs
-the same four on Windows and Linux with Python 3.12, 3.13 and 3.14.
+the same four on Windows and Linux with Python 3.12, 3.13 and 3.14, and the
+extension's tests in a second job. Only the milestone 2 commit is on GitHub.
+The work of milestones 3 and 4 has not been pushed, so the workflow has not
+run on it, and the second job has never run.
 
 - `pytest --update-snapshots` rewrites the expected packs and messages from
   what the compiler produces now. Read every changed file before keeping it.
@@ -55,6 +76,18 @@ the same four on Windows and Linux with Python 3.12, 3.13 and 3.14.
   `BUILDABLE_EXAMPLES` in `tests/test_cases.py`.
 - `beaconmc build examples/hello` builds an example into its `build/` folder,
   which git ignores.
+- An example in `README.md` or `docs/` is a whole source file in a block
+  marked `bcon`, and what it builds is shown in a block marked `mcfunction`,
+  `files` or `messages`. `tests/test_docs.py` builds each one and compares.
+  Its first lines explain the marks. A change to a message or to the output
+  can fail there: correct the page, do not loosen the test.
+- A new reserved word goes into the grammar in
+  `editors/vscode/syntaxes/beacon.tmLanguage.json` too; `tests/test_vscode.py`
+  fails until it does. After changing the grammar, run `npm test` in
+  `editors/vscode/` (`npm install` once first). CI runs it in a job of its
+  own.
+- `pip install -e ".[release]"` adds `build` and `twine`. `python -m build`
+  then `twine check dist/*` makes and checks the files for PyPI.
 
 ## Conventions for compiler code
 

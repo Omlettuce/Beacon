@@ -1,0 +1,26 @@
+int if = 1
+int = 5
+int _speed = 5
+int steps = 5 extra
+int total = 1 + 2
+bool flag = steps
+
+entity cooldown
+entity int _cooldown
+entity int entity
+entity int
+entity int kills tracks
+entity int lives = 3
+
+if (true) {
+    /say a statement outside every block
+}
+
+return
+
+as @a {
+    /say a context block outside every block
+}
+
+something else
+5

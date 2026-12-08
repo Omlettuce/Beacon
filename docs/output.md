@@ -6,10 +6,14 @@ Minecraft Java Edition 1.21.1 (data pack format 48).
 
 The conventions come from three datapacks written by hand in milestone 1
 (`examples/cooldown/expected/`, `examples/maths/expected/` and
-`examples/raycast/expected/`). Section 7 says which parts have been run in the
-game and which have not.
+`examples/raycast/expected/`). The compiler now builds those three packs
+itself, and the tests compare what it builds with them file by file. Section 7
+says which parts have been run in the game and which have not.
 
 The language itself is defined in `docs/language.md`.
+
+For a short version of this page, see "Where things end up" in
+[commands and settings](commands.md).
 
 ## 1. The pack
 
@@ -79,11 +83,20 @@ Kinds of generated block:
 | `if-<n>` | The body of the `if` statement numbered n. An `else if` counts as its own `if`. |
 | `else-<n>` | The `else` body of `if` number n |
 | `while-<n>`, `for-<n>` | One repeat of a loop; the function calls itself to repeat |
+| `body-<n>` | The body of a loop that has a `continue` in it (section 6) |
+| `repeat-<n>` | The test that repeats a loop, when the loop moves and its condition has to be worked out first (section 6) |
 | `execute-<n>` | The body of a context block |
+| `and-<n>`, `or-<n>` | The right-hand side of `&&` or `||`, when it calls a function (section 6) |
 | `macro-<n>` | One command that has `${...}` on an in-game value |
 
 More kinds may be added as the compiler grows. They will keep the
 `<kind>-<n>` shape.
+
+A function is only made when something runs it. The body of `if (false)`, or
+of a loop whose condition is always false, makes nothing; its number is still
+used up, so the names after it do not move. Lines that follow a `return`,
+`break` or `continue` in the same block are left out altogether, with a
+warning, and are not counted.
 
 **Blocks that stay inline.** A block that comes to exactly one command is not
 given a function. Its command is written after `run` in the parent. For
@@ -110,6 +123,23 @@ source file, line and text it came from:
 # src/main.bcon:11  void dash()
 ```
 
+For a block, the text is its header as it was written (`if (n > 0)`,
+`as @a at @s`, `else`). The kinds that have no header of their own say what
+they are:
+
+| Kind | Text in the comment |
+|---|---|
+| `body-<n>` | `the body of while (n > 0)` |
+| `repeat-<n>` | `the test that repeats while (n > 0; positioned ^ ^ ^1)` |
+| `and-<n>`, `or-<n>` | ``the right-hand side of `&&` `` |
+| `macro-<n>` | `command with inserted values` |
+
+The setup function has no place in the source, so its comment is always
+
+```
+# Setup: runs first on load. It creates the objectives and the starting values.
+```
+
 ## 3. Scores
 
 ### 3.1 Variables
@@ -126,13 +156,25 @@ them in the sidebar.
 | Local variable of an entry block | `#<file>:<entry>.<name>` | `#main:tick-0.seconds` |
 | Flag holding the condition of `if` number n | `#<file>:<function>.if-<n>` | `#main:dash.if-0` |
 | Temporary value | `#<file>:<function>.tmp-<n>` | `#helpers:is_even.tmp-0` |
+| Flag set by a `return`, `break` or `continue` that has more than one function to leave (section 6) | `#<file>:<function>.return`, `.break`, `.continue` | `#main:look.return` |
 | Result of the function called last | `#return` | |
 | A constant number | `#<number>` | `#2`, `#-1` |
 
 `<file>` is the file's path with dots: `src/game/round.bcon` is `game.round`.
+In an entry block, `<function>` is the name of the block: `#main:tick-0.tmp-0`.
 
 Two local variables of one function that share a name (allowed when the first
 has ended before the second starts) share a holder.
+
+None of the generated holders can be the name of a variable: `if-0` and
+`tmp-0` contain a hyphen, and `return`, `break` and `continue` are reserved
+words.
+
+A constant only gets a score when a command needs one: a number on the
+right-hand side of `*`, `/` or `%`, and `#-1` to make a worked-out value
+negative. `x = 7`, `x += 7` and `x > 7` are written with the number itself.
+(The one other case is adding or subtracting -2147483648, which
+`scoreboard players add` and `remove` cannot take.)
 
 To read a variable from a raw command or while debugging:
 
@@ -157,10 +199,17 @@ This is the name to use in a raw command, for example
 
 Arguments are passed in scores, not in storage.
 
-- Before a call, each argument is copied into the called function's parameter
-  holder. All arguments are worked out first, then copied.
+- Before a call, each argument is put into the called function's parameter
+  holder, left to right. An argument that itself calls a function could use
+  the same holders, so every argument up to the last such one is worked out
+  first (into a temporary value where needed), and those are copied in
+  together.
 - A function with a return type leaves its result in `#return`. The caller
   copies it out straight after the call.
+- A call could change any top-level variable or per-entity value. When one of
+  those is read before a call in the same expression, as in `x + f()`, its
+  value is copied into a temporary first. Local variables and parameters need
+  no copy: no other function can reach them.
 - Minecraft's `return` command is used only to leave a function early. Its
   value is not used.
 
@@ -198,16 +247,27 @@ $tellraw @s "Hit a block after $(v0) steps"
 
 A `bool` is stored, and so inserted, as `1` or `0`.
 
+A number or `true`/`false` written out inside `${...}` needs none of this. It
+is put straight into the command text: `/say ${5}` becomes `say 5`. A command
+whose insertions are all of that kind is an ordinary line, not a macro.
+
+Everything else in the command is passed on as it was written, except that
+`\${` becomes `${`. In a macro line Minecraft only fills in `$(name)`, so a
+`$` or `${` in the rest of the command is safe there.
+
 ## 5. Setup, load and tick
 
 `<namespace>:_beacon/setup` is the first entry of the `minecraft:load` function
 tag, so it runs before any `on load` block, on every load and `/reload`. It is
-only generated when it has something to do. In this order it:
+only generated when it has something to do, and each step below is left out
+when the project has nothing for it. In this order it:
 
-1. creates the objective `<namespace>.vars`
+1. creates the objective `<namespace>.vars`, when anything in the pack uses a
+   score in it
 2. creates the objective of every per-entity value, with criterion `dummy` or
    the criterion it tracks
-3. sets every constant: `scoreboard players set #2 <namespace>.vars 2`
+3. sets every constant that a command needs as a score (section 3.1), smallest
+   first: `scoreboard players set #2 <namespace>.vars 2`
 4. sets every top-level variable that has a starting value
 5. for every top-level variable without a starting value, runs
    `scoreboard players add <holder> <namespace>.vars 0`, which creates the
@@ -264,6 +324,40 @@ An `if` without `else` needs no flag.
 **`&&`.** Comparisons joined by `&&` become a chain of `if` in one `execute`.
 The chain stops at the first test that fails, which is what `&&` requires.
 
+**`||`.** One `execute` cannot say "or", so the answer is worked out into a
+score first: the left side is stored, and the right side sets the score to 1
+when it holds.
+
+```
+# if (p || q) { /say or }
+scoreboard players operation #main:conditions.tmp-0 logic.vars = #main:p logic.vars
+execute if score #main:q logic.vars matches 1 run scoreboard players set #main:conditions.tmp-0 logic.vars 1
+execute if score #main:conditions.tmp-0 logic.vars matches 1 run say or
+```
+
+**A call on the right-hand side.** In `p && check(n)` the function must not
+run when `p` is false, and in `p || check(n)` not when `p` is true. The left
+side is stored, and the right side goes into a function (`and-<n>` or
+`or-<n>`) that only runs when the answer is still open:
+
+```
+# bool r = p && check(n)
+scoreboard players operation #main:with_calls.r logic.vars = #main:p logic.vars
+execute if score #main:with_calls.r logic.vars matches 1 run function logic:_beacon/main/with_calls/and-0
+```
+
+`and-0.mcfunction`:
+
+```
+scoreboard players operation #main:check.x logic.vars = #main:n logic.vars
+function logic:main/check
+scoreboard players operation #main:with_calls.r logic.vars = #return logic.vars
+```
+
+**A condition that is always the same.** `if (true)` runs its block without a
+test, and `if (false)` writes nothing. The same goes for a comparison no
+number can pass or fail, such as `x < -2147483648`.
+
 **Loops.** The body is a function. Its last line tests the condition and calls
 itself. The change part of the header runs just before that line; a move is
 written into it:
@@ -273,6 +367,35 @@ execute positioned ^ ^ ^0.1 if score #main:look.steps raycast.vars matches ..99 
 ```
 
 The move is applied first, so the condition is tested at the new position.
+When the condition needs commands of its own before it can be tested (a sum,
+`||`, a call), those must run at the new position too, so they go into a
+function with the test, `repeat-<n>`:
+
+```
+# while (n * 2 < 10; n += 1, positioned ^ ^ ^1)
+particle minecraft:flame ~ ~ ~
+scoreboard players add #main:n loops.vars 1
+execute positioned ^ ^ ^1 run function loops:_beacon/main/move_then_work/repeat-0
+```
+
+`repeat-0.mcfunction`:
+
+```
+scoreboard players operation #main:move_then_work.tmp-0 loops.vars = #main:n loops.vars
+scoreboard players operation #main:move_then_work.tmp-0 loops.vars *= #2 loops.vars
+execute if score #main:move_then_work.tmp-0 loops.vars matches ..9 run function loops:_beacon/main/move_then_work/while-0
+```
+
+A loop whose body has a `continue` in it keeps the body in a function of its
+own, `body-<n>`. `continue` leaves that function, and the change part and the
+test still run:
+
+```
+# for (int i = 0; i < 5; i += 1), with a `continue` in the body
+function demo:_beacon/main/continue_the_loop_around/body-0
+scoreboard players add #main:continue_the_loop_around.i demo.vars 1
+execute if score #main:continue_the_loop_around.i demo.vars matches ..4 run function demo:_beacon/main/continue_the_loop_around/for-0
+```
 
 **Returning early.** When the body of an `if` always returns, the parent
 leaves through `return run`:
@@ -323,12 +446,61 @@ the compiler picks a form that gives the answer 0 would give.
 - For `${...}`, `scoreboard players get` fails on a missing score and
   `execute store result` then stores 0.
 
-**Leaving nested blocks.** A `return`, `break` or `continue` inside a nested
-block that does not always leave will set a flag score. Each generated
-function on the way out checks the flag after its call and stops with
-Minecraft's `return` command. A context block that contains one starts with a
-check of the same flag, so the remaining entities are skipped. The exact
-holder names are fixed when this is built in milestone 3.
+**Leaving nested blocks.** `return`, `break` and `continue` all leave the
+Minecraft function they are written in, with Minecraft's `return` command.
+Often that is all there is to leave: a `return` in the function's own body, or
+a `break` in the loop's own function. Then nothing else is written.
+
+When there is more to leave, the statement first sets a flag: the score
+`#<file>:<function>.return`, `.break` or `.continue` (section 3.1). Every
+generated function on the way out tests the flag straight after its call and
+leaves too. The last one on the way, the function where leaving is enough,
+sets the flag back to 0 as it leaves. For `return` that is the Beacon function
+itself, for `break` the loop's function, and for `continue` the loop's
+`body-<n>` function.
+
+A context block that has such a statement in it starts with a test of the same
+flag, because its function runs once for every entity: the entities after the
+one that left do nothing.
+
+```
+void stop_at_the_first() {
+    as @a {
+        if (entity @s[tag=stop]) {
+            return
+        }
+        /say still going
+    }
+    /say nobody stopped
+}
+```
+
+`stop_at_the_first.mcfunction`:
+
+```
+execute as @a run function demo:_beacon/main/stop_at_the_first/execute-0
+execute if score #main:stop_at_the_first.return demo.vars matches 1 run return run scoreboard players set #main:stop_at_the_first.return demo.vars 0
+say nobody stopped
+```
+
+`execute-0.mcfunction`:
+
+```
+execute if score #main:stop_at_the_first.return demo.vars matches 1 run return 0
+execute if entity @s[tag=stop] run return run scoreboard players set #main:stop_at_the_first.return demo.vars 1
+say still going
+```
+
+- When the test of a flag would be the last line of a function, it is left
+  out, since leaving there changes nothing. If that function is the one that
+  sets the flag back, the last line is just the
+  `scoreboard players set ... 0`.
+- A function's result is put in `#return` before the flag is set, so a
+  `return` with a value works the same way from any depth.
+- A flag is 0 whenever its function is not running. The one exception is a
+  function that Minecraft stops half way because the tick ran out of commands
+  (`maxCommandChainLength`): a flag can then be left at 1, and the next call
+  of that function may leave early once, which sets it back.
 
 ## 7. What has been run in Minecraft
 
@@ -345,18 +517,36 @@ and all three behaved as expected. That covers:
 - `return run` to leave a function early
 - inserting values through storage and macro functions
 
-Not run in the game yet:
+The compiler now builds those three packs from their sources. What it builds
+is the same as the hand-written files, command for command; the one line that
+differs is the comment at the top of `_beacon/setup`.
 
-- `/=`. It first appears in the two lines added to the end of the maths demo
-  after the test (`-7 / 2` and `-7 % 2`); running `/function maths:main/demo`
-  again checks them. `%=` was already covered by `gcd` and `is_even`.
-- the `unless` forms for values that may be missing
-- objectives made with `tracks`
-- setup lines for top-level variables
-- `||`, `break`, `continue`, and `return` out of a loop or context block
-- merging hand-written tag files. The compiler builds the merged tag for
-  `examples/mixed` and tests compare it with the expected file, but the built
-  pack has not been loaded in the game.
-- any pack built by the compiler. The three packs above were written by hand.
-  Task 2.15 is the first in-game check of compiler output, with
-  `examples/hello`.
+The owner then loaded the packs the compiler builds from the eight v0.1
+examples in Minecraft 1.21.1 and checked each against the table in
+`examples/README.md`. That is task 3.18.2, which the owner ticked on
+2026-12-08. Beyond the list above, those packs hold:
+
+- `/=`, in the two lines at the end of the maths demo (`-7 / 2` and `-7 % 2`)
+  and in `examples/countdown`
+- the `unless` forms for values that may be missing (`examples/multifile`)
+- objectives made with `tracks` (`examples/kill_counter`)
+- setup lines for top-level variables (`examples/countdown`,
+  `examples/multifile`)
+- `||` and `break` (`examples/multifile` has one of each)
+- calls into other files and per-entity values of other files
+  (`examples/multifile`)
+- a hand-written tick tag merged with the generated one (`examples/mixed`)
+
+Not run in the game:
+
+- everything that no example uses: `continue`; a `return`, `break` or
+  `continue` that needs a flag (section 6); a function call on the right-hand
+  side of `&&` or `||`; a loop whose test is in a `repeat-<n>` function. These
+  are only in the test projects. Each of those has its built pack next to it,
+  so one can be tried by copying, for example,
+  `tests/cases/projects/leaving/expected` into a world's `datapacks` folder.
+
+The commands for all of these are fixed by the snapshot packs under
+`tests/cases/projects/`, one project for each part of the language, so a
+change in what the compiler writes shows up in a test. That checks that the
+output stays the same, not that Minecraft runs it as intended.

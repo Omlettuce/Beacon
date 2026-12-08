@@ -1,0 +1,49 @@
+src/main.bcon:5:5: error: `@x` is not a selector
+    5 |     @x.cooldown = 1
+      |     ^^
+  hint: The selectors are `@s`, `@p`, `@r`, `@a`, `@e` and `@n`.
+
+src/main.bcon:6:5: error: `@self` is not a selector
+    6 |     @self.cooldown = 1
+      |     ^^^^^
+  hint: The selectors are `@s`, `@p`, `@r`, `@a`, `@e` and `@n`.
+
+src/main.bcon:7:7: error: this `[` is never closed
+    7 |     @e[type=pig.cooldown = 1
+      |       ^
+  hint: A selector's brackets must close on the same line: `@e[type=zombie]`.
+
+src/main.bcon:8:5: error: expected a statement, not `@`
+    8 |     @ = 1
+      |     ^
+  hint: A command starts with `/`. Other lines set a variable, call a function, or start a block such as `if (...) {`.
+
+src/main.bcon:9:8: error: expected `.` and the name of a per-entity value after `@s`, not `=`
+    9 |     @s = 1
+      |        ^
+  hint: For example: `@s.cooldown`. A command starts with `/`.
+
+src/main.bcon:10:8: error: expected `.` and the name of a per-entity value after `@s`, not `cooldown`
+   10 |     @s cooldown = 1
+      |        ^^^^^^^^
+  hint: For example: `@s.cooldown`. A command starts with `/`.
+
+src/main.bcon:11:15: error: expected `.` and the name of a per-entity value after `@s`, but the line ends here
+   11 |     steps = @s
+      |               ^
+  hint: For example: `@s.cooldown`. A command starts with `/`.
+
+src/main.bcon:12:16: error: expected a name after `.`, but the line ends here
+   12 |     steps = @s.
+      |                ^
+  hint: A path is names joined by dots, as in `game.round.number`.
+
+src/main.bcon:13:16: error: expected `=` after `@s.cooldown`, but the line ends here
+   13 |     @s.cooldown
+      |                ^
+  hint: A line that starts with a per-entity value stores something in it, as in `@s.cooldown = 100`.
+
+src/main.bcon:14:17: error: expected `=` after `@s.cooldown`, not `==`
+   14 |     @s.cooldown == 1
+      |                 ^^
+  hint: A single `=` stores a value. `==` compares two values.

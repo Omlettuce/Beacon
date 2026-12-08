@@ -15,6 +15,15 @@ BOM_HINT = (
 )
 
 
+NOT_UTF8_MESSAGE = "this file is not valid UTF-8"
+NOT_UTF8_HINT = "Save it with the encoding UTF-8."
+
+
+def system_reason(error: OSError) -> str:
+    """Why the system refused to read or write a file, in the system's own words."""
+    return error.strerror or type(error).__name__
+
+
 class Severity(Enum):
     ERROR = "error"
     WARNING = "warning"

@@ -1,0 +1,276 @@
+# Commands and settings
+
+This page covers the `beaconmc` command, the `beacon.toml` file, the folders
+of a project, and where each thing you write ends up in the datapack.
+
+## The `beaconmc` command
+
+| Command | What it does |
+|---|---|
+| `beaconmc init [path]` | Starts a project. |
+| `beaconmc build [path]` | Builds a project into a datapack. |
+| `beaconmc watch [path]` | Builds, then builds again each time a file changes. |
+| `beaconmc --version` | Prints the version. |
+| `beaconmc --help` | Lists the commands. `beaconmc build --help` and so on explain one. |
+
+`path` is the folder of the project. Without it, the command works on the
+folder you are in.
+
+### `beaconmc init`
+
+```
+beaconmc init my_pack
+beaconmc init my_pack --namespace arena
+```
+
+writes three files into the folder, making the folder if it is not there:
+
+| File | Content |
+|---|---|
+| `beacon.toml` | The settings, with a comment on each. |
+| `src/main.bcon` | A first program: one `on load` block and one function. |
+| `.gitignore` | Names `build/`, so the built pack stays out of git. |
+
+- The namespace is made from the name of the folder: `My Pack` gives
+  `my_pack`. `--namespace` gives another.
+- A file that is already there is never changed. `init` says which files it
+  wrote and which it kept.
+- A folder that already has `.bcon` files under `src/` gets no
+  `src/main.bcon`.
+- A folder that already has a `beacon.toml` is a project already, and `init`
+  refuses.
+
+### `beaconmc build`
+
+```
+beaconmc build
+beaconmc build my_pack
+```
+
+reads `beacon.toml`, every `.bcon` file under `src/` and the `data/` folder,
+and writes the datapack into the output folder. It ends with one line:
+
+```
+Built `my_pack` into build: 11 files (2 written, 9 unchanged).
+```
+
+When the source has a mistake, the build reports it and writes nothing. The
+pack from the last good build stays as it was.
+
+### `beaconmc watch`
+
+```
+beaconmc watch my_pack
+```
+
+builds once, then looks at `beacon.toml`, `src/` and `data/` a few times a
+second and builds again when a file was changed, added or removed. A build
+that fails does not stop it. `Ctrl+C` does.
+
+Minecraft does not reload by itself: run `/reload` in the game after a
+build.
+
+### Messages
+
+```
+src/main.bcon:17:9: error: there is no variable called `second` here
+   17 |     if (second < 60) {
+      |         ^^^^^^
+  hint: Did you mean `seconds`?
+```
+
+Every message starts with the file, the line and the column, then shows the
+source line with `^` under the part it is about. Most end with a hint that
+says what to do. Paths are written from the project folder.
+
+- An **error** stops the build. One build reports every error it can find in
+  `beacon.toml` and the source files.
+- A **warning** does not stop the build. There are four: a project without
+  source files, a line that can never run because it follows a `return`,
+  `break` or `continue`, Minecraft's own `$(name)` in a command, and a `#`
+  that stands alone in the header of a block.
+
+### Exit codes
+
+For scripts that run `beaconmc`:
+
+| Code | Meaning |
+|---|---|
+| 0 | The pack was built, `init` finished, or `watch` was stopped. |
+| 1 | The build failed. |
+| 2 | The command was used wrongly, the folder has no `beacon.toml`, or `init` refused. |
+
+## The folders of a project
+
+```
+my_pack/
+  beacon.toml     the settings
+  src/            Beacon source files (.bcon)
+  data/           optional: datapack files written by hand, copied as they are
+  build/          the datapack, made by beaconmc build
+```
+
+## `beacon.toml`
+
+```toml
+namespace = "my_pack"
+description = "My first pack"
+output = "build"
+```
+
+| Setting | Needed | What it is |
+|---|---|---|
+| `namespace` | yes | The first part of every function name: `my_pack:main/hello`. It uses `a-z`, `0-9` and `_`, and starts with a letter. `minecraft` is refused. |
+| `description` | no | The text Minecraft shows for the pack. Empty when left out. |
+| `output` | no | The folder the datapack is written to. `build` when left out. |
+
+Each value is text in quotes. A setting Beacon does not know is an error, so
+a misspelt name does not go unnoticed.
+
+**`output`** is a path from the project folder, or a full path. To build
+straight into a world, point it at a folder of its own inside the world's
+`datapacks` folder:
+
+```toml
+output = "C:/Users/you/AppData/Roaming/.minecraft/saves/My World/datapacks/my_pack"
+```
+
+Write the path with forward slashes, also on Windows. The output folder
+cannot be the project folder, a folder around it, or a folder inside `src/`
+or `data/`.
+
+## `src/`
+
+Every file under `src/` that ends in `.bcon` is built. A file's place is its
+name:
+
+| File | In Beacon code | In the game |
+|---|---|---|
+| `src/main.bcon` | `main` | `my_pack:main/...` |
+| `src/game/round.bcon` | `game.round` | `my_pack:game/round/...` |
+
+- File and folder names use `a-z`, `0-9` and `_`, start with a letter, and
+  cannot be a word the language uses, such as `data` or `items`.
+- A file and a folder with the same name cannot sit side by side
+  (`src/game.bcon` next to `src/game/`).
+- Source files are UTF-8.
+
+## `data/`
+
+A `data/` folder in the project is an ordinary datapack `data` folder. It is
+copied into the pack byte for byte, so advancements, predicates, loot tables,
+tags and hand-written functions go there.
+
+```
+my_pack/
+  data/
+    my_pack/function/by_hand/setup.mcfunction
+    my_pack/predicate/is_sneaking.json
+    minecraft/tags/function/tick.json
+```
+
+- A hand-written file that has the same name as a file Beacon builds is an
+  error. So is a hand-written function under `function/_beacon/`, which is
+  where Beacon keeps the functions it names itself.
+- The function tags `load` and `tick` are the exception: yours are joined
+  with Beacon's. On load, Beacon's setup function runs first, then your
+  entries, then the `on load` blocks. On tick, your entries run first, then
+  the `on tick` blocks.
+
+## The output folder
+
+Beside `pack.mcmeta`, a build writes `.beacon-manifest.json`, the list of the
+files it wrote. Minecraft ignores it. With it, Beacon keeps to its own files:
+
+- The next build removes the files on the list that it no longer makes. That
+  is how the file of a function you renamed goes away.
+- A file that is not on the list is never changed or removed. A pack icon or
+  a note can live in the output folder.
+- When a file the build needs to write is already there, is not on the list
+  and has other content, the build stops and writes nothing. An `output` that
+  points at someone else's datapack by mistake does no harm.
+- A file whose content is the same as before is not written again.
+
+## Where things end up
+
+<!-- namespace: arena -->
+
+This project has two source files:
+
+```bcon
+# src/main.bcon
+int round = 0
+entity int lives
+
+on load {
+    /say Arena loaded
+}
+
+void begin() {
+    round += 1
+    @a.lives = 3
+    game.spawn.zombies(round)
+    /title @a title "Round ${round}"
+}
+```
+
+```bcon
+# src/game/spawn.bcon
+void zombies(int count) {
+    for (int i = 0; i < count; i += 1) {
+        /summon minecraft:zombie ~ ~ ~
+    }
+}
+```
+
+With the namespace `arena`, the pack it builds has these files:
+
+```files
+pack.mcmeta
+data/minecraft/tags/function/load.json
+data/arena/function/main/begin.mcfunction
+data/arena/function/game/spawn/zombies.mcfunction
+data/arena/function/_beacon/setup.mcfunction
+data/arena/function/_beacon/main/load-0.mcfunction
+data/arena/function/_beacon/main/begin/macro-0.mcfunction
+data/arena/function/_beacon/game/spawn/zombies/for-0.mcfunction
+```
+
+| In the source | In the pack |
+|---|---|
+| The function `begin` in `src/main.bcon` | The function `arena:main/begin`. The name of a function you wrote never changes between builds. |
+| The function `zombies` in `src/game/spawn.bcon` | `arena:game/spawn/zombies` |
+| The `on load` block | `arena:_beacon/main/load-0`, listed in the `load` function tag. An `on tick` block is `tick-0`, in the `tick` tag. |
+| The `for` loop inside `zombies` | `arena:_beacon/game/spawn/zombies/for-0`. A block inside a function gets a function under `_beacon/`, named after the file, the function and the kind of block. A block that is one command gets none: the command stays on the line that runs it. |
+| The command with `${round}` in it | `arena:_beacon/main/begin/macro-0`, a one-line macro function. The value reaches it through the storage `arena:_beacon`. |
+| The variable `round` | A score in the objective `arena.vars`, held by `#main:round`. |
+| The parameter `count` and the loop variable `i` | Scores in `arena.vars`, held by `#game.spawn:zombies.count` and `#game.spawn:zombies.i`. |
+| The per-entity value `lives` | An objective of its own, `arena.main.lives`. The entity holds the score. |
+| Starting values and objectives | `arena:_beacon/setup`, which is first in the `load` tag. |
+
+`begin` shows most of it at once:
+
+```mcfunction
+# src/main.bcon:9  void begin()
+scoreboard players add #main:round arena.vars 1
+scoreboard players set @a arena.main.lives 3
+scoreboard players operation #game.spawn:zombies.count arena.vars = #main:round arena.vars
+function arena:game/spawn/zombies
+execute store result storage arena:_beacon macro.v0 int 1 run scoreboard players get #main:round arena.vars
+function arena:_beacon/main/begin/macro-0 with storage arena:_beacon macro
+```
+
+Each generated function starts with a comment that names the source line it
+was made from. Everything Beacon names itself has a hyphen in it or sits
+under `_beacon/`, and neither is possible in a name you write, so the two
+never clash.
+
+- `pack.mcmeta` holds pack format 48, for Minecraft 1.21.1, and the
+  description from `beacon.toml`.
+- Beacon never removes a scoreboard objective. One that is no longer used
+  stays in worlds where it was made, until you remove it with
+  `/scoreboard objectives remove`.
+
+[What the built datapack looks like](output.md) has every rule: all the kinds
+of generated function, all the score holders, and how each part of the
+language is written as commands.

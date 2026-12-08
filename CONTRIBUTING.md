@@ -1,0 +1,87 @@
+# Contributing to Beacon
+
+Thank you for looking. Beacon is before its first release, and for now help
+is taken in one form only.
+
+## Before version 0.1: issues and discussion only
+
+**Pull requests are not accepted yet.** The language is still being designed
+against the example programs in `examples/`, and a change to the compiler
+often follows from a decision about the language that has to be made first.
+A pull request opened before version 0.1 will be closed with a pointer to this
+file, however good it is. Pull requests open after version 0.1 is published.
+
+What helps most right now:
+
+- **Report something that went wrong.** A build that fails when it should not,
+  a pack that does the wrong thing in the game, or a message that did not help
+  you fix the problem. A confusing message counts as a bug.
+- **Tell us what you tried to write and could not.** A real datapack task that
+  is awkward or impossible in Beacon is the most useful thing for deciding
+  what comes next.
+- **Discuss the language.** Ideas for syntax and features are welcome as
+  issues. `PLAN.md` lists what is decided and what is planned, so check there
+  first.
+
+## Reporting a bug
+
+[Open an issue](https://github.com/WHYBRUHHH/Beacon/issues/new/choose) and
+include:
+
+1. The smallest `.bcon` source that shows the problem, and your `beacon.toml`.
+2. What you expected, and what happened instead. For a build error, paste the
+   whole message. For a pack that misbehaves in the game, say what you did in
+   the game and paste the generated `.mcfunction` file if you can find it.
+3. The output of `beaconmc --version`, your Minecraft version, and your
+   operating system.
+
+Beacon passes raw commands (lines that start with `/`) to Minecraft without
+checking them. A command that Minecraft rejects is not a Beacon bug unless
+Beacon changed it on the way.
+
+## Suggesting a change to the language
+
+Describe the datapack you are trying to make before the syntax you would like.
+Show the `.mcfunction` commands you would write by hand today, and then how
+you would like to write it in Beacon. A suggestion that comes with a real use
+is much easier to decide on.
+
+## Working on the code yourself
+
+You are free to fork the repository and experiment; the licence is MIT.
+`PLAN.md` describes how the compiler is put together.
+
+Python 3.12 or newer is needed. On Windows (PowerShell):
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+```
+
+On Linux or macOS:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+```
+
+Then, with the environment active:
+
+| Command | What it does |
+|---|---|
+| `pytest` | runs the tests |
+| `ruff check .` | lints |
+| `ruff format .` | formats the code |
+| `pyright` | type checks in strict mode |
+| `beaconmc build examples/hello` | builds an example into `examples/hello/build/` |
+
+The same four checks run on GitHub Actions for Windows and Linux.
+
+The tests build every example in `README.md` and `docs/`, and compare what a
+page says an example builds with what the compiler builds.
+`tests/test_docs.py` explains how a page marks its examples.
+
+The Visual Studio Code extension in `editors/vscode/` has tests of its own,
+which need Node.js: `npm install` and then `npm test` in that folder.

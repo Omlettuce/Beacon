@@ -1,0 +1,56 @@
+# Comparisons, stored as 1 or 0 and used as conditions.
+
+int a = 3
+int b = 4
+bool flag = false
+
+void against_numbers() {
+    bool r = a < 5
+    r = a <= 5
+    r = a > 5
+    r = a >= 5
+    r = a == 5
+    r = a != 5
+    r = 5 < a
+    r = 5 >= a
+    r = 5 == a
+    r = a < -2147483648
+    r = a >= -2147483648
+    r = a > 2147483647
+    r = a <= 2147483647
+    r = 1 < 2
+    r = 2 == 3
+}
+
+void against_values() {
+    bool r = a < b
+    r = a <= b
+    r = a > b
+    r = a >= b
+    r = a == b
+    r = a != b
+    r = a + 1 < b * 2
+    r = flag == r
+    r = flag != true
+    r = (a < b) == (b < a)
+}
+
+void as_conditions() {
+    if (a < 5) {
+        /say less
+    }
+    if (a != b) {
+        /say different
+    }
+    if (!(a < b)) {
+        /say not less
+    }
+    if (!(a == 5)) {
+        /say not five
+    }
+    if (a == b) {
+        /say same
+    } else {
+        /say other
+    }
+}

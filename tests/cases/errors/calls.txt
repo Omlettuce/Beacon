@@ -1,0 +1,54 @@
+src/main.bcon:11:5: error: `double` takes 1 argument, but this call gives 0
+   11 |     double()
+      |     ^^^^^^^^
+  hint: It is declared as `int double(int x)`.
+
+src/main.bcon:12:5: error: `double` takes 1 argument, but this call gives 2
+   12 |     double(1, 2)
+      |     ^^^^^^^^^^^^
+  hint: It is declared as `int double(int x)`.
+
+src/main.bcon:13:5: error: `announce` takes 2 arguments, but this call gives 1
+   13 |     announce(1)
+      |     ^^^^^^^^^^^
+  hint: It is declared as `void announce(int times, bool loud)`.
+
+src/main.bcon:14:14: error: the argument for `times` must be an `int`, but this is a `bool`
+   14 |     announce(true, 1)
+      |              ^^^^
+  hint: `announce` is declared as `void announce(int times, bool loud)`.
+
+src/main.bcon:14:20: error: the argument for `loud` must be a `bool`, but this is an `int`
+   14 |     announce(true, 1)
+      |                    ^
+  hint: `announce` is declared as `void announce(int times, bool loud)`.
+
+src/main.bcon:15:13: error: `announce` is a `void` function, so it has no value to use
+   15 |     int a = announce(1, true)
+      |             ^^^^^^^^^^^^^^^^^
+  hint: Call it on a line of its own.
+
+src/main.bcon:16:20: error: the argument for `x` must be an `int`, but this is a `bool`
+   16 |     int b = double(true)
+      |                    ^^^^
+  hint: `double` is declared as `int double(int x)`.
+
+src/main.bcon:17:14: error: `c` is a `bool`, but this value is an `int`
+   17 |     bool c = double(2)
+      |              ^^^^^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:18:20: error: there is no variable called `missing` here
+   18 |     steps = double(missing)
+      |                    ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.
+
+src/main.bcon:19:27: error: the argument for `x` must be an `int`, but this is a `bool`
+   19 |     steps = double(double(true))
+      |                           ^^^^
+  hint: `double` is declared as `int double(int x)`.
+
+src/main.bcon:20:9: error: `announce` is a `void` function, so it has no value to use
+   20 |     if (announce(1, true)) {
+      |         ^^^^^^^^^^^^^^^^^
+  hint: Call it on a line of its own.

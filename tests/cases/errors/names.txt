@@ -1,0 +1,149 @@
+src/main.bcon:10:5: error: there is no variable called `missing` here
+   10 |     missing = 1
+      |     ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.
+
+src/main.bcon:11:13: error: there is no variable called `also_missing` here
+   11 |     int a = also_missing + 1
+      |             ^^^^^^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int also_missing = 0`.
+
+src/main.bcon:12:5: error: `helper` is a function, not a variable
+   12 |     helper = 1
+      |     ^^^^^^
+  hint: To call it, write `helper()`.
+
+src/main.bcon:13:5: error: `cooldown` is a per-entity value, so it needs a selector
+   13 |     cooldown = 1
+      |     ^^^^^^^^
+  hint: For example: `@s.cooldown`.
+
+src/main.bcon:14:5: error: there is no file `src/nowhere.bcon`
+   14 |     nowhere.thing = 1
+      |     ^^^^^^^^^^^^^
+  hint: A path names the folders, then the file, then the name: `game.round.number` is `number` in `src/game/round.bcon`.
+
+src/main.bcon:15:5: error: `src/main.bcon` has no variable called `thing`
+   15 |     main.thing = 1
+      |     ^^^^^^^^^^
+  hint: Check the spelling, or declare it in `src/main.bcon`.
+
+src/main.bcon:16:5: error: there is no file `src/deep/down.bcon`
+   16 |     deep.down.thing = 1
+      |     ^^^^^^^^^^^^^^^
+  hint: A path names the folders, then the file, then the name: `game.round.number` is `number` in `src/game/round.bcon`.
+
+src/main.bcon:20:5: error: `steps` is a variable, not a per-entity value
+   20 |     @s.steps = 1
+      |     ^^^^^^^^
+  hint: Only a value declared with `entity`, as in `entity int steps`, can follow a selector.
+
+src/main.bcon:21:5: error: `helper` is a function, not a per-entity value
+   21 |     @s.helper = 1
+      |     ^^^^^^^^^
+  hint: Only a value declared with `entity`, as in `entity int helper`, can follow a selector.
+
+src/main.bcon:22:5: error: there is no per-entity value called `lives` here
+   22 |     @s.lives = 1
+      |     ^^^^^^^^
+  hint: Declare it at the top level of the file, as in `entity int lives`.
+
+src/main.bcon:23:5: error: `src/main.bcon` has no per-entity value called `lives`
+   23 |     @s.main.lives = 1
+      |     ^^^^^^^^^^^^^
+  hint: Check the spelling, or declare it in `src/main.bcon`.
+
+src/main.bcon:24:5: error: there is no file `src/nowhere.bcon`
+   24 |     @s.nowhere.lives = 1
+      |     ^^^^^^^^^^^^^^^^
+  hint: A path names the folders, then the file, then the name: `game.round.number` is `number` in `src/game/round.bcon`.
+
+src/main.bcon:25:13: error: there is no per-entity value called `lives` here
+   25 |     int b = @s.lives
+      |             ^^^^^^^^
+  hint: Declare it at the top level of the file, as in `entity int lives`.
+
+src/main.bcon:29:5: error: `steps` is a variable, not a function
+   29 |     steps()
+      |     ^^^^^
+  hint: Only a function can be called. Remove the parentheses to use its value.
+
+src/main.bcon:30:5: error: `cooldown` is a per-entity value, not a function
+   30 |     cooldown()
+      |     ^^^^^^^^
+  hint: It is read through a selector, as in `@s.cooldown`.
+
+src/main.bcon:31:5: error: there is no function called `nothing` here
+   31 |     nothing()
+      |     ^^^^^^^
+  hint: Check the spelling, or declare it, as in `void nothing() { ... }`.
+
+src/main.bcon:32:5: error: `src/main.bcon` has no function called `nothing`
+   32 |     main.nothing()
+      |     ^^^^^^^^^^^^
+  hint: Check the spelling, or declare it in `src/main.bcon`.
+
+src/main.bcon:33:5: error: there is no file `src/nowhere.bcon`
+   33 |     nowhere.go()
+      |     ^^^^^^^^^^
+  hint: A path names the folders, then the file, then the name: `game.round.number` is `number` in `src/game/round.bcon`.
+
+src/main.bcon:34:13: error: there is no function called `nothing` here
+   34 |     int c = nothing() + 1
+      |             ^^^^^^^
+  hint: Check the spelling, or declare it, as in `void nothing() { ... }`.
+
+src/main.bcon:39:5: error: there is no variable called `early` here
+   39 |     early = 1
+      |     ^^^^^
+  hint: Check the spelling, or declare it first, as in `int early = 0`.
+
+src/main.bcon:44:5: error: there is no variable called `inside` here
+   44 |     inside = 2
+      |     ^^^^^^
+  hint: Check the spelling, or declare it first, as in `int inside = 0`.
+
+src/main.bcon:47:5: error: there is no variable called `i` here
+   47 |     i = 0
+      |     ^
+  hint: Check the spelling, or declare it first, as in `int i = 0`.
+
+src/main.bcon:53:5: error: there is no variable called `stesp` here
+   53 |     stesp = 1
+      |     ^^^^^
+  hint: Did you mean `steps`?
+
+src/main.bcon:54:5: error: there is no variable called `totl` here
+   54 |     totl = 1
+      |     ^^^^
+  hint: Did you mean `total`?
+
+src/main.bcon:55:13: error: there is no variable called `amuont` here
+   55 |     total = amuont
+      |             ^^^^^^
+  hint: Did you mean `amount`?
+
+src/main.bcon:56:5: error: there is no function called `helpr` here
+   56 |     helpr()
+      |     ^^^^^
+  hint: Did you mean `helper()`?
+
+src/main.bcon:57:5: error: there is no per-entity value called `cooldwon` here
+   57 |     @s.cooldwon = 1
+      |     ^^^^^^^^^^^
+  hint: Did you mean `@s.cooldown`?
+
+src/main.bcon:58:5: error: `src/main.bcon` has no variable called `stesp`
+   58 |     main.stesp = 1
+      |     ^^^^^^^^^^
+  hint: Did you mean `main.steps`?
+
+src/main.bcon:59:5: error: `src/main.bcon` has no function called `helpr`
+   59 |     main.helpr()
+      |     ^^^^^^^^^^
+  hint: Did you mean `main.helper()`?
+
+src/main.bcon:60:5: error: `src/main.bcon` has no per-entity value called `cooldwon`
+   60 |     @s.main.cooldwon = 1
+      |     ^^^^^^^^^^^^^^^^
+  hint: Did you mean `@s.main.cooldown`?

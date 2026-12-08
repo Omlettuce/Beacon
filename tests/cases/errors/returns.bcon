@@ -1,0 +1,96 @@
+int steps = 0
+
+int no_return() {
+    steps += 1
+}
+
+int only_in_the_if(int x) {
+    if (x > 0) {
+        return 1
+    }
+}
+
+int only_in_a_loop() {
+    while (true) {
+        return 1
+    }
+}
+
+int in_both_blocks(int x) {
+    if (x > 0) {
+        return 1
+    } else if (x < 0) {
+        return -1
+    } else {
+        return 0
+    }
+}
+
+int needs_a_value() {
+    return
+}
+
+void gives_a_value() {
+    return 5
+}
+
+bool wrong_type() {
+    return 5
+}
+
+on load {
+    return 5
+}
+
+on tick {
+    if (steps > 0) {
+        return
+    }
+    steps += 1
+}
+
+void after_return() {
+    return
+    /say never
+    /say only the first such line gets the warning
+}
+
+void after_both_blocks() {
+    if (steps > 0) {
+        return
+    } else {
+        return
+    }
+    /say never
+}
+
+void outside_a_loop() {
+    if (steps > 0) {
+        break
+    }
+    continue
+}
+
+void in_a_loop() {
+    while (steps < 3) {
+        steps += 1
+        continue
+        /say never
+    }
+    as @a {
+        break
+    }
+}
+
+# A context block is not a loop, and the hint says what to do instead.
+void in_a_context_block() {
+    as @a at @s {
+        continue
+    }
+}
+
+# In an entry block the hint names the block.
+on tick {
+    break
+    continue
+}

@@ -1,0 +1,20 @@
+int number = 0
+
+void next() {
+    number += 1
+    if (number < 10) {
+        check()
+    }
+}
+
+# A circle inside one file is named without paths.
+void check() {
+    if (number > 5) {
+        main.start()
+    }
+    again()
+}
+
+void again() {
+    again()
+}

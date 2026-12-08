@@ -1,0 +1,7 @@
+# `data` starts a Minecraft test, so another file could not write `data.bump()`.
+
+int count = 0
+
+void bump() {
+    count += 1
+}

@@ -1,0 +1,148 @@
+# `break`, `continue` and `return` from inside blocks and loops.
+
+int found = 0
+
+void break_at_once() {
+    for (int i = 0; i < 10; i += 1) {
+        if (i == 3) {
+            break
+        }
+        /say counting
+    }
+    /say after
+}
+
+void break_after_work() {
+    for (int i = 0; i < 10; i += 1) {
+        if (i == 3) {
+            /say stopping
+            found = i
+            break
+        }
+        /say counting
+    }
+}
+
+# The `break` is two blocks deep, and the block around it does not always leave.
+void break_from_deep() {
+    for (int i = 0; i < 10; i += 1) {
+        if (i > 2) {
+            if (found == 0) {
+                break
+            }
+            /say deep
+        }
+        /say counting
+    }
+    /say after
+}
+
+void continue_at_once() {
+    for (int i = 0; i < 10; i += 1) {
+        if (i == 1) {
+            continue
+        }
+        /say counting
+    }
+}
+
+void continue_from_deep() {
+    for (int i = 0; i < 10; i += 1) {
+        if (i > 0) {
+            if (found == 0) {
+                continue
+            }
+            /say deep
+        }
+        /say counting
+    }
+}
+
+void break_and_continue() {
+    int i = 0
+    while (i < 10; i += 1) {
+        if (i == 2) {
+            continue
+        }
+        if (i == 5) {
+            break
+        }
+        /say counting
+    }
+}
+
+void loop_that_always_leaves() {
+    while (found < 5) {
+        found += 1
+        break
+    }
+}
+
+int first_square_over(int limit) {
+    for (int i = 0; i < 100; i += 1) {
+        if (i * i > limit) {
+            return i
+        }
+    }
+    return -1
+}
+
+# The block around the `return` does not always leave.
+int return_from_deep(int x) {
+    if (x > 0) {
+        if (x > 10) {
+            return 2
+        }
+        /say small
+    }
+    return 0
+}
+
+void return_in_one_block() {
+    if (found > 0) {
+        return
+    } else {
+        /say nothing yet
+    }
+    /say searching
+}
+
+int return_in_both_blocks(int x) {
+    if (x > 0) {
+        return 1
+    } else {
+        return -1
+    }
+}
+
+void return_from_two_loops() {
+    for (int i = 0; i < 5; i += 1) {
+        for (int j = 0; j < 5; j += 1) {
+            if (i * j == 6) {
+                found = i
+                return
+            }
+        }
+        /say next row
+    }
+    /say not found
+}
+
+int return_from_a_loop_with_continue(int limit) {
+    for (int i = 0; i < limit; i += 1) {
+        if (i % 2 == 0) {
+            continue
+        }
+        if (i > 6) {
+            return i
+        }
+    }
+    return 0
+}
+
+on tick {
+    if (found > 3) {
+        return
+    }
+    found += 1
+}

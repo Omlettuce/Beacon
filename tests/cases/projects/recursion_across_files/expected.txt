@@ -1,0 +1,9 @@
+src/game/round.bcon:6:9: error: `game.round.next` calls `game.round.check`, which calls `main.start`, which calls `game.round.next` again
+    6 |         check()
+      |         ^^^^^
+  hint: A Beacon function cannot call itself, directly or through other functions, because its parameters and variables have one fixed place each. Use a `while` or `for` loop.
+
+src/game/round.bcon:19:5: error: `again` calls itself
+   19 |     again()
+      |     ^^^^^
+  hint: A Beacon function cannot call itself, directly or through other functions, because its parameters and variables have one fixed place each. Use a `while` or `for` loop.

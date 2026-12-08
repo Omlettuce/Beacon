@@ -1,8 +1,9 @@
-src/main.bcon:1:11: error: expected a new line after `{`, not `/say`
+src/main.bcon:1:11: error: expected a new line after `{`, not `/`
     1 | on load { /say hi }
-      |           ^^^^
+      |           ^
   hint: Each statement has a line to itself.
 
-src/main.bcon:5:3: error: expected a new line after `}`, not `/say`
+src/main.bcon:5:3: error: expected a new line after `}`, not `/`
     5 | } /say bye
-      |   ^^^^
+      |   ^
+  hint: Each statement has a line to itself.

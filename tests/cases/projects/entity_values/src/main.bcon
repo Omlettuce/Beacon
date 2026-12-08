@@ -1,0 +1,112 @@
+# Per-entity values: one score for each entity.
+
+entity int cooldown
+entity bool ready
+entity int deaths tracks deathCount
+entity int health tracks health
+entity int jumps tracks minecraft.custom:minecraft.jump
+
+int limit = 5
+
+void write() {
+    @s.cooldown = 100
+    @s.cooldown = limit
+    @s.cooldown = @s.cooldown - 1
+    @s.cooldown = limit - @s.cooldown
+    @s.cooldown -= 1
+    @s.cooldown += limit
+    @s.cooldown *= @s.cooldown
+    @s.ready = true
+    @s.ready = @s.cooldown == 0
+    @s.ready = !@s.ready
+    @s.ready = @s.ready && @s.cooldown < 5 && limit > 0
+    @s.deaths = 0
+}
+
+# Every entity the selector finds gets the same value, worked out once.
+void write_to_many() {
+    @a.cooldown = 0
+    @a.cooldown = limit
+    @a.cooldown = @s.cooldown + 1
+    @a.cooldown += 5
+    @a.cooldown -= limit
+    @a.cooldown *= 2
+    # `@s` may be one of `@a`, so its value is read before any of them change.
+    @a.cooldown += @s.cooldown
+    @a.cooldown += @s.deaths
+    @a[tag=team].ready = @s.ready
+    @e[type=pig].ready = limit > 3
+}
+
+void one_entity_selectors() {
+    @p.cooldown = @s.cooldown
+    @e[type=pig,limit=1].cooldown = @r.cooldown + @n.cooldown
+    int nearest = @a[limit=1,sort=nearest].deaths
+}
+
+void read() {
+    int c = @s.cooldown
+    int sum = @p.deaths + @s.health
+    bool r = @s.ready
+    limit = @s.jumps
+    if (@s.ready) {
+        /say ready
+    }
+    if (!@s.ready) {
+        /say not ready
+    }
+    if (@s.ready) {
+        /say ready
+    } else {
+        /say not ready
+    }
+}
+
+# An entity that has no score reads as 0, where Minecraft's own test would fail.
+void never_set_reads_as_zero() {
+    if (@s.cooldown > 0) {
+        /say above zero
+    }
+    if (@s.cooldown == 5) {
+        /say five
+    }
+    if (@s.cooldown == 0) {
+        /say zero
+    }
+    if (@s.cooldown <= 5) {
+        /say five or less
+    }
+    if (@s.cooldown != 3) {
+        /say not three
+    }
+    if (@s.cooldown != 0) {
+        /say not zero
+    }
+    if (@s.cooldown < 0) {
+        /say below zero
+    }
+    if (@s.cooldown >= 0) {
+        /say zero or more
+    }
+    if (@s.cooldown >= -5) {
+        /say minus five or more
+    }
+    if (@s.cooldown < @s.deaths) {
+        /say fewer
+    }
+    if (@s.cooldown == limit) {
+        /say at the limit
+    }
+    if (limit != @s.cooldown) {
+        /say not at the limit
+    }
+}
+
+void other_files() {
+    @s.game.players.lives = 3
+    @a.game.players.lives -= 1
+    if (@s.game.players.lives == 0) {
+        /say out
+    }
+    game.players.lose_one()
+}

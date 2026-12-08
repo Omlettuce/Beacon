@@ -1,8 +1,28 @@
+int steps = 0
+
 on load {
     /
-    /tellraw @s "Rewards earned: ${@s.rewards}"
     /say the next line does not belong to a command
     still text
+}
+
+void insertions() {
+    /say ${}
+    /say ${steps steps}
+    /say ${steps +}
+    /say ${steps
+    /say ${missing}
+    /say ${steps} and ${missing} and ${also_missing}
+}
+
+void minecraft_macros() {
+    /say $(name) is passed on as it is, with a warning
+    /say ${steps} cannot be mixed with $(name)
+}
+
+# Text in quotes is not a value, and a brace inside it does not end the `${`.
+void quotes() {
+    /say ${"}"}
 }
 
 void swallowed() {

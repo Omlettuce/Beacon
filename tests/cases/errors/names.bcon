@@ -1,0 +1,61 @@
+# Names that are not there, or that stand for something else.
+
+int steps = 0
+entity int cooldown
+
+void helper() {
+}
+
+void variables() {
+    missing = 1
+    int a = also_missing + 1
+    helper = 1
+    cooldown = 1
+    nowhere.thing = 1
+    main.thing = 1
+    deep.down.thing = 1
+}
+
+void per_entity_values() {
+    @s.steps = 1
+    @s.helper = 1
+    @s.lives = 1
+    @s.main.lives = 1
+    @s.nowhere.lives = 1
+    int b = @s.lives
+}
+
+void functions() {
+    steps()
+    cooldown()
+    nothing()
+    main.nothing()
+    nowhere.go()
+    int c = nothing() + 1
+}
+
+# A variable only exists from its line to the end of its block.
+void scopes() {
+    early = 1
+    int early = 0
+    if (early > 0) {
+        int inside = 1
+    }
+    inside = 2
+    for (int i = 0; i < 3; i += 1) {
+    }
+    i = 0
+}
+
+# A name that is nearly right gets a suggestion.
+void nearly(int amount) {
+    int total = 0
+    stesp = 1
+    totl = 1
+    total = amuont
+    helpr()
+    @s.cooldwon = 1
+    main.stesp = 1
+    main.helpr()
+    @s.main.cooldwon = 1
+}

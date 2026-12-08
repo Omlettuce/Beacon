@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from beaconmc.diagnostics import Diagnostics
-from beaconmc.ir import Function, Program, RawCommand
-from beaconmc.lower import GENERATED_FOLDER
+from beaconmc.commands import function_text
+from beaconmc.diagnostics import NOT_UTF8_HINT, NOT_UTF8_MESSAGE, Diagnostics, system_reason
+from beaconmc.ir import GENERATED_FOLDER, Function, Program
 from beaconmc.project import DATA_FOLDER, Project
 from beaconmc.source import SourceFile, Span, decode_source
 from beaconmc.target import Target
@@ -22,6 +22,7 @@ from beaconmc.target import Target
 MANIFEST_NAME = ".beacon-manifest.json"
 """A file in the output folder that lists what the last build wrote there."""
 
+_TAG_HINT = "Beacon adds its own functions to this tag, so it has to be able to read it."
 _MANIFEST_NOTE = (
     "Written by beaconmc. It lists the files of the last build, so that the next build "
     "can remove the ones it no longer makes and leave every other file alone."
@@ -72,18 +73,28 @@ def build_pack(
     made_from: dict[str, Function] = {}
     for function in program.functions:
         name = f"{function_folder}/{function.id.path}.mcfunction"
-        files[name] = _function_text(function).encode("utf-8")
+        files[name] = function_text(function, namespace).encode("utf-8")
         made_from[name] = function
 
     # The functions each tag runs. Hand-written entries go in between: after
-    # the compiler's own setup (milestone 3), before the user's blocks.
+    # the compiler's own setup, before the user's blocks.
+    setup = [] if program.setup is None else [str(program.setup)]
     tags: dict[str, tuple[list[str], list[str]]] = {
-        f"{tag_folder}/load.json": ([], [str(entry) for entry in program.load]),
+        f"{tag_folder}/load.json": (setup, [str(entry) for entry in program.load]),
         f"{tag_folder}/tick.json": ([], [str(entry) for entry in program.tick]),
     }
 
     taken = {name.lower() for name in files}
     for name, path in _hand_written(project):
+        try:
+            data = path.read_bytes()
+        except OSError as error:
+            diagnostics.error(
+                f"this file cannot be read: {system_reason(error)}",
+                SourceFile(name).start(),
+                "Check that no other program has it open and that you are allowed to read it.",
+            )
+            continue
         if name.startswith(f"{function_folder}/{GENERATED_FOLDER}/"):
             diagnostics.error(
                 f"the folder `{GENERATED_FOLDER}` is kept for functions the compiler makes",
@@ -92,13 +103,13 @@ def build_pack(
             )
         elif name in tags and any(tags[name]):
             first, last = tags.pop(name)
-            merged = _merge_tag(name, path.read_bytes(), first, last, diagnostics)
+            merged = _merge_tag(name, data, first, last, diagnostics)
             if merged is not None:
                 files[name] = merged
         elif name.lower() in taken:
             _report_collision(name, made_from, diagnostics)
         else:
-            files[name] = path.read_bytes()
+            files[name] = data
             taken.add(name.lower())
 
     for name, (first, last) in tags.items():
@@ -108,15 +119,6 @@ def build_pack(
     if len(diagnostics) != before:
         return None
     return Pack(dict(sorted(files.items())))
-
-
-def _function_text(function: Function) -> str:
-    lines = [f"# {function.origin}"]
-    for instruction in function.body:
-        match instruction:
-            case RawCommand(text):
-                lines.append(text)
-    return "\n".join(lines) + "\n"
 
 
 def _hand_written(project: Project) -> list[tuple[str, Path]]:
@@ -138,14 +140,16 @@ def _merge_tag(
     """Join a hand-written function tag with the entries the compiler has for the same tag."""
     file, bad_at = decode_source(name, data)
     if bad_at is not None:
-        diagnostics.error("this file is not valid UTF-8", file.span(bad_at, bad_at + 1))
+        diagnostics.error(NOT_UTF8_MESSAGE, file.span(bad_at, bad_at + 1), NOT_UTF8_HINT)
         return None
     try:
         tag: Any = json.loads(file.text)
     except json.JSONDecodeError as error:
         offset = file.offset(error.lineno, error.colno)
         diagnostics.error(
-            f"this function tag is not valid JSON: {error.msg}", file.span(offset, offset + 1)
+            f"this function tag is not valid JSON: {error.msg}",
+            file.span(offset, offset + 1),
+            _TAG_HINT,
         )
         return None
     match tag:
@@ -156,7 +160,7 @@ def _merge_tag(
             diagnostics.error(
                 "a function tag must be an object with a list called `values`",
                 file.start(),
-                "Beacon adds its own functions to this tag, so it has to be able to read it.",
+                _TAG_HINT,
             )
             return None
 
@@ -169,14 +173,16 @@ def _report_collision(
             diagnostics.error(
                 f"this becomes the function `{function.id}`, "
                 f"but the project's own file `{name}` is that function too",
-                function.span,
+                function.span or SourceFile(name).start(),
                 "Rename one of them, or delete the hand-written file.",
             )
             return
+    # Everything else the compiler makes is merged or is outside `data/`, so
+    # the other file is a hand-written one whose name differs in capitals.
     diagnostics.error(
-        "the compiler makes a file with this name itself",
+        "another file of the project has this name, apart from capital letters",
         SourceFile(name).start(),
-        "Remove this file from the project.",
+        "Rename one of them. Windows and macOS cannot keep two such files in one folder.",
     )
 
 
@@ -190,8 +196,25 @@ def write_pack(
 
     Files left by an earlier build that this pack does not have are removed.
     A file that Beacon did not write is never changed or removed: when one is
-    in the way, that is reported and nothing is written.
+    in the way, that is reported and nothing is written. A file or folder the
+    system refuses to write is reported too, at the `output` setting.
     """
+    try:
+        return _write(pack, output, output_span, diagnostics)
+    except OSError as error:
+        name = f" (`{error.filename}`)" if error.filename else ""
+        diagnostics.error(
+            f"the pack could not be written to the output folder: {system_reason(error)}{name}",
+            output_span,
+            "Check that no other program has the folder open and that you are allowed to "
+            "write there. Part of the pack may have been written.",
+        )
+        return None
+
+
+def _write(
+    pack: Pack, output: Path, output_span: Span, diagnostics: Diagnostics
+) -> WriteSummary | None:
     hint = (
         "Beacon only replaces files it wrote itself. Empty the folder if it holds an old "
         "build, or choose another `output` folder."

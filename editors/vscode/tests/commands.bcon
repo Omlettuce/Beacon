@@ -1,0 +1,63 @@
+# SYNTAX TEST "source.beacon" "commands, the values put into them, and commands that continue on the next line"
+
+on tick {
+    # In a command a `#` is part of the command.
+    /say hello #not-a-comment
+#   ^ punctuation.definition.command.beacon
+#    ^^^ support.function.command.beacon
+#        ^^^^^ meta.command.beacon
+#              ^^^^^^^^^^^^^^ meta.command.beacon - comment.line.number-sign.beacon
+    /particle minecraft:end_rod ~ ~${height + 3} ~ 0 0 0 0 1
+#    ^^^^^^^^ support.function.command.beacon
+#             ^^^^^^^^^^^^^^^^^ support.class.resource-location.beacon
+#                               ^ constant.numeric.coordinate.beacon
+#                                  ^^ meta.embedded.expression.beacon punctuation.section.embedded.begin.beacon
+#                                    ^^^^^^ meta.embedded.expression.beacon variable.other.beacon
+#                                           ^ keyword.operator.arithmetic.beacon
+#                                             ^ constant.numeric.integer.beacon
+#                                              ^ meta.embedded.expression.beacon punctuation.section.embedded.end.beacon
+#                                                          ^ constant.numeric.beacon - meta.embedded.expression.beacon
+
+    # `${...}` works inside quotes. `\${` is the plain characters.
+    /tellraw @a {"text":"Score: ${@s.score} \${plain}","color":"gold"}
+#            ^^ variable.language.selector.beacon
+#                ^^^^^^ string.quoted.double.beacon
+#                        ^^^^^^^ string.quoted.double.beacon - meta.embedded.expression.beacon
+#                               ^^ string.quoted.double.beacon meta.embedded.expression.beacon
+#                                 ^^ meta.embedded.expression.beacon variable.language.selector.beacon
+#                                    ^^^^^ variable.other.property.beacon
+#                                           ^^^ constant.character.escape.beacon
+#                                              ^^^^^^ string.quoted.double.beacon - meta.embedded.expression.beacon
+#                                                               ^^^^ string.quoted.double.beacon
+    /data merge entity @s {NoAI:1b,Tags:["marked"]}
+#    ^^^^ support.function.command.beacon
+#               ^^^^^^ meta.command.beacon - keyword.other.test.beacon
+#                      ^^ variable.language.selector.beacon
+#                          ^^^^ support.type.property-name.beacon
+#                               ^^ constant.numeric.beacon
+#                                        ^^^^^^^^ string.quoted.double.beacon
+
+    # A backslash at the end of a line continues the command.
+    /execute as @e[tag=tail_${i},limit=1] at @s \
+#    ^^^^^^^ support.function.command.beacon
+#            ^^ meta.command.beacon - keyword.control.context.beacon
+#               ^^ variable.language.selector.beacon
+#                  ^^^ entity.other.attribute-name.beacon
+#                             ^ meta.embedded.expression.beacon variable.other.beacon
+#                                ^^^^^ entity.other.attribute-name.beacon
+#                                               ^ constant.character.escape.line-continuation.beacon
+        facing entity @e[tag=tail_0,limit=1] feet \
+#       ^^^^^^ meta.command.beacon - keyword.control.context.beacon
+#                     ^^ meta.command.beacon variable.language.selector.beacon
+#                                                 ^ constant.character.escape.line-continuation.beacon
+        run tp @s ^ ^ ^-0.3 ~ ~
+#       ^^^ meta.command.beacon
+#              ^^ meta.command.beacon variable.language.selector.beacon
+#                     ^^^^^ constant.numeric.coordinate.beacon
+
+    # The line after a command is code again.
+    int after = 1
+#   ^^^ storage.type.beacon - meta.command.beacon
+#       ^^^^^ variable.other.beacon
+#               ^ constant.numeric.integer.beacon
+}
