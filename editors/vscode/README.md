@@ -28,9 +28,15 @@ that end in `.bcon`.
 
 ## Installing it
 
-The extension is not on the Visual Studio Marketplace yet. Until it is, build
-the package and install that. [Node.js](https://nodejs.org/) 20 or newer is
-needed.
+In Visual Studio Code, open the Extensions view, search for "Beacon" and
+install the one published by Omlettuce. Or from a terminal:
+
+```
+code --install-extension Omlettuce.beacon-language
+```
+
+To build the package yourself instead, [Node.js](https://nodejs.org/) 20 or
+newer is needed:
 
 ```
 cd editors/vscode

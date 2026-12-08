@@ -1,3 +1,3 @@
 namespace = "countdown"
 description = "Countdown timer example"
-output = "build"
+output = "build/countdown"

@@ -256,7 +256,7 @@ Goal: every v0.1 example from 1.2 compiles and behaves correctly in game.
   - [x] 4.5.1 Extension scaffold in `editors/vscode/`
   - [x] 4.5.2 Brackets, comment toggling and auto-closing pairs
   - [x] 4.5.3 Grammar for keywords, types, selectors, command lines and `${...}`
-  - [ ] 4.5.4 Package and test the extension locally
+  - [x] 4.5.4 Package and test the extension locally
   - [ ] 4.5.5 Create a Marketplace publisher account and publish (owner)
 - [x] **4.6 Documentation** (needs 3.18, 4.3, 4.4)
   - [x] 4.6.1 README: what Beacon is, install, a first project

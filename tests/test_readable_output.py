@@ -125,9 +125,12 @@ def test_the_pack_is_the_same_whatever_order_python_gives_its_sets(
     )
     assert done.returncode == 0, done.stdout + done.stderr
 
-    written = read_tree(root / "build")
+    # The copy says where its pack goes: an example builds into `build/<namespace>`.
+    here = compile_project(root)
+    assert here.pack is not None and here.project.config is not None
+    written = read_tree(here.project.config.output)
     del written[MANIFEST_NAME]
-    assert written == dict(_built(project))
+    assert written == dict(here.pack.files) == dict(_built(project))
 
 
 BEFORE = """\

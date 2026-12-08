@@ -3,9 +3,8 @@
   "displayName": "Beacon",
   "description": "Syntax highlighting for Beacon, a small language that builds Minecraft datapacks",
   "version": "0.1.0",
-  "publisher": "beaconmc",
+  "publisher": "Omlettuce",
   "license": "MIT",
-  "private": true,
   "repository": {
     "type": "git",
     "url": "https://github.com/WHYBRUHHH/Beacon.git",

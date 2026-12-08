@@ -9,7 +9,7 @@ dist/
 .pytest_cache/
 .ruff_cache/
 
-# Datapacks built by Beacon. Every example sets output = "build".
+# Datapacks built by Beacon. Every example sets output = "build/<its namespace>".
 build/
 
 # The VS Code extension in editors/vscode: its test tools and the packaged extension.

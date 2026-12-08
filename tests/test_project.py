@@ -62,7 +62,7 @@ def test_hello_example() -> None:
     assert project.config is not None
     assert project.config.namespace == "hello"
     assert project.config.description == "Hello from Beacon"
-    assert project.config.output == (EXAMPLES / "hello" / "build").resolve()
+    assert project.config.output == (EXAMPLES / "hello" / "build" / "hello").resolve()
     assert [module.path for module in project.modules] == [("main",)]
     assert project.modules[0].source.name == "src/main.bcon"
     assert project.data_folder is None

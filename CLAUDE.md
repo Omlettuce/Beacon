@@ -11,10 +11,9 @@ are finished; only the box of task 2.15 is still open, and the owner's check
 in task 3.18.2 covered the same pack. Milestone 4 (release readiness) is under
 way. Done: the error message pass, readable output, `beaconmc init`,
 `beaconmc watch`, the documentation, the changelog and contributing files,
-the package metadata and a trial build, and the VS Code extension up to
-packaging. Left: a look at the extension in the editor (4.5.4), the owner's
-publishing tasks (4.5.5, 4.8.3), then the release check (4.9) and the release
-(4.10). The "Status" section of `PLAN.md` says what was checked and what is
+the package metadata and a trial build, and the VS Code extension up to a
+look at it in the editor. Left: the owner's publishing tasks (4.5.5, 4.8.3),
+then the release check (4.9) and the release (4.10). The "Status" section of `PLAN.md` says what was checked and what is
 left. The compiler in `src/beaconmc/`
 builds the whole v0.1 language. `const`, `import` and `recursive` are build
 errors that say they are planned. The agreed syntax is defined in
@@ -66,16 +65,16 @@ make it). Activate it first: Pyright only finds `pytest` when it is active.
 
 All four must pass before a task is ticked. `.github/workflows/ci.yml` runs
 the same four on Windows and Linux with Python 3.12, 3.13 and 3.14, and the
-extension's tests in a second job. Only the milestone 2 commit is on GitHub.
-The work of milestones 3 and 4 has not been pushed, so the workflow has not
-run on it, and the second job has never run.
+extension's tests in a second job. The work of milestones 3 and 4 is on
+`main` on GitHub (commit `a6e885dc`), and both jobs passed for it.
 
 - `pytest --update-snapshots` rewrites the expected packs and messages from
   what the compiler produces now. Read every changed file before keeping it.
 - An example the compiler can build gets an `expected/` folder and is added to
   `BUILDABLE_EXAMPLES` in `tests/test_cases.py`.
-- `beaconmc build examples/hello` builds an example into its `build/` folder,
-  which git ignores.
+- `beaconmc build examples/hello` builds an example into `build/hello/` in its
+  folder: `build/`, which git ignores, then the example's namespace. A new
+  example sets `output` the same way.
 - An example in `README.md` or `docs/` is a whole source file in a block
   marked `bcon`, and what it builds is shown in a block marked `mcfunction`,
   `files` or `messages`. `tests/test_docs.py` builds each one and compares.
