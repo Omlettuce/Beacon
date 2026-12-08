@@ -378,8 +378,11 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     is to upload that file on the Marketplace's management page. The
     extension's `README.md` already says how to install it from the
     Marketplace, because the page there shows that file: this is only true
-    once the upload is done. Whether the display name "Beacon" is free there
-    was not checked.
+    once the upload is done. The Marketplace refused the display name
+    "Beacon" because another extension has it, so the extension is shown
+    there as "Beacon Datapack Language". A search of the Marketplace on
+    2026-12-08 found no extension with that name. In the editor the language
+    is still listed as "Beacon".
   - 4.8.3, the trial upload to TestPyPI, is the owner's. It was started on
     2026-12-08 and waits for an API token from a TestPyPI account.
   - 4.9 (release check) needs 4.5 and 4.8, so it waits for those two.

@@ -28,8 +28,8 @@ that end in `.bcon`.
 
 ## Installing it
 
-In Visual Studio Code, open the Extensions view, search for "Beacon" and
-install the one published by Omlettuce. Or from a terminal:
+In Visual Studio Code, open the Extensions view, search for "Beacon Datapack
+Language" and install the one published by Omlettuce. Or from a terminal:
 
 ```
 code --install-extension Omlettuce.beacon-language
