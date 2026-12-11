@@ -371,21 +371,26 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     says it is. The packaged `.vsix` installs into an empty VS Code 1.149
     profile. The owner installed it on 2026-12-08, looked at the colours in
     the editor and found nothing wrong (4.5.4).
+- Published for trial on 2026-12-08, by the owner:
+  - The extension is on the Visual Studio Marketplace as
+    `Omlettuce.beacon-language`, version 0.1.0 (4.5.5). The Marketplace
+    refused the display name "Beacon" because another extension has it, so
+    it is shown there as "Beacon Datapack Language". In the editor the
+    language is still listed as "Beacon". The Marketplace's own listing was
+    read from here; installing it from the Marketplace was not tried.
+  - `beaconmc 0.1.0.dev0` is on TestPyPI (4.8.3). The wheel and the source
+    archive there have the same SHA-256 sums as the files in `dist/`.
+    Installing it from TestPyPI with `pip` was not tried.
+- The release check (4.9), started on 2026-12-08:
+  - 4.9.1 is done. That same wheel was installed into empty environments
+    with Python 3.12 and 3.14, with nothing else in them. The installed
+    command built the eight v0.1 examples into exactly the packs kept in
+    `expected/`, each into `build/<namespace>`, and a second build wrote
+    nothing. `tail` stopped with the error that says `const` is planned and
+    wrote no pack.
+  - 4.9.2, loading those packs in the game, is the owner's. The packs are
+    byte for byte the ones in `expected/`.
 - Not done in milestone 4 yet:
-  - 4.5.5, publishing the extension, is the owner's. The owner made the
-    publisher `Omlettuce` on 2026-12-08. It is in `package.json`,
-    `"private": true` is gone, and the `.vsix` was built again; what is left
-    is to upload that file on the Marketplace's management page. The
-    extension's `README.md` already says how to install it from the
-    Marketplace, because the page there shows that file: this is only true
-    once the upload is done. The Marketplace refused the display name
-    "Beacon" because another extension has it, so the extension is shown
-    there as "Beacon Datapack Language". A search of the Marketplace on
-    2026-12-08 found no extension with that name. In the editor the language
-    is still listed as "Beacon".
-  - 4.8.3, the trial upload to TestPyPI, is the owner's. It was started on
-    2026-12-08 and waits for an API token from a TestPyPI account.
-  - 4.9 (release check) needs 4.5 and 4.8, so it waits for those two.
   - When 0.1 is published (4.10): the version in `pyproject.toml` is still
     `0.1.0.dev0`, and the changelog entry is still headed "Unreleased".
     `README.md` and `docs/getting-started.md` each have a note that says the

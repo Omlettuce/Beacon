@@ -252,12 +252,12 @@ Goal: every v0.1 example from 1.2 compiles and behaves correctly in game.
   - [x] 4.4.1 `beaconmc watch` rebuilds when a source file changes
   - [x] 4.4.2 Keeps running after a failed build
   - [x] 4.4.3 Output folder can point into a world's `datapacks` folder
-- [ ] **4.5 VS Code syntax highlighting** (needs 3.1, 1.5)
+- [x] **4.5 VS Code syntax highlighting** (needs 3.1, 1.5)
   - [x] 4.5.1 Extension scaffold in `editors/vscode/`
   - [x] 4.5.2 Brackets, comment toggling and auto-closing pairs
   - [x] 4.5.3 Grammar for keywords, types, selectors, command lines and `${...}`
   - [x] 4.5.4 Package and test the extension locally
-  - [ ] 4.5.5 Create a Marketplace publisher account and publish (owner)
+  - [x] 4.5.5 Create a Marketplace publisher account and publish (owner)
 - [x] **4.6 Documentation** (needs 3.18, 4.3, 4.4)
   - [x] 4.6.1 README: what Beacon is, install, a first project
   - [x] 4.6.2 `docs/`: getting started
@@ -268,12 +268,12 @@ Goal: every v0.1 example from 1.2 compiles and behaves correctly in game.
   - [x] 4.7.1 `CHANGELOG.md`
   - [x] 4.7.2 `CONTRIBUTING.md` saying issues and discussion only before v0.1
   - [x] 4.7.3 Issue templates
-- [ ] **4.8 Packaging** (needs 2.1, 2.13)
+- [x] **4.8 Packaging** (needs 2.1, 2.13)
   - [x] 4.8.1 Package metadata: description, licence, links, supported Python versions
   - [x] 4.8.2 Build the package and install it into a clean environment on Windows
-  - [ ] 4.8.3 Trial upload to TestPyPI (owner account)
+  - [x] 4.8.3 Trial upload to TestPyPI (owner account)
 - [ ] **4.9 Release check** (needs 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8)
-  - [ ] 4.9.1 From a clean install, build every example
+  - [x] 4.9.1 From a clean install, build every example
   - [ ] 4.9.2 Load them in Minecraft 1.21.1 (owner)
   - [ ] 4.9.3 Fix anything blocking
 - [ ] **4.10 Publish v0.1** (owner) (needs 4.9)

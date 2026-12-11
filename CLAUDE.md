@@ -11,10 +11,11 @@ are finished; only the box of task 2.15 is still open, and the owner's check
 in task 3.18.2 covered the same pack. Milestone 4 (release readiness) is under
 way. Done: the error message pass, readable output, `beaconmc init`,
 `beaconmc watch`, the documentation, the changelog and contributing files,
-the package metadata and a trial build, and the VS Code extension up to a
-look at it in the editor. Left: the owner's publishing tasks (4.5.5, 4.8.3),
-then the release check (4.9) and the release (4.10). The "Status" section of `PLAN.md` says what was checked and what is
-left. The compiler in `src/beaconmc/`
+the packaging with a trial upload to TestPyPI, the VS Code extension, which
+is on the Marketplace as "Beacon Datapack Language", and the first part of
+the release check (4.9.1). Left: the owner's look at the packs in the game
+(4.9.2), then the release (4.10). The "Status" section of `PLAN.md` says what
+was checked and what is left. The compiler in `src/beaconmc/`
 builds the whole v0.1 language. `const`, `import` and `recursive` are build
 errors that say they are planned. The agreed syntax is defined in
 `docs/language.md` and summarised under "Language decisions" in `PLAN.md`. Do
