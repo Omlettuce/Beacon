@@ -185,10 +185,31 @@ to the owner one by one. Each can be changed without touching the others.
 | When it is checked | After a change, once no further message from the editor is waiting. The whole project is checked again each time; nothing is kept from the check before |
 | What the editor sends | The whole text of a file after each change, not the changed part. Places are counted in UTF-16 units, or in characters when the editor offers UTF-32 |
 | Where the messages go | To every file that has one, open or not, also `beacon.toml` and files under `data/`. The hint is the second line of the message |
-| Completion | Names that can be used at the place: variables and parameters in reach, what the file declares, short names from `import`, the files and folders of `src/`, what a file holds after a path such as `game.round.`, per-entity values after a selector and its dot, and the reserved words but `recursive`. Inside a raw command only within `${...}`. Nothing from Minecraft's command tree yet |
+| Completion | Names that can be used at the place: variables and parameters in reach, what the file declares, short names from `import`, the files and folders of `src/`, what a file holds after a path such as `game.round.`, per-entity values after a selector and its dot, and the reserved words but `recursive`. Inside a raw command these only within `${...}`; the rest of a command is completed from the command tree, see the next table |
 | The client library | `vscode-languageclient` 12.0.0, MIT, from Microsoft. It needs Visual Studio Code 1.91, so the extension asks for that now (it was 1.75). The library and what it needs are packed into the `.vsix` as they are, with no bundler, which takes the package from 8 KB to about 850 KB |
 | Finding `beaconmc` | The setting `beacon.server.path` when it is filled in, else the folders of the `PATH`. The folder that is open is never searched, and a folder that is not trusted cannot set the path. Before the server is started, `beaconmc lsp --help` is run once: a version from before the language server ends that with a usage error, and the extension then says to update |
 | In a browser | The extension has an entry for the web that does nothing, so that the colours still load on vscode.dev. This was not tried |
+
+### Chosen for tasks 8.2, 8.3 and 9.1.5 (2026-12-12)
+
+The owner asked on 2026-12-12 whether the editor follows the Minecraft
+version a pack is built for and completes commands, and said to do the
+tasks that were missing. That `beacon.toml` and the command line name the
+version with `target` is task 8.3.1. The points below were chosen while it
+was built and were not put to the owner one by one. Items 94 to 99 in
+section 10 of `docs/language.md` are the ones someone using Beacon meets.
+
+| Point | Choice |
+|---|---|
+| Where the version comes from | `target` in `beacon.toml`, the version in full: `target = "1.21.1"`. Not a `pack.mcmeta`: a Beacon project has none, the build writes it from the target's pack format. `--target` on `build` and `watch` wins for that run |
+| A version without data | An error at the setting, or a usage error (exit code 2) for `--target`, that lists the versions there is data for. Nothing is rounded to the nearest version |
+| No `target` | 1.21.1, as before. `beaconmc init` writes the line, so that a project keeps its version when the default moves or more versions come |
+| The capability table | `targets/features.toml`: one row for each thing a built pack needs from the game, with the first release that has it. Five rows: the 1.13 commands, command storage (1.15), `return` (1.20), macro functions (1.20.2), `return run` (1.20.3). `commands.py` says which rows the line of each instruction needs. Folder names and the pack format are not rows: they are in each version's own data file |
+| Something the target lacks | A build error, once for each row, at the first function that needs it, naming the first version that has it. It runs after lowering, on the IR. Task 8.5 replaces these errors with another way to write the same thing, one row at a time. With the data of 1.21.1 alone nobody can meet the error |
+| The editor | Follows `beacon.toml` as the build does, also unsaved: it checks and completes for the project's `target`. A file outside a project gets 1.21.1. The extension has no setting for the version |
+| Completion in a raw command | From the command tree of the target, by the same walk that checks a command, following every way the command can be read. Offered: the commands, with those of `mod_commands`; the fixed words that can follow; values that are one word from a list; selectors, their tests with the `=`, and the words of `sort=` and `gamemode=`; `~ ~ ~` and `^ ^ ^` for what is left of a position; the project's functions where a function is named. Only what starts with the piece being typed is offered, and it takes the place of that piece |
+| What it does not offer | Blocks, items, entities, objectives, tags: Beacon has no registry data. Nothing after the command of a mod, inside NBT or JSON text, or for a piece with a `${...}` in it. A `${...}` earlier in the command is read as a value |
+| When the editor asks | After a dot anywhere, as before. After a space, `@`, `[`, `,` and `=` only on a command line: elsewhere the server answers with nothing and does not check the files for it |
 
 Illustration of the decisions above (full programs are in `examples/`):
 
@@ -255,9 +276,12 @@ the *emitter* (`emit.py`) puts the files together, reading the pack format and
 folder names from the target data file (`targets/1.21.1.toml`).
 
 For milestone 8: `commands.py` is the only place that spells commands, so it
-is where a capability table will be consulted. The IR itself leans on two
-things older versions do not have, macro functions (1.20.2) and `return run`
-(1.20.3). Lowering will need another way to write those for older targets.
+is where the capability table (`targets/features.toml`, task 8.2) is
+consulted: `needs` names the rows for one instruction, and `check_target`
+reports a program that needs a row the target does not have. The IR itself
+leans on two things older versions do not have, macro functions (1.20.2) and
+`return run` (1.20.3). Lowering will need another way to write those for
+older targets (task 8.5); until then such a target gets the error.
 
 Also for milestone 8, in the command check: what differs between versions is
 read from the target's data (the tree, the selector's letters and tests, the
@@ -279,14 +303,14 @@ its pack format; the `.toml` file is still written by hand.
 | `jsontext.py` | The check that the text of a `json` file is JSON, written by hand so that a mistake is reported in plain words at its own character |
 | `callgraph.py` | Which function calls which; the recursion check |
 | `ir.py`, `lower.py` | The IR with its text dump and its checker; checked tree to IR. A line that inserts a value from the game is put into a macro function here |
-| `commands.py` | IR instructions to command text for 1.21.1 |
-| `target.py`, `targets/` | Per-version data: the pack format, the function folders, the folder of each kind of JSON file, the folder names the version no longer reads, the letters and tests of a selector, the values that are one word from a fixed list, and, in a file of its own, the version's command tree |
+| `commands.py` | IR instructions to command text for 1.21.1; which rows of the capability table each of those lines needs, and the error for a target that lacks one |
+| `target.py`, `targets/` | Per-version data: the pack format, the function folders, the folder of each kind of JSON file, the folder names the version no longer reads, the letters and tests of a selector, the tests whose value is one word from a list, the values that are one word from a fixed list, and, in a file of its own, the version's command tree. Also the capability table, `features.toml`, and the order of versions |
 | `commandtree.py` | Reading a version's command tree, as Minecraft's data generator writes it, into nodes: fixed words and values, what reads each value, where a command may end, and where a node carries on elsewhere in the tree |
-| `commandcheck.py` | Reading one raw command against that tree the way the game does, and saying where it stops fitting. It knows what a number, a selector, a position, NBT, a name, a time and a range look like. Every other kind of value is only measured. The analysis stage calls it for each command, after the constants are pasted in |
+| `commandcheck.py` | Reading one raw command against that tree the way the game does, and saying where it stops fitting. It knows what a number, a selector, a position, NBT, a name, a time and a range look like. Every other kind of value is only measured. The analysis stage calls it for each command, after the constants are pasted in. `suggest` walks the start of a command the same way and says what can be written at its end, for the language server |
 | `emit.py` | The pack in memory, with the JSON files the source declares; copying `data/`, merging tags, writing and cleaning the output folder |
-| `compiler.py`, `cli.py` | The whole pipeline; the `beaconmc` command. `check_project` and `check_source` run it for an editor: everything a build reports, with the editor's text laid over the files, nothing written, and a list of what each name in the source stands for |
+| `compiler.py`, `cli.py` | The whole pipeline, which loads the target `beacon.toml` names unless one is given; the `beaconmc` command with `--target`. `check_project` and `check_source` run it for an editor: everything a build reports, with the editor's text laid over the files, nothing written, a list of what each name in the source stands for, and the target it was checked for |
 | `lsp.py` | The wire format of the Language Server Protocol, by hand: reading and writing messages, the loop that passes them to the server and lets it check once the editor is quiet, places counted as the protocol counts them, file addresses |
-| `server.py` | The language server: which files are checked together, the messages for each file, go to definition, what a name is, completion |
+| `server.py` | The language server: which files are checked together, the messages for each file, go to definition, what a name is, completion of names, and completion in a raw command, for which it cuts the command off at the cursor, lexes that, and asks `commandcheck.py` |
 | `scaffold.py`, `watch.py` | The files `beaconmc init` writes; noticing changed files for `beaconmc watch` |
 
 ## How constructs become commands
@@ -802,6 +826,81 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     to a version that does not exist yet, so the two belong in one release,
     Beacon first.
   - What could follow: completion inside raw commands from the command
-    tree; rename and "find all references", for which the record of names
-    is already there; one bundled file for the extension in place of 414;
-    a test that starts Visual Studio Code in CI.
+    tree (done the same day, see below); rename and "find all references",
+    for which the record of names is already there; one bundled file for
+    the extension in place of 414; a test that starts Visual Studio Code in
+    CI.
+- The capability table (8.2), the target setting (8.3) and completion in
+  raw commands (9.1.5, a new sub-task) were built on 2026-12-12, after the
+  owner asked whether the editor follows the version a pack is built for.
+  It was not committed when this was written, and nothing of it is
+  released: the version is still `0.2.0`.
+  - What the owner asked, and how it stood before: mistakes were already
+    underlined in Beacon code and in commands, and `mod_commands` was
+    already respected, in the build and in the editor. There was no
+    completion in a command, and no version to follow: every pack was built
+    for 1.21.1.
+  - 8.2: `targets/features.toml` has five rows, and `commands.py` says
+    which rows each instruction needs. The versions are from the history
+    tables of the Minecraft Wiki, read on 2026-12-12: `execute` in its
+    present form 1.13 (17w45a), `storage` 1.15 (19w38a), `return` 1.20
+    (23w16a), macro lines 1.20.2 (23w31a), and `return run`, which was in
+    the 1.20.2 snapshots, taken out in 1.20.2 Pre-release 1 and back in
+    23w41a, so 1.20.3. The same pages confirm pack format 48 for 1.21 and
+    1.21.1. Not looked up: when function tags and the scoreboard commands
+    took their present form. They are counted with the 1.13 row.
+  - 8.3: `target` in `beacon.toml`, `--target` on `build` and `watch`, the
+    error for a version without data, and the error for a pack that needs
+    what its target lacks. The last one is tried with versions that are
+    made up in the tests (`1.20.1`, `1.20.2`, `1.12`), since only 1.21.1
+    has a data file: nobody using Beacon can meet it yet. The task is
+    ticked for the mechanism.
+  - Still one version. `target` takes `"1.21.1"` and nothing else until
+    task 8.4 adds data files. What that needs, as far as it was looked at:
+    a command tree and a `.toml` for each version, which the refresh script
+    fetches from mcmeta (about 125 KB each); the pack format, which the
+    wiki lists as 57 for 1.21.2 and 1.21.3, 61 for 1.21.4, 71 for 1.21.5,
+    80 for 1.21.6, 81 for 1.21.7 and 1.21.8, 88.0 for 1.21.9 and 1.21.10
+    and 94.1 for 1.21.11, with year-numbered versions after that; and a
+    new shape for `pack.mcmeta`, which since 25w31a names its format with
+    `min_format` and `max_format`. The wiki page calls its own data pack
+    table out of date, so these numbers are to be checked against mcmeta
+    when the files are fetched. `commandcheck.py` measures each kind of
+    value as 1.21.1 reads it, and newer trees name kinds it does not know.
+  - Completion in commands: what is offered and what is not is in the table
+    "Chosen for tasks 8.2, 8.3 and 9.1.5". The words for `sort=` are
+    written from memory, in a new table `[selectors.values]` of
+    `1.21.1.toml`. The build does not read that table.
+  - Tried in the real editor, on this machine, as before: Visual Studio
+    Code with a separate profile, the extension loaded from
+    `editors/vscode/`, and a script that drove it. Asked through the
+    editor's own completion command: `/sc` gave `schedule` and
+    `scoreboard`, the place after `/scoreboard ` gave `objectives` and
+    `players`, `/kill @e[so` gave `sort=`, `/pow` gave `power` from
+    `mod_commands`, and `/function ` gave the project's function. Typed
+    one character at a time, with the first entry of the list taken: a
+    space after `/scoreboard` gave `/scoreboard objectives`, ` @` after
+    `/kill` gave `/kill @a`, `[` after that gave `@a[advancements=]`, and
+    `ch` after `/s` gave `/schedule`. A space typed in Beacon code opened
+    no list. `target = "1.20.1"` typed into `beacon.toml`, not saved, was
+    reported there. No server process was left running.
+  - Not tried: a second real version, since there is none. That the editor
+    switches lists with `target` is only shown by tests with a made-up
+    version (`9.9`, one command). Nothing was run in Minecraft for this,
+    and nothing needed to be: the pack a project builds is unchanged, which
+    the snapshot tests show. CI has not run any of it. The packaged
+    `.vsix` was not rebuilt.
+  - Tests: 2036 pass and 1 is skipped under Python 3.12, 3.13 and 3.14 on
+    Windows, with Ruff and Pyright clean, and the extension's 30 pass. New:
+    the projects `target` and `target_with_mistakes`;
+    in `tests/test_target.py` the table, the order of versions and what
+    each version has; in `tests/test_commands.py` what each instruction
+    needs and the error; in `tests/test_project.py` and `tests/test_cli.py`
+    the setting and the flag; in `tests/test_commandcheck.py` what
+    `suggest` offers; in `tests/test_server.py` completion in commands as
+    the server sends it. `tests/conftest.py` has the fixture that gives
+    Beacon a second, made-up version.
+  - What could follow: task 8.4, data for the versions after 1.21.1;
+    registry data, so that blocks, items and entities can be completed and
+    checked; completion in headers and tests, which are read against the
+    `execute` part of the same tree.

@@ -4,7 +4,8 @@ import pytest
 
 from beaconmc.diagnostics import Diagnostics, render_all
 from beaconmc.naming import RESERVED_WORDS, is_path_name, suggest_path_name
-from beaconmc.project import NoProjectError, Project, load_project
+from beaconmc.project import NoProjectError, Project, load_project, target_hint
+from beaconmc.target import DEFAULT_TARGET
 from harness import EXAMPLES, write_project
 
 TOML = 'namespace = "demo"\n'
@@ -144,7 +145,8 @@ def test_unknown_setting(tmp_path: Path) -> None:
         "beacon.toml:2:1: error: `namspace` is not a setting Beacon knows\n"
         "    2 | namspace = \"typo\"\n"
         "      | ^^^^^^^^\n"
-        "  hint: The settings are `namespace`, `description`, `output` and `mod_commands`.\n"
+        "  hint: The settings are `namespace`, `description`, `output`, `target` "
+        "and `mod_commands`.\n"
     )  # fmt: skip
 
 
@@ -165,6 +167,67 @@ def test_setting_of_the_wrong_type(tmp_path: Path) -> None:
         ("`description` must be text in quotes", 2, 15),
         ("`output` must be text in quotes", 3, 10),
     ]
+
+
+def test_a_project_is_built_for_the_usual_version_unless_it_says_so(tmp_path: Path) -> None:
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": TOML}))
+    assert len(diagnostics) == 0
+    assert project.config is not None
+    assert project.config.target == DEFAULT_TARGET == "1.21.1"
+    assert project.config.target_span is None
+
+
+def test_target_names_the_version_to_build_for(tmp_path: Path, another_version: str) -> None:
+    toml = TOML + f'target = "{another_version}"\n'
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert len(diagnostics) == 0
+    assert project.config is not None
+    assert project.config.target == another_version
+    span = project.config.target_span
+    assert span is not None
+    assert (span.line, span.column, span.end - span.start) == (2, 10, 5)
+
+
+@pytest.mark.parametrize("value", ["1.21", "121", "true", '["1.21.1"]'])
+def test_a_target_that_is_not_text(tmp_path: Path, value: str) -> None:
+    toml = TOML + f"target = {value}\n"
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert project.config is None
+    assert render_all(diagnostics.in_order()) == (
+        "beacon.toml:2:10: error: `target` must be a Minecraft version in quotes\n"
+        f"    2 | target = {value}\n"
+        f"      |          {'^' * len(value)}\n"
+        '  hint: For example: `target = "1.21.1"`. '
+        "Without the quotes, `1.21` is the number 1.21.\n"
+    )
+
+
+@pytest.mark.parametrize("version", ["1.20.1", "1.21", "latest", "9.9", ""])
+def test_a_target_beacon_has_no_data_for(tmp_path: Path, version: str) -> None:
+    toml = TOML + f'target = "{version}"\n'
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert project.config is None
+    assert render_all(diagnostics.in_order()) == (
+        f"beacon.toml:2:10: error: `{version}` is not a Minecraft version Beacon can build for\n"
+        f'    2 | target = "{version}"\n'
+        f"      |          {'^' * (len(version) + 2)}\n"
+        f"  hint: {target_hint()} "
+        'Write the version in full, as in `target = "1.21.1"`.\n'
+    )
+
+
+def test_the_hint_for_a_target_names_the_versions_there_is_data_for(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def versions(*found: str) -> None:
+        monkeypatch.setattr("beaconmc.project.available_targets", lambda: found)
+
+    versions("1.21.1")
+    assert target_hint() == "Beacon can build for Minecraft 1.21.1 only."
+    versions("1.21.1", "1.21.4")
+    assert target_hint() == "Beacon can build for Minecraft 1.21.1 and 1.21.4."
+    versions("1.21.1", "1.21.4", "26.1")
+    assert target_hint() == "Beacon can build for Minecraft 1.21.1, 1.21.4 and 26.1."
 
 
 def test_a_project_names_no_mod_commands_unless_it_says_so(tmp_path: Path) -> None:

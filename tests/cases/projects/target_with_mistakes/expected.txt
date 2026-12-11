@@ -1,0 +1,9 @@
+beacon.toml:5:10: error: `1.21` is not a Minecraft version Beacon can build for
+    5 | target = "1.21"
+      |          ^^^^^^
+  hint: Beacon can build for Minecraft 1.21.1 only. Write the version in full, as in `target = "1.21.1"`.
+
+src/main.bcon:6:5: error: there is no variable called `cuont` here
+    6 |     cuont = 1
+      |     ^^^^^
+  hint: Check the spelling, or declare it first, as in `int cuont = 0`.

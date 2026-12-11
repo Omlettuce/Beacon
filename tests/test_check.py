@@ -260,3 +260,34 @@ def test_a_file_on_its_own_knows_no_command_of_a_mod() -> None:
 def test_a_file_on_its_own_cannot_reach_another_file() -> None:
     result = check_source(text_source("a.bcon", "import game.round\n"))
     assert lines(result) == ["a.bcon:1:8: there is no file `src/game/round.bcon`"]
+
+
+# --- the version a check is for -----------------------------------------------
+
+
+def test_a_check_is_for_the_version_the_project_names(tmp_path: Path, another_version: str) -> None:
+    main = "void go() {\n    /say hi\n}\n"
+    root = write_project(tmp_path, {"beacon.toml": TOML, "src/main.bcon": main})
+    usual = check_project(root)
+    assert usual.target.version == "1.21.1"
+    assert usual.diagnostics == ()
+
+    # The made-up version has one command, `hello`.
+    toml = TOML + f'target = "{another_version}"\n'
+    other = check_project(root, {root.resolve() / "beacon.toml": toml})
+    assert other.target.version == another_version
+    assert [item.message for item in other.diagnostics] == ["Minecraft 9.9 has no command `say`"]
+
+
+def test_a_check_with_a_wrong_target_goes_on_with_the_usual_version(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML + 'target = "1.8"\n', "src/main.bcon": "void go() {\n}\n"}
+    result = check_project(write_project(tmp_path, files))
+    assert result.target.version == "1.21.1"
+    assert [item.message for item in result.diagnostics] == [
+        "`1.8` is not a Minecraft version Beacon can build for"
+    ]
+
+
+def test_a_file_on_its_own_is_checked_for_the_usual_version() -> None:
+    result = check_source(text_source("lonely.bcon", "void go() {\n    /say hi\n}\n"))
+    assert result.target.version == "1.21.1"

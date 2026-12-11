@@ -1,0 +1,5 @@
+namespace = "aimed"
+description = "A pack that names a version Beacon has no data for"
+
+# Not written in full: the version is 1.21.1.
+target = "1.21"

@@ -1,5 +1,6 @@
 """The `beaconmc` command."""
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -271,5 +272,90 @@ def test_the_help_names_the_language_server(capsys: pytest.CaptureFixture[str]) 
 def test_the_language_server_takes_no_folder(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exit_info:
         main(["lsp", "some/folder"])
+    assert exit_info.value.code == 2
+    assert "usage: beaconmc" in capsys.readouterr().err
+
+
+# --- the version to build for ------------------------------------------------
+
+
+def pack_format(project: Path) -> int:
+    """The pack format the last build wrote into `pack.mcmeta`."""
+    text = (project / "build" / "pack.mcmeta").read_text(encoding="utf-8")
+    found: int = json.loads(text)["pack"]["pack_format"]
+    return found
+
+
+def test_a_project_is_built_for_the_version_beacon_toml_names(
+    project: Path, another_version: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    hello = "on load {\n    /hello world\n}\n"
+    write_project(
+        project,
+        {"beacon.toml": TOML + f'target = "{another_version}"\n', "src/main.bcon": hello},
+    )
+    assert main(["build", str(project)]) == 0, capsys.readouterr().err
+    assert pack_format(project) == 99
+
+
+def test_target_on_the_command_line_wins_over_beacon_toml(
+    project: Path, another_version: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # `say` is a command of 1.21.1, and the made-up version only has `hello`.
+    assert main(["build", str(project)]) == 0
+    assert pack_format(project) == 48
+    capsys.readouterr()
+
+    assert main(["build", str(project), "--target", another_version]) == 1
+    assert "error: Minecraft 9.9 has no command `say`" in capsys.readouterr().err
+
+    write_project(project, {"beacon.toml": TOML + f'target = "{another_version}"\n'})
+    assert main(["build", "--target", "1.21.1", str(project)]) == 0
+    assert pack_format(project) == 48
+
+
+@pytest.mark.parametrize("command", ["build", "watch"])
+@pytest.mark.parametrize("version", ["1.8", "1.21", "latest"])
+def test_a_target_on_the_command_line_that_beacon_has_no_data_for(
+    command: str, version: str, project: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main([command, str(project), "--target", version]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err == (
+        f"beaconmc: error: `{version}` is not a Minecraft version Beacon can build for\n"
+        "  hint: Beacon can build for Minecraft 1.21.1 only.\n"
+    )
+    assert not (project / "build").exists()
+
+
+def test_watch_builds_for_the_target_on_the_command_line(
+    project: Path,
+    another_version: str,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def wait() -> None:
+        raise KeyboardInterrupt  # what Ctrl+C does
+
+    monkeypatch.setattr("beaconmc.watch.wait", wait)
+    assert main(["watch", str(project), "--target", another_version]) == 0
+    assert "error: Minecraft 9.9 has no command `say`" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("command", ["build", "watch"])
+def test_the_help_names_the_target(command: str, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main([command, "--help"])
+    assert exit_info.value.code == 0
+    shown = " ".join(capsys.readouterr().out.split())
+    assert "--target VERSION" in shown
+    assert "the Minecraft version to build for, such as 1.21.1" in shown
+
+
+@pytest.mark.parametrize("command", ["init", "lsp"])
+def test_only_a_build_takes_a_target(command: str, capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main([command, "--target", "1.21.1"])
     assert exit_info.value.code == 2
     assert "usage: beaconmc" in capsys.readouterr().err

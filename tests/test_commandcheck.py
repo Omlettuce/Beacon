@@ -3,12 +3,26 @@
 Every message, with its hint, is in `tests/cases/errors/raw_commands.txt`, as
 a build prints it. These tests look at what is accepted, at where each
 problem is found, and at the cases a whole build does not show.
+
+The last part is what an editor is offered while a command is typed.
 """
 
 import pytest
 
 from beaconmc.analysis import analyse
-from beaconmc.commandcheck import UNKNOWN, CommandChecker, Problem, shown
+from beaconmc.commandcheck import (
+    COMMAND,
+    NAME,
+    SELECTOR,
+    TEST,
+    UNKNOWN,
+    VALUE,
+    WORD,
+    CommandChecker,
+    Problem,
+    Suggestion,
+    shown,
+)
 from beaconmc.declarations import collect
 from beaconmc.diagnostics import render_all
 from beaconmc.target import Target, load_target
@@ -603,3 +617,199 @@ def test_a_block_that_is_left_out_is_still_read() -> None:
     assert located(body, "const int BIG = 300\n") == [
         ("Minecraft 1.21.1 has no command `scorebord`", 4, 10, 9)
     ]
+
+
+# --- what can be written next ---------------------------------------------------
+
+FUNCTIONS = {"minecraft:function": [("demo:main/hello", "void hello()"), ("demo:main/go", None)]}
+
+
+def suggested(typed: str) -> list[str]:
+    """What is offered at the end of the start of a command."""
+    return [found.text for found in CHECKER.suggest(typed, FUNCTIONS)]
+
+
+def test_at_the_start_every_command_is_offered() -> None:
+    target = load_target()
+    assert target.commands is not None
+    found = CHECKER.suggest("")
+    names = [item.text for item in found]
+    assert names[:83] == sorted(target.commands.children)
+    # The commands of mods come last. `give` is named as one here, and is Minecraft's too.
+    assert names[83:] == ["origin", "power"]
+    assert {item.kind for item in found} == {COMMAND}
+    assert {item.start for item in found} == {0}
+    by_name = {item.text: item for item in found}
+    assert by_name["say"].detail is None
+    assert by_name["power"].detail == "a command of a mod, from `mod_commands`"
+
+
+def test_a_command_of_a_mod_that_minecraft_has_too_is_offered_once() -> None:
+    assert suggested("giv") == ["give"]
+
+
+@pytest.mark.parametrize(
+    ("typed", "offered"),
+    [
+        ("sc", ["schedule", "scoreboard"]),
+        ("scoreboard", ["scoreboard"]),
+        ("pow", ["power"]),
+        ("xyz", []),
+        ("scoreboard ", ["objectives", "players"]),
+        ("scoreboard pl", ["players"]),
+        ("scoreboard players s", ["set"]),
+        ("scoreboard players set @s demo.vars ", []),  # a number comes next
+        ("time set ", ["day", "midnight", "night", "noon"]),
+        ("execute if s", ["score"]),
+        ("execute as @a at @s r", ["rotated", "run"]),
+        ("execute as @a at @s run sched", ["schedule"]),
+        ("execute as @a run execute at @s run kil", ["kill"]),
+        ("tp @s ~ ~ ~ ", ["facing", "~ ~"]),
+        ("say hello ", []),  # the rest of the line is the message
+        ("say", ["say"]),
+    ],
+)
+def test_the_words_of_a_command_are_offered(typed: str, offered: list[str]) -> None:
+    assert suggested(typed) == offered
+
+
+def test_a_word_is_offered_in_place_of_what_is_typed_of_it() -> None:
+    assert CHECKER.suggest("scoreboard pl") == [Suggestion("players", 11, WORD)]
+    assert CHECKER.suggest("execute as @a run sa") == [
+        Suggestion("save-all", 18, COMMAND),
+        Suggestion("save-off", 18, COMMAND),
+        Suggestion("save-on", 18, COMMAND),
+        Suggestion("say", 18, COMMAND),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("typed", "offered"),
+    [
+        ("gamemode ", ["adventure", "creative", "spectator", "survival"]),
+        ("gamemode c", ["creative"]),
+        ("team modify red color dark_g", ["dark_gray", "dark_green"]),
+        ("scoreboard players operation @s a ", ["%=", "*=", "+=", "-=", "/=", "<", "=", ">", "><"]),
+        ("scoreboard players operation @s a >", [">", "><"]),
+        ("execute anchored ", ["eyes", "feet"]),
+        ("gamerule doDaylightCycle ", ["false", "true"]),
+        ("gamerule doDaylightCycle t", ["true"]),
+    ],
+)
+def test_a_value_from_a_fixed_list_is_offered(typed: str, offered: list[str]) -> None:
+    assert suggested(typed) == offered
+    assert {found.kind for found in CHECKER.suggest(typed)} == {VALUE}
+
+
+def test_selectors_are_offered_where_an_entity_is_named() -> None:
+    assert CHECKER.suggest("kill ") == [
+        Suggestion("@a", 5, SELECTOR, "every player"),
+        Suggestion("@e", 5, SELECTOR, "every entity"),
+        Suggestion("@n", 5, SELECTOR, "the nearest entity"),
+        Suggestion("@p", 5, SELECTOR, "the nearest player"),
+        Suggestion("@r", 5, SELECTOR, "a random player"),
+        Suggestion("@s", 5, SELECTOR, "the entity that runs the command"),
+    ]
+    assert suggested("kill @") == ["@a", "@e", "@n", "@p", "@r", "@s"]
+    assert suggested("kill @e") == ["@e"]
+    assert suggested("kill St") == []  # a player's name
+    assert suggested("scoreboard players set ") == ["@a", "@e", "@n", "@p", "@r", "@s"]
+
+
+TESTS = [f"{option}=" for option in load_target().selector_options]
+
+
+@pytest.mark.parametrize(
+    ("typed", "offered"),
+    [
+        ("kill @e[", TESTS),
+        ("kill @e[type=zombie,", TESTS),
+        ("kill @e[type=zombie, ", TESTS),
+        ("kill @e[t", ["tag=", "team=", "type="]),
+        ("kill @e[type=zombie,so", ["sort="]),
+        ("kill @e[nbt={a:1b},scores={b=1..},l", ["level=", "limit="]),
+        ("execute as @e[tag=a] at @e[dis", ["distance="]),
+        ("kill @e[sort=", ["arbitrary", "furthest", "nearest", "random"]),
+        ("kill @e[sort=n", ["nearest"]),
+        ("kill @a[gamemode=!", ["adventure", "creative", "spectator", "survival"]),
+        ("kill @a[gamemode=!c", ["creative"]),
+        ("kill @e[type=", []),  # Beacon has no list of the game's entities
+        ("kill @e[tag=a]", []),  # the brackets are closed
+        ('kill @e[name="a,', []),  # inside quoted text
+        ("kill @e[scores={a=1,", []),  # inside the value of a test
+        ("kill @e[nbt={a:", []),
+    ],
+)
+def test_inside_a_selector_its_tests_and_their_values_are_offered(
+    typed: str, offered: list[str]
+) -> None:
+    assert suggested(typed) == offered
+
+
+def test_a_test_is_offered_with_its_equals_sign_in_place_of_what_is_typed() -> None:
+    assert CHECKER.suggest("kill @e[type=zombie, so") == [Suggestion("sort=", 21, TEST)]
+    assert CHECKER.suggest("kill @a[gamemode=!c") == [Suggestion("creative", 18, VALUE)]
+
+
+def test_what_is_left_of_a_position_is_offered() -> None:
+    assert CHECKER.suggest("setblock ") == [
+        Suggestion("~ ~ ~", 9, VALUE, "the place the command runs at"),
+        Suggestion("^ ^ ^", 9, VALUE, "counted from where the command looks: left, up, forwards"),
+    ]
+    assert suggested("setblock ~ ") == ["~ ~"]
+    assert suggested("setblock ~ ~1 ") == ["~"]
+    assert suggested("setblock ^ ") == ["^ ^"]
+    assert suggested("setblock 1 ") == ["~ ~"]
+    assert suggested("setblock ~") == []  # a number may follow
+    assert suggested("setblock ~ ~ ~ ") == []  # a block comes next
+    assert suggested("forceload add ") == ["~ ~"]  # two coordinates, never `^`
+    assert suggested("execute rotated ") == ["as", "~ ~"]
+
+
+def test_every_way_of_reading_the_command_is_followed() -> None:
+    # After `tp @s` comes another entity or a position.
+    assert suggested("tp @s ") == ["@a", "@e", "@n", "@p", "@r", "@s", "~ ~ ~", "^ ^ ^"]
+    # `@s` is not the start of a position, so nothing is offered for one.
+    assert "~ ~" not in suggested("tp @s ")
+
+
+def test_the_functions_of_the_project_are_offered_where_a_function_is_named() -> None:
+    assert CHECKER.suggest("function ", FUNCTIONS) == [
+        Suggestion("demo:main/hello", 9, NAME, "void hello()"),
+        Suggestion("demo:main/go", 9, NAME),
+    ]
+    assert suggested("schedule function demo:main/h") == ["demo:main/hello"]
+    assert suggested("execute as @a run function demo:") == ["demo:main/hello", "demo:main/go"]
+    assert CHECKER.suggest("function ") == []  # without a project there are none
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "power ",
+        "power grant @s ",
+        "execute as @a run origin ",
+        "$say $(v0) ",
+        "scoreboard  ",
+        "scoreboard nothing ",
+        "kill @x ",
+        "tellraw @a {",
+        'tellraw @a "hi',
+        "data merge entity @s {a:",
+        "give @s stone ",
+    ],
+)
+def test_where_nothing_can_be_said_nothing_is_offered(typed: str) -> None:
+    assert suggested(typed) == []
+
+
+def test_a_wrong_value_ends_that_way_of_reading_the_command() -> None:
+    assert suggested("scoreboard players set @s demo.vars 1 ") == []
+    assert suggested("execute if score @s a matches 1.. ru") == ["run"]
+    assert suggested("execute if score @s a matches one ru") == []
+
+
+def test_a_value_from_the_game_is_read_as_a_value() -> None:
+    assert suggested(f"execute if score @s a matches {UNKNOWN} ru") == ["run"]
+    assert suggested(f"scoreboard players set @e[tag=t_{UNKNOWN}] demo.vars 1") == []
+    assert suggested(f"kill @e[tag=t_{UNKNOWN},so") == ["sort="]

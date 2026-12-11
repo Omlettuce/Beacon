@@ -1,0 +1,6 @@
+namespace = "aimed"
+description = "A pack that names the Minecraft version it is built for"
+
+# The version decides the pack format in `pack.mcmeta`, the names of the
+# folders and the commands a raw command is read against.
+target = "1.21.1"

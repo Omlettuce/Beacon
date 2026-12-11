@@ -15,13 +15,17 @@ Nothing is reported unless Minecraft is known to refuse it.
 What differs between versions is not written here. The tree, the letters and
 tests of a selector, and the values that are one of a fixed list of words
 all come from the target's data.
+
+The same walk answers an editor: `CommandChecker.suggest` takes the start of
+a command, up to where someone is typing, and says what can be written
+there.
 """
 
 from __future__ import annotations
 
 import difflib
 import re
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from beaconmc.commandtree import Node, follow
@@ -170,6 +174,47 @@ class Problem:
     start: int
     end: int
     hint: str | None = None
+
+
+COMMAND = "command"
+"""A suggestion that is the first word of a command."""
+WORD = "word"
+"""A fixed word of a command, such as `players` after `scoreboard`."""
+VALUE = "value"
+"""A value that is one of a fixed list, such as `survival`."""
+SELECTOR = "selector"
+TEST = "test"
+"""A test of a selector, with its `=`: `type=`."""
+NAME = "name"
+"""Something the project itself has, such as one of its functions."""
+
+
+@dataclass(frozen=True)
+class Suggestion:
+    """Something that can be written at the end of a command that is being typed."""
+
+    text: str
+    start: int
+    """Where in the command the piece begins that this takes the place of.
+    From there to the end of the command is what was typed of it so far."""
+    kind: str
+    detail: str | None = None
+    """A few words about it, when there is something to say."""
+
+
+# What each selector stands for. A version says which letters it has.
+_SELECTORS = {
+    "a": "every player",
+    "e": "every entity",
+    "n": "the nearest entity",
+    "p": "the nearest player",
+    "r": "a random player",
+    "s": "the entity that runs the command",
+}
+
+# Positions that can be counted from where the command looks, with `^`.
+_LOCAL = frozenset({"minecraft:block_pos", "minecraft:vec3"})
+_MOD_COMMAND = "a command of a mod, from `mod_commands`"
 
 
 def _listed(words: Iterable[str], last: str = "or", most: int = 12) -> str:
@@ -461,6 +506,27 @@ class CommandChecker:
 
     def is_mod_command(self, word: str) -> bool:
         return word in self._mods
+
+    def suggest(
+        self, text: str, names: Mapping[str, Sequence[tuple[str, str | None]]] | None = None
+    ) -> list[Suggestion]:
+        """What can be written at the end of `text`, the start of a command.
+
+        `text` is the command as far as it is typed, without its slash. Only
+        what starts with the piece that is being typed is offered. `names`
+        is what the project has for a kind of value, by the parser the tree
+        names for it: each with a few words about it, or `None`.
+
+        Offered are the commands, the fixed words of a command, the values
+        that are one word from a list, selectors and their tests, and the
+        marks of a position. A number, a name or NBT cannot be guessed, so
+        where only those fit nothing is offered.
+        """
+        if text.startswith("$"):
+            return []  # a macro line, which the game reads only when it runs
+        walk = _Suggest(self, text, names or {})
+        walk.after(self._root, 0)
+        return list(walk.found.values())
 
     # --- measuring a value ----------------------------------------------------
 
@@ -988,6 +1054,142 @@ class _Run:
             self._note(Problem(f"this `{text[last]}` is never closed", last, last + 1, _CLOSE_HINT))
             return None
         return at
+
+
+class _Suggest:
+    """One command being typed, read as far as it goes for what can come at its end.
+
+    It follows every way of reading the command, as `_Run` does, and at the
+    end of each collects what could be written there.
+    """
+
+    def __init__(
+        self,
+        checker: CommandChecker,
+        text: str,
+        names: Mapping[str, Sequence[tuple[str, str | None]]],
+    ) -> None:
+        self._checker = checker
+        self._text = text
+        self._names = names
+        self._root = checker._root  # pyright: ignore[reportPrivateUsage]
+        self._target = checker._target  # pyright: ignore[reportPrivateUsage]
+        self._mods = checker._mods  # pyright: ignore[reportPrivateUsage]
+        self._run = _Run(checker, text)  # only measures values here
+        self.found: dict[tuple[int, str], Suggestion] = {}
+
+    def _offer(self, text: str, start: int, kind: str, detail: str | None = None) -> None:
+        if text.startswith(self._text[start:]):
+            self.found.setdefault((start, text), Suggestion(text, start, kind, detail))
+
+    def after(self, node: Node, start: int) -> None:
+        """Collect what can be written at the end, when the text from `start` follows `node`."""
+        text = self._text
+        checker = self._checker
+        end = _word_end(text, start)
+        word = text[start:end]
+        if end == len(text):
+            # The last word: it is the one being typed.
+            if node is self._root:
+                for name in sorted(child.name for child in node.literals):
+                    self._offer(name, start, COMMAND)
+                for name in sorted(self._mods):
+                    self._offer(name, start, COMMAND, _MOD_COMMAND)
+            else:
+                for child in node.literals:
+                    self._offer(child.name, start, WORD)
+        else:
+            if node is self._root and checker.is_mod_command(word):
+                return  # what follows the command of a mod is not known
+            literal = node.children.get(word)
+            if literal is not None and literal.literal:
+                self.after(follow(literal, self._root), end + 1)
+                return
+
+        for argument in node.arguments:
+            stop = self._run._measure(argument, start)  # pyright: ignore[reportPrivateUsage]
+            if stop is None or stop >= len(text):
+                self._value(argument, start)  # the value is still being typed
+                continue
+            value = text[start:stop]
+            if not value:
+                continue
+            if UNKNOWN not in value and checker.validate(argument, value, start) is not None:
+                continue
+            self.after(follow(argument, self._root), stop + 1)
+
+    def _value(self, node: Node, start: int) -> None:
+        """Collect what a value can be that starts at `start` and runs to the end."""
+        typed = self._text[start:]
+        parser = node.parser or ""
+        if parser in _SEVERAL:
+            self._coordinates(parser, start)
+            return
+        if parser in _SELECTOR_KINDS and (not typed or typed.startswith("@")):
+            self._selector(start)
+            return
+        if " " in typed:
+            return
+        words = self._target.words_of(parser)
+        if parser == "brigadier:bool":
+            words = ("false", "true")
+        for word in words or ():
+            self._offer(word, start, VALUE)
+        for name, detail in self._names.get(parser, ()):
+            self._offer(name, start, NAME, detail)
+
+    def _coordinates(self, parser: str, start: int) -> None:
+        """Offer `~ ~ ~` and the like for what is left of a position."""
+        count = _SEVERAL[parser][0]
+        pieces = _split_words(self._text[start:])
+        offset, piece = pieces[-1]
+        if piece or len(pieces) > count:
+            return
+        check = self._checker._coordinate  # pyright: ignore[reportPrivateUsage]
+        if any(check(parser, earlier, start + at) for at, earlier in pieces[:-1]):
+            return  # what stands before it is not the start of a position
+        left = count - len(pieces) + 1
+        if len(pieces) > 1:
+            marks = ["^"] if pieces[0][1].startswith("^") else ["~"]
+        else:
+            marks = ["~", "^"] if parser in _LOCAL else ["~"]
+        for mark in marks:
+            whole = left == count == 3
+            if mark == "~":
+                detail = "the place the command runs at" if whole else None
+            else:
+                detail = "counted from where the command looks: left, up, forwards"
+            self._offer(" ".join([mark] * left), start + offset, VALUE, detail)
+
+    def _selector(self, start: int) -> None:
+        """Offer the selectors, or inside the brackets of one its tests and their values."""
+        target = self._target
+        typed = self._text[start:]
+        bracket = typed.find("[")
+        if bracket == -1:
+            for letter in target.selector_variables:
+                self._offer(f"@{letter}", start, SELECTOR, _SELECTORS.get(letter))
+            return
+        if self._run._balanced(start) is not None:  # pyright: ignore[reportPrivateUsage]
+            return  # the brackets are closed
+        offset, piece = _split(typed[bracket + 1 :], ",")[-1]
+        if any(char in piece for char in _QUOTES + "[{"):
+            return  # inside quoted text, or inside the value of a test
+        written = piece.lstrip(" ")
+        at = start + bracket + 1 + offset + len(piece) - len(written)
+        key, equals, value = written.partition("=")
+        if not equals:
+            for option in target.selector_options:
+                self._offer(f"{option}=", at, TEST)
+            return
+        at += len(key) + 1
+        # `gamemode=!creative`: the `!` is not part of the word.
+        bare = value.lstrip(" ")
+        if bare.startswith("!"):
+            bare = bare[1:].lstrip(" ")
+        at += len(value) - len(bare)
+        for word in target.selector_values_of(key.strip()) or ():
+            self._offer(word, at, VALUE)
 
 
 def shown(text: str) -> str:

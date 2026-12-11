@@ -177,7 +177,7 @@ def test_the_server_says_what_it_can_do(editor: Editor) -> None:
             "textDocumentSync": {"openClose": True, "change": 1, "save": True},
             "definitionProvider": True,
             "hoverProvider": True,
-            "completionProvider": {"triggerCharacters": ["."]},
+            "completionProvider": {"triggerCharacters": [".", " ", "@", "[", ",", "="]},
         },
         "serverInfo": {"name": "beaconmc", "version": __version__},
     }
@@ -320,6 +320,36 @@ def test_mod_commands_in_the_editor_count_at_once(editor: Editor) -> None:
     ]
     editor.open("beacon.toml", TOML + 'mod_commands = ["power"]\n')
     assert editor.settle()[editor.uri("src/main.bcon")] == []
+
+
+def test_a_project_is_checked_for_the_version_it_names(
+    editor: Editor, another_version: str
+) -> None:
+    """The made-up version has one command, `hello`, so `say` is not one of its commands."""
+    editor.open("src/main.bcon")
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+    editor.open("beacon.toml", TOML + f'target = "{another_version}"\n')
+    assert first_lines(editor.settle()[editor.uri("src/main.bcon")]) == [
+        "Minecraft 9.9 has no command `say`"
+    ]
+    # Back to the version Beacon builds for when none is named, without saving.
+    editor.change("beacon.toml", TOML + 'target = "1.21.1"\n')
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+
+
+def test_a_version_beacon_has_no_data_for_is_reported_in_beacon_toml(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    toml = TOML + 'target = "1.20.1"\n'
+    editor.open("beacon.toml", toml)
+    found = editor.settle()
+    (diagnostic,) = found[editor.uri("beacon.toml")]
+    assert diagnostic["message"] == (
+        "`1.20.1` is not a Minecraft version Beacon can build for\n"
+        "Beacon can build for Minecraft 1.21.1 only. "
+        'Write the version in full, as in `target = "1.21.1"`.'
+    )
+    assert diagnostic["range"] == span(toml, '"1.20.1"')
+    assert found[editor.uri("src/main.bcon")] == []
 
 
 def test_a_message_about_the_end_of_a_command_has_an_empty_range(editor: Editor) -> None:
@@ -819,13 +849,209 @@ def test_completion_after_a_selector(editor: Editor) -> None:
     assert offered(editor, "@s.game.round.") == []
 
 
-def test_completion_in_a_command_is_only_inside_an_insertion(editor: Editor) -> None:
+def test_completion_of_names_in_a_command_is_only_inside_an_insertion(editor: Editor) -> None:
     assert offered(editor, "/say hello tot") == []
     assert offered(editor, "/say hello \\\n        tot") == []
     assert "total" in offered(editor, "/say ${tot} left", back=len("} left"))
     assert offered(editor, "/say ${total} left") == []
     assert "total" in offered(editor, "/say a \\\n        ${tot")
     assert offered(editor, "/say ${total} \\\n        left") == []
+
+
+# --- completion in a raw command ----------------------------------------------
+
+
+def items(editor: Editor, text: str, back: int = 0, trigger: str | None = None) -> list[Message]:
+    """What is offered in `COMPLETE` with some text in place of `CURSOR`, as the server sends it.
+
+    The cursor is at the end of that text, or `back` characters before it.
+    With `trigger`, the editor asks because that character was typed.
+    """
+    written = COMPLETE.replace("CURSOR", text)
+    if "src/main.bcon" in editor.texts:
+        editor.change("src/main.bcon", written)
+    else:
+        editor.open("src/main.bcon", written)
+    offset = COMPLETE.index("CURSOR") + len(text) - back
+    place: Message = {
+        "textDocument": {"uri": editor.uri("src/main.bcon")},
+        "position": {
+            "line": written.count("\n", 0, offset),
+            "character": offset - (written.rfind("\n", 0, offset) + 1),
+        },
+    }
+    if trigger is not None:
+        place["context"] = {"triggerKind": 2, "triggerCharacter": trigger}
+    found: list[Message] = editor.ask("textDocument/completion", place)
+    return found
+
+
+def edits(editor: Editor, text: str, back: int = 0) -> list[tuple[str, int, int]]:
+    """Each thing offered in a command: its text, and the columns on the line it goes between."""
+    found: list[tuple[str, int, int]] = []
+    for item in items(editor, text, back):
+        edit = item["textEdit"]
+        assert edit["range"]["start"]["line"] == edit["range"]["end"]["line"]
+        assert edit["newText"] == item["label"]
+        found.append(
+            (item["label"], edit["range"]["start"]["character"], edit["range"]["end"]["character"])
+        )
+    return found
+
+
+def test_completion_in_a_command_offers_the_commands_of_the_version(editor: Editor) -> None:
+    labels = offered(editor, "/")
+    assert len(labels) == 83
+    assert labels == sorted(labels)
+    assert {"say", "scoreboard", "execute", "tellraw"} <= set(labels)
+    assert offered(editor, "/sc") == ["schedule", "scoreboard"]
+    assert offered(editor, "/scoreboard ") == ["objectives", "players"]
+    assert offered(editor, "/scoreboard players s") == ["set"]
+    assert offered(editor, "/execute as @a at @s run gamemode s") == ["spectator", "survival"]
+
+
+def test_completion_in_a_command_takes_the_place_of_what_is_typed(editor: Editor) -> None:
+    # The line is indented by four spaces, and the slash is at column 4.
+    assert edits(editor, "/sc") == [("schedule", 5, 7), ("scoreboard", 5, 7)]
+    assert edits(editor, "/scoreboard ") == [("objectives", 16, 16), ("players", 16, 16)]
+    assert edits(editor, "/kill @e[type=zombie, so") == [("sort=", 26, 28)]
+    assert edits(editor, "/kill @") == [
+        ("@a", 10, 11),
+        ("@e", 10, 11),
+        ("@n", 10, 11),
+        ("@p", 10, 11),
+        ("@r", 10, 11),
+        ("@s", 10, 11),
+    ]
+    # Only what is before the cursor is replaced.
+    assert edits(editor, "/scoreboard players", back=len("ayers")) == [("players", 16, 18)]
+
+
+def test_completion_in_a_command_says_what_kind_of_thing_each_is(editor: Editor) -> None:
+    def first(text: str) -> tuple[int, str | None]:
+        item = items(editor, text)[0]
+        return item["kind"], item.get("detail")
+
+    assert first("/sa") == (14, None)
+    assert first("/scoreboard pl") == (14, None)
+    assert first("/gamemode c") == (12, None)
+    assert first("/kill @s") == (12, "the entity that runs the command")
+    assert first("/kill @e[lim") == (5, None)
+    assert first("/setblock ") == (12, "the place the command runs at")
+    assert first("/function demo:main/tw") == (3, "int twice(int x)")
+
+
+def test_completion_in_a_command_on_a_continued_line(editor: Editor) -> None:
+    assert offered(editor, "/execute as @a \\\n        run sa") == [
+        "save-all",
+        "save-off",
+        "save-on",
+        "say",
+    ]
+    assert edits(editor, "/scoreboard \\\n        pl") == [("players", 8, 10)]
+    # The space before the backslash is the one between the two words.
+    assert offered(editor, "/scoreboard \\\n        ") == ["objectives", "players"]
+    assert offered(editor, "/scoreboard\\\n        ") == []
+    # A word that is cut in two by the end of a line is not completed.
+    assert offered(editor, "/scoreboard pl\\\n        ay") == []
+
+
+def test_completion_in_a_command_reads_an_insertion_as_a_value(editor: Editor) -> None:
+    assert offered(editor, "/execute if score @s a matches ${total} ru") == ["run"]
+    assert offered(editor, "/kill @e[tag=t_${total},so") == ["sort="]
+    # After the insertion, on the same word: what is typed of it is not one stretch.
+    assert offered(editor, "/gamemode ${total}s") == []
+    assert offered(editor, "/tellraw @a \\${total} ") == []
+    # Inside the insertion it is Beacon's names that are offered, as before.
+    assert "total" in offered(editor, "/gamemode ${tot")
+
+
+def test_completion_in_a_command_offers_the_functions_of_the_project(editor: Editor) -> None:
+    # File by file, in the order of their paths.
+    assert offered(editor, "/function ") == [
+        "demo:game/round/start",
+        "demo:main/twice",
+        "demo:main/other",
+    ]
+    assert offered(editor, "/schedule function demo:game/") == ["demo:game/round/start"]
+    found = {item["label"]: item for item in items(editor, "/function demo:g")}
+    assert found["demo:game/round/start"]["detail"] == "void start(int count)"
+    assert found["demo:game/round/start"]["kind"] == 3
+
+
+def test_completion_in_a_command_knows_the_commands_of_mods(editor: Editor) -> None:
+    assert offered(editor, "/pow") == []
+    editor.open("beacon.toml", TOML + 'mod_commands = ["power", "origin"]\n')
+    (item,) = items(editor, "/pow")
+    assert (item["label"], item["kind"], item["detail"]) == (
+        "power",
+        14,
+        "a command of a mod, from `mod_commands`",
+    )
+    assert offered(editor, "/execute as @a run o") == ["op", "origin"]
+    # What follows the command of a mod is not known.
+    assert offered(editor, "/power ") == []
+    assert offered(editor, "/power grant @s ") == []
+
+
+def test_completion_in_a_command_is_for_the_version_the_project_names(
+    editor: Editor, another_version: str
+) -> None:
+    """The made-up version has one command, `hello`, with `world` after it, and only `@s`."""
+    editor.open("beacon.toml", TOML + f'target = "{another_version}"\n')
+    assert offered(editor, "/") == ["hello"]
+    assert offered(editor, "/hello ") == ["world"]
+    assert offered(editor, "/sc") == []
+    editor.change("beacon.toml", TOML)
+    assert offered(editor, "/sc") == ["schedule", "scoreboard"]
+
+
+def test_a_character_that_only_matters_in_a_command_asks_nothing_elsewhere(
+    editor: Editor,
+) -> None:
+    for trigger in (" ", "@", "[", ",", "="):
+        assert items(editor, f"total = 1{trigger}", trigger=trigger) == []
+        assert items(editor, "/say ${total" + trigger, trigger=trigger) == []
+    assert [item["label"] for item in items(editor, "/scoreboard ", trigger=" ")] == [
+        "objectives",
+        "players",
+    ]
+    assert len(items(editor, "/kill @", trigger="@")) == 6
+    assert len(items(editor, "/kill @e[", trigger="[")) == 21
+    assert len(items(editor, "/kill @e[tag=a,", trigger=",")) == 21
+    assert len(items(editor, "/kill @e[sort=", trigger="=")) == 4
+    # A dot asks everywhere, as it did.
+    assert [item["label"] for item in items(editor, "r.", trigger=".")] == ["number", "start"]
+
+
+def test_a_space_outside_a_command_does_not_make_the_server_check(editor: Editor) -> None:
+    items(editor, "total = 1")
+    editor.settle()
+    written = COMPLETE.replace("CURSOR", "total = twice( ")
+    editor.change("src/main.bcon", written)
+    place = editor.at("src/main.bcon", "twice( ", into=len("twice( "))
+    place["context"] = {"triggerKind": 2, "triggerCharacter": " "}
+    assert editor.ask("textDocument/completion", place) == []
+    # Nothing was sent ahead of the answer: the mistake is reported once the editor is quiet.
+    assert first_lines(editor.settle()[editor.uri("src/main.bcon")]) != []
+
+
+def test_completion_in_a_command_of_a_file_on_its_own(tmp_path: Path) -> None:
+    editor = Editor(tmp_path)
+    editor.open("untitled:Untitled-1", "void f() {\n    /scoreboard \n    /function \n}\n")
+    place: Message = {
+        "textDocument": {"uri": "untitled:Untitled-1"},
+        "position": {"line": 1, "character": 16},
+    }
+    labels = [item["label"] for item in editor.ask("textDocument/completion", place)]
+    assert labels == ["objectives", "players"]
+    # It is in no project, so its functions have no names in the game yet.
+    place["position"] = {"line": 2, "character": 14}
+    assert editor.ask("textDocument/completion", place) == []
+
+
+def test_completion_before_the_slash_of_a_command_offers_nothing(editor: Editor) -> None:
+    assert offered(editor, "/say hi", back=len("/say hi")) == []
 
 
 def test_completion_in_a_comment_offers_nothing(editor: Editor) -> None:

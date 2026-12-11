@@ -36,7 +36,7 @@ Build it with `beaconmc build first_pack`.
 
 | File | What it is |
 |---|---|
-| `beacon.toml` | The settings of the project. `namespace` is the first part of every function name in the pack. |
+| `beacon.toml` | The settings of the project. `namespace` is the first part of every function name in the pack, and `target` is the Minecraft version it is built for. |
 | `src/main.bcon` | Your program. Every `.bcon` file under `src/` is built. |
 | `.gitignore` | Keeps the built pack out of git, if you use git. |
 
@@ -272,7 +272,7 @@ through.
 
 There is an extension for Visual Studio Code. It colours `.bcon` files, and
 with Beacon installed it shows mistakes while you type, jumps to where a
-name is declared and completes names.
+name is declared and completes names and Minecraft commands.
 [Its page](../editors/vscode/README.md) says how to install it.
 
 ## Where next

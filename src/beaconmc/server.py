@@ -10,7 +10,9 @@ It answers four things:
 - the errors and warnings of each file, sent after every change;
 - where a name is declared ("go to definition");
 - what a name is, when the pointer rests on it;
-- which names and words can be written at a place (completion).
+- which names and words can be written at a place (completion). In a raw
+  command that is what Minecraft's own list of commands allows there, for
+  the version the project is built for.
 
 The messages themselves, and how a place in a file is counted, are in
 `lsp.py`. `beaconmc lsp` starts the server.
@@ -26,6 +28,16 @@ from typing import Any, cast
 
 from beaconmc import __version__, syntax
 from beaconmc.analysis import Use, entity_shown
+from beaconmc.commandcheck import (
+    COMMAND,
+    NAME,
+    SELECTOR,
+    TEST,
+    UNKNOWN,
+    VALUE,
+    WORD,
+    CommandChecker,
+)
 from beaconmc.compiler import CheckResult, check_project, check_source
 from beaconmc.declarations import (
     ConstantSymbol,
@@ -34,7 +46,8 @@ from beaconmc.declarations import (
     Symbol,
     VariableSymbol,
 )
-from beaconmc.diagnostics import Diagnostic, Severity
+from beaconmc.diagnostics import Diagnostic, Diagnostics, Severity
+from beaconmc.lexer import TokenKind, lex
 from beaconmc.lsp import (
     INVALID_REQUEST,
     METHOD_NOT_FOUND,
@@ -63,8 +76,29 @@ _FUNCTION = 3
 _FIELD = 5
 _VARIABLE = 6
 _MODULE = 9
+_VALUE = 12
 _KEYWORD = 14
 _CONSTANT = 21
+
+# What is offered in a raw command, as a kind of completion item.
+_IN_COMMAND = {
+    COMMAND: _KEYWORD,
+    WORD: _KEYWORD,
+    VALUE: _VALUE,
+    SELECTOR: _VALUE,
+    TEST: _FIELD,
+    NAME: _FUNCTION,
+}
+
+# A dot asks for completion anywhere: `game.round.` and `@s.`. The others ask
+# for it in a raw command only: a space comes before the next word, and the
+# rest are the parts of a selector.
+_COMMAND_TRIGGERS = (" ", "@", "[", ",", "=")
+_TRIGGERS = (".", *_COMMAND_TRIGGERS)
+
+_CURSOR = "\ue001"
+"""Stands where someone is typing, at the end of a command that is cut off
+there, so that the lexer keeps the spaces before it."""
 
 _ERROR = 1
 _WARNING = 2
@@ -168,6 +202,8 @@ class Server:
                 notes = self.settle()
                 return [*notes, answer(request, self._hover(params))]
             case "textDocument/completion":
+                if self._asked_outside_a_command(params):
+                    return [answer(request, [])]
                 notes = self.settle()
                 return [*notes, answer(request, self._completion(params))]
             case _:
@@ -185,7 +221,7 @@ class Server:
                 "textDocumentSync": {"openClose": True, "change": 1, "save": True},
                 "definitionProvider": True,
                 "hoverProvider": True,
-                "completionProvider": {"triggerCharacters": ["."]},
+                "completionProvider": {"triggerCharacters": list(_TRIGGERS)},
             },
             "serverInfo": {"name": "beaconmc", "version": __version__},
         }
@@ -446,6 +482,25 @@ class Server:
 
     # --- completion ----------------------------------------------------------
 
+    def _asked_outside_a_command(self, params: Any) -> bool:
+        """Whether a character that only matters in a raw command was typed somewhere else.
+
+        The editor asks for completion after each such character. Outside a
+        command there is nothing to offer then, and the files are not
+        checked for it.
+        """
+        if get(params, "context", "triggerCharacter") not in _COMMAND_TRIGGERS:
+            return False
+        document = self._document(params)
+        if document is None:
+            return True
+        source = text_source("", document.text)
+        offset = to_offset(source, get(params, "position"), self._encoding)
+        if offset is None:
+            return True
+        line, column = source.position(offset)
+        return not _in_command_text(source, line, source.line_text(line)[: column - 1])
+
     def _completion(self, params: Any) -> list[Message]:
         place = self._place(params)
         if place is None:
@@ -455,8 +510,8 @@ class Server:
         before = source.line_text(line)[: column - 1]
         if before.lstrip().startswith("#"):
             return []  # a comment
-        if _in_command(source, line) and before.rfind("${") <= before.rfind("}"):
-            return []  # the text of a command, outside a `${...}`
+        if _in_command_text(source, line, before):
+            return self._command_completion(place, line)
 
         typed = _TYPED.search(before)
         files = tuple(typed[1].split(".")[:-1]) if typed is not None else ()
@@ -506,6 +561,47 @@ class Server:
                 offer(word, _KEYWORD)
         return list(items.values())
 
+    def _command_completion(self, place: _Place, line: int) -> list[Message]:
+        """What Minecraft's list of commands allows where someone is typing in a raw command.
+
+        The list is the one of the version the project is built for. The
+        commands of mods that `beacon.toml` names are offered as commands,
+        and nothing is offered after one. Where a function is named, the
+        functions of the project are offered.
+        """
+        result = place.result
+        source = place.file.source
+        typed = _typed_command(source, line, place.offset)
+        if typed is None or result.target.commands is None:
+            return []
+        text, places = typed
+        config = None if result.project is None else result.project.config
+        checker = CommandChecker(result.target, () if config is None else config.mod_commands)
+        names: dict[str, list[tuple[str, str | None]]] = {}
+        if config is not None:
+            names["minecraft:function"] = [
+                (f"{config.namespace}:{'/'.join(path)}", symbol.decl.header)
+                for path, symbol in result.declarations.symbols.items()
+                if isinstance(symbol, FunctionSymbol)
+            ]
+
+        items: list[Message] = []
+        for found in checker.suggest(text, names):
+            start = places[found.start] if found.start < len(places) else place.offset
+            if place.offset - start != len(text) - found.start:
+                # What is typed of it is not in one stretch: there is a
+                # `${...}` in it, or the end of a line.
+                continue
+            item: Message = {"label": found.text, "kind": _IN_COMMAND[found.kind]}
+            if found.detail is not None:
+                item["detail"] = found.detail
+            item["textEdit"] = {
+                "range": to_range(source.span(start, place.offset), self._encoding),
+                "newText": found.text,
+            }
+            items.append(item)
+        return items
+
 
 # --- helpers -----------------------------------------------------------------
 
@@ -539,11 +635,56 @@ def _constant_shown(decl: syntax.ConstantDecl) -> str:
     return f"const {decl.type.value} {decl.name} = {value.file.text[value.start : value.end]}"
 
 
-def _in_command(source: SourceFile, line: int) -> bool:
-    """Whether a line is part of a raw command, which can run over several lines."""
+def _command_start(source: SourceFile, line: int) -> int:
+    """The line a command starts on that `line` may be part of.
+
+    A command carries on onto the next line after a backslash.
+    """
     while line > 1 and source.line_text(line - 1).rstrip().endswith("\\"):
         line -= 1
-    return source.line_text(line).lstrip().startswith("/")
+    return line
+
+
+def _in_command(source: SourceFile, line: int) -> bool:
+    """Whether a line is part of a raw command, which can run over several lines."""
+    return source.line_text(_command_start(source, line)).lstrip().startswith("/")
+
+
+def _in_command_text(source: SourceFile, line: int, before: str) -> bool:
+    """Whether a place is in the text of a raw command and not in a `${...}` of it.
+
+    `before` is what is written on the line before the place.
+    """
+    return _in_command(source, line) and before.rfind("${") <= before.rfind("}")
+
+
+def _typed_command(source: SourceFile, line: int, offset: int) -> tuple[str, list[int]] | None:
+    """The command on a line, as far as it is written before `offset`.
+
+    The first result is its text as the pack would have it: without the
+    slash, with continued lines joined, and with one stand-in character for
+    each `${...}`, whose value is not known here. The second says where each
+    of its characters is in the file. `None` when the lexer does not read
+    the line as a command.
+    """
+    start = source.offset(_command_start(source, line), 1)
+    cut = text_source(source.name, source.text[start:offset] + _CURSOR)
+    token = lex(cut, Diagnostics())[0]
+    if token.kind is not TokenKind.COMMAND or len(token.origins) != len(token.parts):
+        return None
+    pieces: list[str] = []
+    places: list[int] = []
+    for part, origins in zip(token.parts, token.origins, strict=True):
+        if isinstance(part, str):
+            pieces.append(part)
+            places += [start + origin for origin in origins]
+        else:
+            pieces.append(UNKNOWN)
+            places.append(start + part.span.start)
+    text = "".join(pieces)
+    if not text.endswith(_CURSOR):
+        return None
+    return text[:-1], places[:-1]
 
 
 def _declared(file: syntax.File, offset: int | None) -> Iterator[_Name]:

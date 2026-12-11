@@ -14,9 +14,10 @@ from beaconmc import __version__
 from beaconmc.compiler import BuildResult, build_project
 from beaconmc.diagnostics import render_all
 from beaconmc.lsp import serve
-from beaconmc.project import CONFIG_NAME, DEFAULT_OUTPUT, NoProjectError
+from beaconmc.project import CONFIG_NAME, DEFAULT_OUTPUT, NoProjectError, target_hint
 from beaconmc.scaffold import GITIGNORE_NAME, InitError, create_project
 from beaconmc.server import Server
+from beaconmc.target import Target, available_targets, load_target
 from beaconmc.watch import WATCHED, watch
 
 EXIT_OK = 0
@@ -39,12 +40,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", metavar="<command>", required=True)
 
     project_help = "the project folder (default: the current folder)"
+    target_help = (
+        f"the Minecraft version to build for, such as 1.21.1 (default: `target` in {CONFIG_NAME})"
+    )
     build = commands.add_parser(
         "build",
         help="build a project into a datapack",
         description=f"Build the project in a folder that has a {CONFIG_NAME}.",
     )
     build.add_argument("path", nargs="?", default=".", help=project_help)
+    build.add_argument("--target", metavar="VERSION", help=target_help)
 
     watch_parser = commands.add_parser(
         "watch",
@@ -55,6 +60,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ),
     )
     watch_parser.add_argument("path", nargs="?", default=".", help=project_help)
+    watch_parser.add_argument("--target", metavar="VERSION", help=target_help)
 
     init = commands.add_parser(
         "init",
@@ -90,13 +96,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     if arguments.command == "lsp":
         _lsp()
     path = Path(arguments.path)
-    match arguments.command:
-        case "init":
-            return _init(path, arguments.namespace, arguments.path)
-        case "watch":
-            return _watch(_project_folder(path))
-        case _:
-            return _build(_project_folder(path))
+    if arguments.command == "init":
+        return _init(path, arguments.namespace, arguments.path)
+    target: Target | None = None
+    if arguments.target is not None:
+        if arguments.target not in available_targets():
+            _fail(
+                f"`{arguments.target}` is not a Minecraft version Beacon can build for",
+                target_hint(),
+            )
+            return EXIT_USAGE
+        target = load_target(arguments.target)
+    if arguments.command == "watch":
+        return _watch(_project_folder(path), target)
+    return _build(_project_folder(path), target)
 
 
 def _lsp() -> NoReturn:
@@ -122,9 +135,10 @@ def _fail(message: str, hint: str | None = None) -> None:
         print(f"  hint: {hint}", file=sys.stderr)
 
 
-def _build(root: Path) -> int:
+def _build(root: Path, target: Target | None = None) -> int:
+    """Build a project. With a target, for that version and not the one `beacon.toml` names."""
     try:
-        result = build_project(root)
+        result = build_project(root, target)
     except NoProjectError as error:
         _fail(str(error), "`beaconmc init` starts a new project in a folder.")
         return EXIT_USAGE
@@ -150,13 +164,13 @@ def _build(root: Path) -> int:
     return EXIT_OK
 
 
-def _watch(root: Path) -> int:
+def _watch(root: Path, target: Target | None = None) -> int:
     def rebuild(changed: Sequence[str]) -> None:
         if changed:
             shown = ", ".join(changed[:3])
             more = f" and {len(changed) - 3} more" if len(changed) > 3 else ""
             print(f"\nChanged: {shown}{more}", flush=True)
-        _build(root)
+        _build(root, target)
         if not changed:
             print(f"Watching {_listed(WATCHED)} for changes. Press Ctrl+C to stop.")
         # The messages go to one stream and the summary to the other. Keep them in order.
@@ -164,7 +178,7 @@ def _watch(root: Path) -> int:
         sys.stdout.flush()
 
     if not (root / CONFIG_NAME).is_file():
-        return _build(root)  # says that there is no project here
+        return _build(root, target)  # says that there is no project here
     try:
         watch(root, rebuild)
     except KeyboardInterrupt:

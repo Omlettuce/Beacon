@@ -19,8 +19,15 @@ that end in `.bcon`, and to the `beacon.toml` of a project.
   place, what the file declares, the files of the project, what a file holds
   after `game.round.`, the per-entity values after `@s.`, and the words of
   the language.
+- Completes Minecraft commands on a line that starts with `/`: the commands
+  and the words that can follow, as `players` after `scoreboard`; game
+  modes, colours and other values that are one word from a list; selectors,
+  and between their brackets tests such as `type=`; `~ ~ ~` where a position
+  goes; and the functions of your project where a function is named. The
+  list of commands is the one of the Minecraft version your project is
+  built for, which is `target` in `beacon.toml`.
 
-Those four need Beacon itself, see "What it needs" below. The rest is
+Those five need Beacon itself, see "What it needs" below. The rest is
 colouring, which works on its own:
 
 - Colours Beacon code: types, names, numbers, `if`/`else`, loops, functions,
@@ -44,7 +51,7 @@ colouring, which works on its own:
 
 The colours need nothing. For the rest the extension runs the command
 `beaconmc lsp` in the background, so Beacon has to be installed, in a
-version newer than 0.2.0:
+version newer than 0.3.0:
 
 ```
 pip install beaconmc
@@ -69,6 +76,13 @@ whole project, as a build would check it. Any other `.bcon` file is checked
 on its own: it cannot reach other files, and no command of a mod is known
 for it.
 
+The extension has no settings for Minecraft itself. It reads `beacon.toml`
+as the build does, also while that file is open and not saved: `target` is
+the Minecraft version whose commands are checked and completed, and a
+command named in `mod_commands` is let through and offered. Beacon has the
+data of Minecraft 1.21.1 only so far, so that is the one version `target`
+takes. A file outside a project is checked for 1.21.1.
+
 In a folder you have not marked as trusted, a `beacon.server.path` in the
 folder's own settings does not count. The extension never runs a program
 because a folder says so. It also never looks for `beaconmc` in the folder
@@ -76,9 +90,11 @@ that is open, only in the folders of your `PATH`.
 
 ## What it does not do
 
-- It does not complete or explain Minecraft's commands. Inside a command it
-  completes only in a `${...}`. A command is checked as `beaconmc build`
-  checks it, which is not everything:
+- It does not complete what a command names: blocks, items, entities,
+  objectives and tags. Beacon has no list of them. Nothing is offered after
+  the command of a mod, or inside NBT and JSON text. It does not explain a
+  command either. A command is checked as `beaconmc build` checks it, which
+  is not everything:
   [the limits page](https://github.com/Omlettuce/Beacon/blob/main/docs/limits.md)
   says what is left out.
 - It does not rename a name everywhere, list where a name is used, or
@@ -106,7 +122,7 @@ newer is needed:
 cd editors/vscode
 npm install
 npm run package
-code --install-extension beacon-language-0.2.0.vsix
+code --install-extension beacon-language-0.3.0.vsix
 ```
 
 The last step can also be done inside Visual Studio Code: open the Extensions

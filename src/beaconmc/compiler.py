@@ -14,6 +14,7 @@ from pathlib import Path
 from beaconmc.analysis import Use, analyse
 from beaconmc.callgraph import check_recursion
 from beaconmc.commandcheck import CommandChecker
+from beaconmc.commands import check_target
 from beaconmc.declarations import Declarations, collect
 from beaconmc.diagnostics import Diagnostic, Diagnostics, Severity
 from beaconmc.emit import Pack, WriteSummary, build_pack, write_pack
@@ -22,7 +23,7 @@ from beaconmc.parser import parse
 from beaconmc.project import SOURCE_FOLDER, SOURCE_SUFFIX, Module, Project, load_project
 from beaconmc.source import SourceFile
 from beaconmc.syntax import File
-from beaconmc.target import Target, load_target
+from beaconmc.target import DEFAULT_TARGET, Target, load_target
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,9 @@ class CheckResult:
     declarations: Declarations
     uses: tuple[Use, ...]
     """Every name that was found, with what it stands for."""
+    target: Target
+    """The Minecraft version it was checked for: the project's, or the usual
+    one for a file on its own."""
 
 
 def _compile(
@@ -65,9 +69,13 @@ def _compile(
     diagnostics: Diagnostics,
     unsaved: Mapping[Path, str] | None = None,
     uses: list[Use] | None = None,
-) -> tuple[Project, Pack | None, list[tuple[Module, File]], Declarations]:
+) -> tuple[Project, Pack | None, list[tuple[Module, File]], Declarations, Target]:
     project = load_project(root, diagnostics, unsaved)
-    target = target or load_target()
+    # The version to build for: the one that was asked for, as `--target`
+    # does, or else the one `beacon.toml` names. While that file has a
+    # mistake, the usual version stands in, so that the rest is still checked.
+    if target is None:
+        target = load_target(DEFAULT_TARGET if project.config is None else project.config.target)
     files = [(module, parse(module.source, diagnostics)) for module in project.modules]
     declarations = collect(files, diagnostics)
     # Without the settings of `beacon.toml` the commands a mod adds are not
@@ -83,9 +91,15 @@ def _compile(
             project.config_file.start(),
         )
     if diagnostics.has_errors or project.config is None:
-        return project, None, files, declarations
+        return project, None, files, declarations, target
     program = lower(project.config.namespace, checked)
-    return project, build_pack(program, project, target, diagnostics), files, declarations
+    check_target(
+        program, target, project.config.target_span or project.config_file.start(), diagnostics
+    )
+    if diagnostics.has_errors:
+        return project, None, files, declarations, target
+    pack = build_pack(program, project, target, diagnostics)
+    return project, pack, files, declarations, target
 
 
 def compile_project(root: Path, target: Target | None = None) -> BuildResult:
@@ -94,7 +108,7 @@ def compile_project(root: Path, target: Target | None = None) -> BuildResult:
     Raises `NoProjectError` when the folder has no `beacon.toml`.
     """
     diagnostics = Diagnostics()
-    project, pack, _, _ = _compile(root, target, diagnostics)
+    project, pack, _, _, _ = _compile(root, target, diagnostics)
     return BuildResult(project, diagnostics.in_order(), pack)
 
 
@@ -111,8 +125,10 @@ def check_project(
     """
     diagnostics = Diagnostics()
     uses: list[Use] = []
-    project, _, files, declarations = _compile(root, target, diagnostics, unsaved, uses)
-    return CheckResult(project, diagnostics.in_order(), tuple(files), declarations, tuple(uses))
+    project, _, files, declarations, target = _compile(root, target, diagnostics, unsaved, uses)
+    return CheckResult(
+        project, diagnostics.in_order(), tuple(files), declarations, tuple(uses), target
+    )
 
 
 def check_source(source: SourceFile, target: Target | None = None) -> CheckResult:
@@ -128,7 +144,9 @@ def check_source(source: SourceFile, target: Target | None = None) -> CheckResul
     declarations = collect(files, diagnostics)
     commands = CommandChecker(target) if target.commands is not None else None
     check_recursion(analyse(files, declarations, diagnostics, commands, uses), diagnostics)
-    return CheckResult(None, diagnostics.in_order(), tuple(files), declarations, tuple(uses))
+    return CheckResult(
+        None, diagnostics.in_order(), tuple(files), declarations, tuple(uses), target
+    )
 
 
 def build_project(root: Path, target: Target | None = None) -> BuildResult:
@@ -138,7 +156,7 @@ def build_project(root: Path, target: Target | None = None) -> BuildResult:
     the folder has no `beacon.toml`.
     """
     diagnostics = Diagnostics()
-    project, pack, _, _ = _compile(root, target, diagnostics)
+    project, pack, _, _, _ = _compile(root, target, diagnostics)
     written: WriteSummary | None = None
     if pack is not None and project.config is not None:
         config = project.config

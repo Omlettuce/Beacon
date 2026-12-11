@@ -6,8 +6,12 @@ from beaconmc.target import (
     Target,
     TargetError,
     available_targets,
+    feature,
+    features,
     load_target,
+    read_features,
     read_target,
+    version_key,
 )
 
 
@@ -248,3 +252,176 @@ def test_a_data_file_with_something_missing() -> None:
         "9.9.toml: needs `version`, `pack_format`, "
         "and `function` and `function_tag` under `[folders]`"
     )
+
+
+# --- the order of versions ------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("older", "newer"),
+    [
+        ("1.20", "1.20.2"),
+        ("1.20.6", "1.21"),
+        ("1.21.1", "1.21.2"),
+        ("1.21.9", "1.21.10"),
+        ("1.9", "1.13"),
+        ("1.21.11", "26.1"),
+    ],
+)
+def test_versions_sort_in_the_order_of_release(older: str, newer: str) -> None:
+    assert version_key(older) < version_key(newer)
+
+
+@pytest.mark.parametrize("version", ["", "latest", "1.21.x", "1..2", "v1.21", "1.21."])
+def test_what_is_not_a_version(version: str) -> None:
+    with pytest.raises(TargetError) as raised:
+        version_key(version)
+    assert str(raised.value) == (
+        f"`{version}` is not a version: it must be numbers with dots between"
+    )
+
+
+def test_a_data_file_whose_version_is_not_one() -> None:
+    with pytest.raises(TargetError) as raised:
+        read_target(data().replace("9.9", "nine"), "nine.toml", "nine")
+    assert str(raised.value) == (
+        "nine.toml: `nine` is not a version: it must be numbers with dots between"
+    )
+
+
+def test_the_versions_are_listed_oldest_first(another_version: str) -> None:
+    assert available_targets() == ("1.21.1", another_version)
+    assert load_target(another_version).pack_format == 99
+
+
+def test_the_capability_table_is_not_a_version() -> None:
+    assert "features" not in available_targets()
+
+
+# --- the capability table -------------------------------------------------------
+
+EVERYTHING = {"commands", "storage", "return", "macros", "return_run"}
+
+
+def test_the_first_version_that_has_each_feature() -> None:
+    # From the history tables of the Minecraft Wiki. `features.toml` names the pages.
+    assert {key: row.since for key, row in features().items()} == {
+        "commands": "1.13",
+        "storage": "1.15",
+        "return": "1.20",
+        "macros": "1.20.2",
+        "return_run": "1.20.3",
+    }
+    assert feature("macros").what == "macro functions"
+    assert features() is features()  # the table is read once
+
+
+def test_1_21_1_has_every_feature() -> None:
+    assert all(load_target().has(row) for row in features().values())
+
+
+@pytest.mark.parametrize(
+    ("version", "has"),
+    [
+        ("1.12", set[str]()),
+        ("1.13", {"commands"}),
+        ("1.14.4", {"commands"}),
+        ("1.15", {"commands", "storage"}),
+        ("1.19.4", {"commands", "storage"}),
+        ("1.20", {"commands", "storage", "return"}),
+        ("1.20.1", {"commands", "storage", "return"}),
+        ("1.20.2", {"commands", "storage", "return", "macros"}),
+        ("1.20.3", EVERYTHING),
+        ("1.21", EVERYTHING),
+        ("26.1", EVERYTHING),
+    ],
+)
+def test_what_a_version_has(version: str, has: set[str]) -> None:
+    target = read_target(data().replace("9.9", version), f"{version}.toml", version)
+    assert {key for key, row in features().items() if target.has(row)} == has
+
+
+def test_a_feature_that_is_not_in_the_table() -> None:
+    with pytest.raises(TargetError) as raised:
+        feature("teleporting")
+    assert str(raised.value) == "features.toml: there is no feature called `teleporting`"
+
+
+ROW = '[macros]\nsince = "1.20.2"\nwhat = "macro functions"\nused_for = "inserting"\n'
+
+
+def test_a_capability_table_is_read_row_by_row() -> None:
+    table = read_features(ROW, "table.toml")
+    assert list(table) == ["macros"]
+    row = table["macros"]
+    assert (row.key, row.since, row.what, row.used_for) == (
+        "macros",
+        "1.20.2",
+        "macro functions",
+        "inserting",
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (
+            '[macros]\nsince = "1.20.2"\n',
+            "`[macros]` needs `since`, `what` and `used_for`, each as text",
+        ),
+        ("macros = 3\n", "`[macros]` needs `since`, `what` and `used_for`, each as text"),
+        (
+            ROW.replace('"1.20.2"', "1.20"),
+            "`[macros]` needs `since`, `what` and `used_for`, each as text",
+        ),
+        (
+            ROW.replace("1.20.2", "soon"),
+            "`[macros]`: `soon` is not a version: it must be numbers with dots between",
+        ),
+    ],
+)
+def test_a_capability_table_that_is_wrong(text: str, message: str) -> None:
+    with pytest.raises(TargetError) as raised:
+        read_features(text, "table.toml")
+    assert str(raised.value) == f"table.toml: {message}"
+
+
+def test_a_capability_table_that_is_not_toml() -> None:
+    with pytest.raises(TargetError, match=r"^table\.toml: "):
+        read_features("[macros", "table.toml")
+
+
+# --- the values of a selector's tests -------------------------------------------
+
+
+def test_the_tests_of_a_selector_that_take_one_word_from_a_list() -> None:
+    # Written from memory, as the lists under `[words]` were: the four ways
+    # to sort have been the same since 1.13.
+    target = load_target()
+    assert target.selector_values_of("sort") == ("arbitrary", "furthest", "nearest", "random")
+    assert target.selector_values_of("gamemode") == target.words_of("minecraft:gamemode")
+    assert target.selector_values_of("type") is None
+    assert {option for option, _ in target.selector_values} <= set(target.selector_options)
+
+
+def test_a_data_file_can_list_the_values_of_a_test() -> None:
+    tables = '\n[selectors]\noptions = ["sort"]\n\n[selectors.values]\nsort = ["nearest"]\n'
+    target = read_target(data(tables), "9.9.toml", "9.9")
+    assert target.selector_values == (("sort", ("nearest",)),)
+    assert read_target(data(), "9.9.toml", "9.9").selector_values == ()
+
+
+@pytest.mark.parametrize(
+    ("tables", "message"),
+    [
+        ("\n[selectors]\nvalues = 3\n", "`[selectors.values]` must be a table"),
+        (
+            '\n[selectors.values]\nsort = "nearest"\n',
+            "`sort` under `[selectors.values]` must be a list of words",
+        ),
+    ],
+)
+def test_values_of_a_test_that_are_wrong(tables: str, message: str) -> None:
+    with pytest.raises(TargetError) as raised:
+        read_target(data(tables), "9.9.toml", "9.9")
+    assert str(raised.value) == f"9.9.toml: {message}"

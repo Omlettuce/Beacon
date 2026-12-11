@@ -7,7 +7,8 @@ cannot do, and what to do instead where there is something.
 
 - **Java Edition 1.21.1 only.** Every pack is written for that version: data
   pack format 48. Other versions have not been tried. Support for more
-  versions is planned, newer ones first.
+  versions is planned, newer ones first. `target` in `beacon.toml` names the
+  version, and `"1.21.1"` is the only one it takes so far.
 - **Vanilla only.** There is nothing for mods yet. An add-on for the Origins
   mod is planned.
 
@@ -92,6 +93,10 @@ cannot do, and what to do instead where there is something.
 - **A command for server operators builds.** Minecraft's list does not say
   which commands a function may run. `/op` and `/stop` are on it, and
   Minecraft refuses them in a function.
+- **The editor completes the words of a command, not what it names.** It
+  offers commands, their fixed words, selectors and their tests, and the
+  functions of the project. Beacon has no list of the game's blocks, items,
+  entities, objectives or tags, so those are typed by hand.
 - **A command from a mod has to be named.** The build stops at a command
   that Minecraft 1.21.1 does not have, unless `mod_commands` in
   `beacon.toml` names it. Such a command is then not checked at all.

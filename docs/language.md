@@ -19,8 +19,8 @@ Constants, `const for`, `const if`, text (the type `string`), `import`,
 JSON files (`json`) and `${...}` outside commands are new in version 0.2.0
 (milestone 5). They are in sections 2.5, 2.8, 3.1, 3.3 and 6.
 
-The check of raw commands (section 2.9) and the setting `mod_commands` are
-newer than version 0.2.0.
+The check of raw commands (section 2.9) and the settings `mod_commands` and
+`target` are newer than version 0.2.0.
 
 The last section, "Details this draft filled in", lists the points that follow
 from the agreed decisions but were not each confirmed by the owner. Review
@@ -33,7 +33,8 @@ is in `docs/output.md`.
 
 ```
 myproject/
-  beacon.toml        namespace, description, output folder, commands of mods
+  beacon.toml        namespace, description, output folder, Minecraft
+                     version, commands of mods
   src/               Beacon source files (.bcon)
   data/              optional hand-written datapack files, copied as they are
 ```
@@ -1448,6 +1449,27 @@ and that a project names the commands of mods in `mod_commands`.
     the selector has `type=player`. Where it takes one entity, `@a` and `@e`
     are reported unless the selector has `limit=1`, and so is any selector
     with a larger `limit`.
+
+Items 94 to 99 are about the Minecraft version a pack is built for. That
+`beacon.toml` and the command line name it with `target` is task 8.3.1 of
+`TASKS.md`. The rest was chosen while it was built, on 2026-12-12.
+
+94. `target` is the version written in full and in quotes, as in
+    `target = "1.21.1"`. A version Beacon has no data for is an error that
+    lists the versions it has. Nothing is rounded to the nearest one:
+    `"1.21"` is refused.
+95. A project that does not set `target` is built for 1.21.1. `beaconmc init`
+    writes the line.
+96. `--target` on the command line wins over `beacon.toml` for that build.
+    A mistake in the file's own `target` is still reported.
+97. While `target` in `beacon.toml` is wrong, the source is checked as for
+    1.21.1, and no raw command is read (item 88).
+98. A pack that needs something the target version does not have is not
+    built. Each such thing is reported once, at the first function that
+    needs it, with the first version that has it. With the data of 1.21.1
+    alone this cannot happen yet.
+99. In the editor, a project is checked and completed for the version its
+    `target` names, and a file outside a project for 1.21.1.
 
 Two points that were open after milestone 3 were decided by the owner on
 2026-12-08, and are no longer part of this list:
