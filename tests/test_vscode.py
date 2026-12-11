@@ -5,7 +5,9 @@ reads it, so a word added to the language could be left out of it without
 anything failing. These tests are what fails.
 
 What colour each piece of source gets is tested by the extension's own tests,
-which need Node.js: `npm test` in `editors/vscode/`.
+which need Node.js: `npm test` in `editors/vscode/`. So is the code that
+starts the language server. Here the parts of the extension are checked
+against each other and against the compiler.
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from typing import Any, cast
 import pytest
 
 from beaconmc.naming import MODIFIER_WORDS, RESERVED_WORDS, TEST_WORDS
-from beaconmc.project import SOURCE_SUFFIX
+from beaconmc.project import CONFIG_NAME, DATA_FOLDER, SOURCE_SUFFIX
 from harness import REPO
 
 EXTENSION = REPO / "editors" / "vscode"
@@ -143,3 +145,104 @@ def test_the_grammar_has_tests_of_its_own() -> None:
 
 def test_the_extension_carries_the_same_licence() -> None:
     assert (EXTENSION / "LICENSE").read_bytes() == (REPO / "LICENSE").read_bytes()
+
+
+# --- the language server -----------------------------------------------------
+
+
+def _code(name: str) -> str:
+    return (EXTENSION / name).read_text(encoding="utf-8")
+
+
+def _packed(name: str) -> bool:
+    """Whether a file goes into the packaged extension, by `.vscodeignore`."""
+    ignored = [
+        line.strip()
+        for line in _code(".vscodeignore").splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    return not any(
+        Path(name).match(pattern) or name.startswith(pattern.removesuffix("**"))
+        for pattern in ignored
+    )
+
+
+def test_the_code_the_extension_runs_is_in_the_package() -> None:
+    manifest = _manifest()
+    files = [manifest["main"], manifest["browser"]]
+    # What those files load from the extension's own folder.
+    for file in list(files):
+        for found in re.findall(r'require\("(\./[^"]+)"\)', _code(file)):
+            files.append(found + ".js")
+    assert len(files) > 2
+    for file in files:
+        name = file.removeprefix("./")
+        assert (EXTENSION / name).is_file(), name
+        assert _packed(name), f"`.vscodeignore` leaves {name} out"
+    assert not _packed("tests/program.test.js")
+    assert not _packed("beacon-language-0.2.0.vsix")
+
+
+def test_the_libraries_the_extension_needs_are_in_the_package() -> None:
+    """`vsce` packs what `dependencies` lists, unless `.vscodeignore` leaves it out."""
+    assert list(_manifest()["dependencies"]) == ["vscode-languageclient"]
+    assert _packed("node_modules/vscode-languageclient/package.json")
+
+
+def test_the_extension_asks_for_the_editor_its_client_library_needs() -> None:
+    manifest = _manifest()
+    lock = _load(EXTENSION / "package-lock.json")
+    library = lock["packages"]["node_modules/vscode-languageclient"]
+    assert library["version"] == manifest["dependencies"]["vscode-languageclient"]
+    assert manifest["engines"]["vscode"] == library["engines"]["vscode"]
+
+
+def test_the_server_is_started_with_the_command_the_compiler_has() -> None:
+    client = _code("lib/client.js")
+    program = _code("lib/program.js")
+    assert 'args: ["lsp"]' in client
+    assert 'const PROGRAM = "beaconmc";' in program
+    # A `beaconmc` from before the language server is told apart by this.
+    assert '["lsp", "--help"]' in program
+    assert "error.code === 2" in program
+
+
+def test_the_settings_the_code_reads_are_the_settings_the_extension_declares() -> None:
+    properties = _manifest()["contributes"]["configuration"]["properties"]
+    client = _code("lib/client.js")
+    assert 'const SETTINGS = "beacon.server";' in client
+    read = {f"beacon.server.{key}" for key in re.findall(r'settings\.get\("(\w+)"', client)}
+    assert read == set(properties) == {"beacon.server.enabled", "beacon.server.path"}
+    # A folder that is not trusted must not choose the program that is run.
+    capabilities = _manifest()["capabilities"]["untrustedWorkspaces"]
+    assert capabilities["restrictedConfigurations"] == ["beacon.server.path"]
+    assert properties["beacon.server.path"]["scope"] == "machine-overridable"
+
+
+def test_the_command_the_extension_declares_is_the_one_its_code_registers() -> None:
+    contributes = _manifest()["contributes"]
+    [command] = contributes["commands"]
+    assert f'registerCommand("{command["command"]}"' in _code("extension.js")
+    assert command["title"] in _code("lib/client.js"), "a message names the command by its title"
+    # In a browser there is no server to restart.
+    assert contributes["menus"]["commandPalette"] == [
+        {"command": command["command"], "when": "!isWeb"}
+    ]
+
+
+def test_the_server_is_sent_the_files_of_the_language_and_the_settings_file() -> None:
+    [language] = _manifest()["contributes"]["languages"]
+    client = _code("lib/client.js")
+    assert f'{{ scheme: "file", language: "{language["id"]}" }}' in client
+    assert f'{{ scheme: "file", pattern: "**/{CONFIG_NAME}" }}' in client
+    assert f'"**/*{SOURCE_SUFFIX}", "**/{CONFIG_NAME}", "**/{DATA_FOLDER}/**"' in client
+    assert _manifest()["activationEvents"] == [f"workspaceContains:**/{CONFIG_NAME}"]
+
+
+def test_the_page_of_the_extension_names_its_settings_and_its_command() -> None:
+    page = _code("README.md")
+    contributes = _manifest()["contributes"]
+    for setting in contributes["configuration"]["properties"]:
+        assert f"`{setting}`" in page, setting
+    assert contributes["commands"][0]["title"] in page
+    assert "pip install beaconmc" in page

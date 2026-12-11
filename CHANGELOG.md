@@ -11,6 +11,46 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+
+- The build checks Minecraft commands. Every line that starts with `/` is
+  read against the list of commands of Minecraft 1.21.1, the one the game's
+  own data generator writes, and a command the game would refuse is reported
+  with its place and a hint: a misspelt command or word, a command that
+  stops early or runs on too long, a number outside what the command takes,
+  a selector, position or piece of NBT that is put together wrongly. The
+  check does not look up what a command names, and it leaves JSON text,
+  blocks and items with their states, NBT paths and particles to Minecraft.
+  [Known limits](docs/limits.md#commands) has the list.
+- `mod_commands` in `beacon.toml` names the commands that mods add, as in
+  `mod_commands = ["power", "origin"]`. A command that starts with one of
+  them, at the start of a line or after `run`, goes into the pack without
+  being read. `beaconmc init` writes the line as a comment.
+- `beaconmc lsp`, a language server. An editor that runs it shows the errors
+  and warnings of a build while you type, for the text as it is in the
+  editor, saved or not. It also jumps to where a name is declared, says what
+  a name is, and completes names. It speaks the Language Server Protocol
+  over standard input and output and writes nothing to disk.
+- The Visual Studio Code extension starts the language server by itself
+  when `beaconmc` is installed: mistakes are underlined in `.bcon` files and
+  in `beacon.toml`, "Go to Definition" and the text shown at a name work,
+  and names are completed. Two settings, `beacon.server.enabled` and
+  `beacon.server.path`, turn it off or say where `beaconmc` is, and the
+  command "Beacon: Restart Language Server" starts it again. Without
+  `beaconmc` the extension colours as before and says what is missing.
+
+### Changed
+
+- **Breaking:** a command that Minecraft 1.21.1 would refuse stops the
+  build. 0.2.0 wrote every command into the pack as it was. Correct the
+  command. If it is a command of a mod, name it in `mod_commands`. If
+  Minecraft does accept it, that is a bug in the check: please report it,
+  and list the command's first word in `mod_commands` until it is fixed.
+- A setting in `beacon.toml` that Beacon does not know is still an error,
+  and its hint now lists `mod_commands` among the settings.
+- The Visual Studio Code extension needs Visual Studio Code 1.91 or newer.
+  It was 1.75.
+
 ## 0.2.0 - 2026-12-11
 
 What can be worked out while the pack is built: constants, text, loops and

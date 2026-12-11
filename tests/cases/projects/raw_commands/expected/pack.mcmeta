@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "Raw commands of many kinds, read against Minecraft's own list"
+  }
+}

@@ -1,0 +1,301 @@
+src/main.bcon:7:6: error: Minecraft 1.21.1 has no command `scorebord`
+    7 |     /scorebord players set @s kills 0
+      |      ^^^^^^^^^
+  hint: Did you mean `scoreboard`?
+
+src/main.bcon:8:6: error: Minecraft 1.21.1 has no command `Say`
+    8 |     /Say hello
+      |      ^^^
+  hint: Did you mean `say`?
+
+src/main.bcon:9:6: error: Minecraft 1.21.1 has no command `frobnicate`
+    9 |     /frobnicate now
+      |      ^^^^^^^^^^
+  hint: If a mod adds this command, name it in beacon.toml: `mod_commands = ["frobnicate"]`.
+
+src/main.bcon:10:6: error: a command is written without a slash here
+   10 |     //say hi
+      |      ^
+  hint: Only the slash at the start of the line marks a command.
+
+src/main.bcon:11:24: error: a command is written without a slash here
+   11 |     /execute as @a run /say hi
+      |                        ^
+  hint: After `run`, write the command without its slash, as in `run say hello`.
+
+src/main.bcon:15:23: error: this command is not finished
+   15 |     /execute as @a run
+      |                       ^
+  hint: After `execute as @a run` comes a command, such as `say hello`.
+
+src/main.bcon:16:19: error: this command is not finished
+   16 |     /execute as @a
+      |                   ^
+  hint: After `execute as @a` comes `align`, `anchored`, `as`, `at`, `facing`, `if`, `in`, `on`, `positioned`, `rotated`, `run`, `store`, `summon` or `unless`.
+
+src/main.bcon:17:37: error: this command is not finished
+   17 |     /scoreboard players set @s kills
+      |                                     ^
+  hint: After `scoreboard players set @s kills` comes a whole number (`<score>`).
+
+src/main.bcon:18:25: error: `sett` cannot follow `scoreboard players`
+   18 |     /scoreboard players sett @s kills 0
+      |                         ^^^^
+  hint: Did you mean `set`?
+
+src/main.bcon:19:20: error: `whenever` cannot follow `execute as @a`
+   19 |     /execute as @a whenever @s run say hi
+      |                    ^^^^^^^^
+  hint: What can follow: `align`, `anchored`, `as`, `at`, `facing`, `if`, `in`, `on`, `positioned`, `rotated`, `run`, `store`, `summon` or `unless`.
+
+src/main.bcon:20:40: error: `extra words` is more than this command takes
+   20 |     /scoreboard players set @s kills 0 extra words
+      |                                        ^^^^^^^^^^^
+  hint: `scoreboard players set @s kills 0` is a whole command already.
+
+src/main.bcon:21:11: error: `5` is more than this command takes
+   21 |     /seed 5
+      |           ^
+  hint: `seed` is a whole command already.
+
+src/main.bcon:22:16: error: there are two spaces in a row here
+   22 |     /scoreboard  players set @s kills 0
+      |                ^^
+  hint: Minecraft allows one space between the parts of a command.
+
+src/main.bcon:23:25: error: this quote is never closed
+   23 |     /tellraw @a {"text":"unclosed}
+      |                         ^
+  hint: Close it on the same line. A command only carries on onto the next line after a backslash.
+
+src/main.bcon:24:13: error: this `[` is never closed
+   24 |     /kill @e[type=cow
+      |             ^
+  hint: Close it on the same line. A command only carries on onto the next line after a backslash.
+
+src/main.bcon:25:30: error: this `[` is never closed
+   25 |     /data merge entity @s {a:[1,2}
+      |                              ^
+  hint: Close it on the same line. A command only carries on onto the next line after a backslash.
+
+src/main.bcon:29:32: error: expected `true` or `false` for `<hideParticles>`, but found `yes`
+   29 |     /effect give @s speed 10 1 yes
+      |                                ^^^
+
+src/main.bcon:30:38: error: expected a whole number for `<score>`, but found `ten`
+   30 |     /scoreboard players set @s kills ten
+      |                                      ^^^
+
+src/main.bcon:31:38: error: expected a whole number for `<score>`, but found `1.5`
+   31 |     /scoreboard players set @s kills 1.5
+      |                                      ^^^
+  hint: A decimal point is not allowed here.
+
+src/main.bcon:32:38: error: `99999999999` is too large for `<score>`: the most is `2147483647`
+   32 |     /scoreboard players set @s kills 99999999999
+      |                                      ^^^^^^^^^^^
+
+src/main.bcon:33:30: error: `300` is too large for `<amplifier>`: the most is `255`
+   33 |     /effect give @s speed 10 300
+      |                              ^^^
+
+src/main.bcon:34:27: error: `-5` is too small for `<seconds>`: the least is `1`
+   34 |     /effect give @s speed -5
+      |                           ^^
+  hint: `infinite` can stand here instead.
+
+src/main.bcon:35:65: error: expected a number for `<volume>`, but found `loud`
+   35 |     /playsound minecraft:block.note_block.pling master @s ~ ~ ~ loud
+      |                                                                 ^^^^
+
+src/main.bcon:36:20: error: expected a time for `<duration>`, but found `soon`
+   36 |     /weather clear soon
+      |                    ^^^^
+  hint: A time is a number of ticks, or a number with `s` for seconds or `d` for days in the game, as in `10s`.
+
+src/main.bcon:37:15: error: expected a time for `<time>`, but found `5x`
+   37 |     /time add 5x
+      |               ^^
+  hint: A time is a number of ticks, or a number with `s` for seconds or `d` for days in the game, as in `10s`.
+
+src/main.bcon:38:20: error: `0` is too short for `<duration>`: the least is `1`
+   38 |     /weather clear 0
+      |                    ^
+
+src/main.bcon:39:40: error: expected a range of whole numbers for `<range>`, but found `1...5`
+   39 |     /execute if score @s kills matches 1...5 run say x
+      |                                        ^^^^^
+  hint: A range is written `5`, `1..5`, `..5` or `1..`.
+
+src/main.bcon:43:17: error: `tail#1` cannot be used for `<name>`
+   43 |     /tag @s add tail#1
+      |                 ^^^^^^
+  hint: Only letters, digits, `_`, `-`, `.` and `+` can be used in this word.
+
+src/main.bcon:44:15: error: `survivl` cannot be used for `<gamemode>`
+   44 |     /gamemode survivl
+      |               ^^^^^^^
+  hint: Did you mean `survival`?
+
+src/main.bcon:45:15: error: `hardcore` cannot be used for `<gamemode>`
+   45 |     /gamemode hardcore @a
+      |               ^^^^^^^^
+  hint: What fits here: `adventure`, `creative`, `spectator` or `survival`.
+
+src/main.bcon:46:15: error: expected a time for `<time>`, but found `nooon`
+   46 |     /time set nooon
+      |               ^^^^^
+  hint: Did you mean `noon`?
+
+src/main.bcon:47:15: error: `Test:Main/Names` is not a name Minecraft accepts for `<name>`
+   47 |     /function Test:Main/Names
+      |               ^^^^^^^^^^^^^^^
+  hint: A name such as `minecraft:stone` is written in lowercase, with only `a-z`, `0-9`, `_`, `-`, `.` and `/`, and at most one `:`.
+
+src/main.bcon:51:12: error: a position needs three coordinates, and this has only two
+   51 |     /tp @s ~ ~
+      |            ^^^
+  hint: `~ ~ ~` is the place the command runs at.
+
+src/main.bcon:52:16: error: `x` is not a coordinate
+   52 |     /tp @s ~ ~ x
+      |                ^
+  hint: A coordinate is a number, or `~` or `^` with a number straight after it if one is needed, as in `~1.5`.
+
+src/main.bcon:53:14: error: `^` cannot be mixed with `~` or plain numbers in one position
+   53 |     /tp @s ^ ~ ~
+      |              ^
+  hint: Use `^` for all three coordinates, as in `^ ^ ^1`, or for none of them.
+
+src/main.bcon:54:13: error: there are two spaces in a row here
+   54 |     /tp @s ~  ~ ~
+      |             ^^
+  hint: Minecraft allows one space between the parts of a command.
+
+src/main.bcon:55:19: error: `0.5` must be a whole number here
+   55 |     /setblock ~ ~ 0.5 stone
+      |                   ^^^
+  hint: A block position counts whole blocks. A decimal is only allowed after `~` or `^`, as in `~0.5`.
+
+src/main.bcon:56:24: error: a rotation needs two angles, and this has only one
+   56 |     /teleport @s ~ ~ ~ ~
+      |                        ^
+  hint: `facing` can stand here instead.
+
+src/main.bcon:57:26: error: `up` is not an angle
+   57 |     /teleport @s ~ ~ ~ ~ up
+      |                          ^^
+  hint: An angle is a number, or `~` with a number straight after it, as in `~90`.
+
+src/main.bcon:58:20: error: this position needs two coordinates, and this has only one
+   58 |     /forceload add ~
+      |                    ^
+
+src/main.bcon:62:27: error: expected NBT in braces for `<nbt>`, but found `NoAI:1b`
+   62 |     /data merge entity @s NoAI:1b
+      |                           ^^^^^^^
+  hint: NBT is written in braces, as in `{Invisible:1b}`.
+
+src/main.bcon:63:33: error: expected `:` after the name `NoAI`
+   63 |     /data merge entity @s {NoAI 1b}
+      |                                 ^
+  hint: Each entry in NBT is a name, a `:` and a value, as in `{Invisible:1b}`.
+
+src/main.bcon:64:33: error: a value is missing here
+   64 |     /data merge entity @s {NoAI:}
+      |                                 ^
+
+src/main.bcon:65:28: error: a name is missing here
+   65 |     /data merge entity @s {:1b}
+      |                            ^
+
+src/main.bcon:66:31: error: `minecraft:stone` needs quotes
+   66 |     /data merge entity @s {id:minecraft:stone}
+      |                               ^^^^^^^^^^^^^^^
+  hint: In NBT, text that has anything but letters, digits, `_`, `-`, `.` and `+` in it goes in quotes, as in `"minecraft:stone"`.
+
+src/main.bcon:67:32: error: expected `,` or `}` here
+   67 |     /data merge entity @s {a:1 b:2}
+      |                                ^
+
+src/main.bcon:68:32: error: this NBT is complete before `}`
+   68 |     /data merge entity @s {a:1}}
+      |                                ^
+  hint: Remove what follows it, or put a space before the next part of the command.
+
+src/main.bcon:69:54: error: expected `,` or `]` here
+   69 |     /data modify storage test:data list set value [1 2]
+      |                                                      ^
+
+src/main.bcon:73:11: error: `@x` is not a selector
+   73 |     /kill @x
+      |           ^^
+  hint: The selectors are `@a`, `@e`, `@n`, `@p`, `@r` and `@s`.
+
+src/main.bcon:74:23: error: a selector ends at its `]`, but `x` follows it
+   74 |     /kill @e[type=cow]x
+      |                       ^
+  hint: Put a space after the `]`.
+
+src/main.bcon:75:14: error: `type` has no `=`
+   75 |     /kill @e[type]
+      |              ^^^^
+  hint: Each test in a selector is a name, `=` and a value, as in `type=zombie`.
+
+src/main.bcon:76:14: error: a selector has no test called `typ` in Minecraft 1.21.1
+   76 |     /kill @e[typ=cow]
+      |              ^^^
+  hint: Did you mean `type`?
+
+src/main.bcon:77:14: error: a selector has no test called `family` in Minecraft 1.21.1
+   77 |     /kill @e[family=monster]
+      |              ^^^^^^
+  hint: The tests are `advancements`, `distance`, `dx`, `dy`, `dz`, `gamemode`, `level`, `limit`, `name`, `nbt`, `predicate`, `scores`, `sort`, `tag`, `team`, `type`, `x`, `x_rotation`, `y`, `y_rotation` and `z`.
+
+src/main.bcon:78:12: error: `@e[type=cow]` can match several entities, and only one is allowed for `<destination>`
+   78 |     /tp @s @e[type=cow]
+      |            ^^^^^^^^^^^^
+  hint: Add `limit=1` to the selector.
+
+src/main.bcon:79:24: error: `@e` can match entities that are not players, and only players are allowed for `<target>`
+   79 |     /gamemode creative @e
+      |                        ^^
+  hint: Use `@a`, `@p` or `@r`, or add `type=player` to the selector.
+
+src/main.bcon:80:11: error: `my#name` is not a selector or a player name
+   80 |     /kill my#name
+      |           ^^^^^^^
+  hint: A selector starts with `@`, as in `@s`. A player name has only letters, digits and `_`.
+
+src/main.bcon:84:30: error: `300` is too large for `<amplifier>`: the most is `255`
+   84 |     /effect give @s speed 10 ${LEVEL}
+      |                              ^^^^^^^^
+  hint: With its `${...}` parts filled in, the command reads `effect give @s speed 10 300`.
+
+src/main.bcon:85:11: error: `@x` is not a selector
+   85 |     /kill ${WHO}
+      |           ^^^^^^
+  hint: The selectors are `@a`, `@e`, `@n`, `@p`, `@r` and `@s`. With its `${...}` parts filled in, the command reads `kill @x`.
+
+src/main.bcon:86:37: error: `300` is too large for `<amplifier>`: the most is `255`
+   86 |     /effect give @s speed ${amount} 300
+      |                                     ^^^
+
+src/main.bcon:87:48: error: `more` is more than this command takes
+   87 |     /scoreboard players set @s kills ${amount} more
+      |                                                ^^^^
+  hint: `scoreboard players set @s kills ${...}` is a whole command already.
+
+src/main.bcon:89:9: error: expected `true` or `false` for `<hideParticles>`, but found `yes`
+   89 |         yes
+      |         ^^^
+
+src/main.bcon:91:34: error: `256` is too large for `<amplifier>`: the most is `255`, in the copy where `i` is 256
+   91 |         /effect give @s speed 10 ${i}
+      |                                  ^^^^
+  hint: With its `${...}` parts filled in, the command reads `effect give @s speed 10 256`.
+
+src/main.bcon:95:10: error: Minecraft 1.21.1 has no command `scorebord`
+   95 |         /scorebord players set @s kills 0
+      |          ^^^^^^^^^
+  hint: Did you mean `scoreboard`?

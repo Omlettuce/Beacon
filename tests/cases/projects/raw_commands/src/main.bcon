@@ -1,0 +1,123 @@
+# Raw commands of many kinds, all of which Minecraft 1.21.1 accepts. The
+# build reads each one against the game's own list of commands.
+
+const int SEGMENTS = 3
+const string TAG = "tail"
+const string LOGS = "#minecraft:logs"
+
+entity int kills
+
+void text() {
+    /say hello there, it's me
+    /tellraw @a {"text":"Score: ","extra":[{"score":{"name":"@s","objective":"kills"}}]}
+    /tellraw @a ["",{"text":"a b"},{"selector":"@e[type=cow, limit=1]"}]
+    /title @a actionbar {"text":"Ready","color":"green"}
+    /title @a times 10 70 20
+    /me waves
+}
+
+void scores() {
+    /scoreboard players set #fake rawcmd.vars 5
+    /scoreboard players set $temp rawcmd.vars -5
+    /scoreboard players operation #x rawcmd.vars >< #y rawcmd.vars
+    /scoreboard players reset * rawcmd.vars
+    /scoreboard objectives add deaths deathCount "Deaths so far"
+    /scoreboard objectives setdisplay sidebar.team.red deaths
+}
+
+void contexts() {
+    /execute as @a at @s if block ~ ~-1 ~ ${LOGS} run setblock ~ ~ ~ minecraft:stone
+    /execute if score @s rawcmd.vars matches 1.. run say hi
+    /execute unless entity @e[type=minecraft:zombie,distance=..5] run return 1
+    /execute store result score @s rawcmd.vars run data get entity @s Pos[0] 100
+    /execute store result storage rawcmd:data tmp.value int 1 run scoreboard players get @s rawcmd.vars
+    /execute positioned ^ ^ ^0.1 rotated ~ ~ anchored eyes facing entity @p feet run tp @s ~ ~ ~
+    /execute positioned ~0.5 ~ ~-0.5 align xyz in minecraft:the_nether run summon minecraft:pig
+    /execute if items entity @s weapon.mainhand minecraft:stick run say stick
+    /execute if predicate {"condition":"minecraft:random_chance","chance":0.5} run say lucky
+    /execute if data entity @s SelectedItem.components."minecraft:custom_data".tail run say tail
+    /execute if blocks ~ ~ ~ ~1 ~1 ~1 ~ ~5 ~ masked run say same
+    /execute as @e[type=!player,nbt={Tags:["a b"]},name="Some Name",sort=nearest,limit=3] run say x
+    /execute as @a[x=1,y=2,z=3,dx=1,dy=1,dz=1,x_rotation=-90..0,team=,tag=!a] run say x
+    /return run scoreboard players get @s rawcmd.vars
+}
+
+void entities() {
+    /tp @s @p
+    /tp 0 64 0
+    /tp @s 0.5 64 -0.5 90 0
+    /tp @e[type=cow] ~ ~1 ~ facing entity @p eyes
+    /teleport @s ^ ^ ^5
+    /kill
+    /kill @e[type=item]
+    /give @s minecraft:diamond_sword[minecraft:enchantments={levels:{"minecraft:sharpness":5}}] 1
+    /effect give @s minecraft:speed 10 1 true
+    /effect give @s speed infinite 255
+    /summon minecraft:armor_stand ~ ~ ~ {Invisible:1b,Tags:["tail","seg_0"],Pose:{Head:[0f,90f,0f]}}
+    /summon zombie
+    /gamemode creative @a
+    /gamemode creative @e[type=player]
+    /damage @s 5 minecraft:magic by @p
+    /ride @s mount @e[type=pig,limit=1,sort=nearest]
+    /attribute @s minecraft:generic.max_health base set 40
+}
+
+void storage() {
+    /data merge entity @s {NoAI:1b, Silent: 1b}
+    /data modify storage rawcmd:data path set value [I;1,2,3]
+    /data modify storage rawcmd:data path set value "text with spaces"
+    /data modify storage rawcmd:data list append value {a:1}
+    /data get entity @s Inventory[{Slot:0b}].id
+    /function rawcmd:main/text
+    /function #rawcmd:group
+    /function rawcmd:main/text {amount:5}
+    /schedule function rawcmd:main/text 5s append
+    /item replace entity @s armor.head with minecraft:carved_pumpkin
+    /loot give @s loot {pools:[{rolls:1,entries:[{type:"minecraft:item",name:"minecraft:stick"}]}]}
+}
+
+void world() {
+    /setblock ~ ~ ~ minecraft:chest[facing=north]{Items:[]} replace
+    /fill ~-1 ~ ~-1 ~1 ~ ~1 minecraft:air replace #minecraft:logs
+    /particle minecraft:flame ~ ~1 ~ 0 0 0 0.01 5 force @a
+    /particle dust{color:[1.0,0.0,0.0],scale:1} ~ ~ ~
+    /playsound minecraft:block.note_block.pling master @a ~ ~ ~ 1 1.5 0
+    /time set day
+    /time set 6000
+    /time add 1d
+    /weather clear 10s
+    /gamerule doDaylightCycle false
+    /forceload add ~ ~
+    /spreadplayers ~ ~ 1 20 under 100 true @e[type=cow]
+    /setworldspawn 0 64 0 ~
+    /random value 1..6
+    /clone 0 0 0 1 1 1 5 5 5 masked move
+}
+
+# A command that runs over several lines is read as the one line it becomes.
+void long() {
+    /summon minecraft:block_display ~ ~1 ~ \
+        {block_state:{Name:"minecraft:stone"},Tags:["${TAG}"]}
+    /execute as @e[tag=${TAG}] at @s \
+        run tp @s ~ ~0.1 ~
+}
+
+# What is known while building is pasted in before the command is read. A
+# value from the game is a whole number, and the piece that holds it is not
+# read further.
+void pasted(int amount) {
+    const for (int i = 0; i < SEGMENTS; i += 1) {
+        /tag @s add ${TAG}_${i}
+        /effect give @s speed 10 ${i * 100}
+    }
+    /scoreboard players set @s rawcmd.vars ${amount}
+    /tp @s ~${amount} ~ ~
+    /effect give @s speed ${amount} ${amount}
+    /summon minecraft:marker ~ ~ ~ {data:{n:${amount}}}
+    /execute as @e[tag=${TAG}_${amount},limit=1] run say ${amount}
+    /say \${amount} is written as it stands
+}
+
+on load {
+    pasted(2)
+}

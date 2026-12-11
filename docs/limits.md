@@ -71,12 +71,32 @@ cannot do, and what to do instead where there is something.
 
 ## Commands
 
-- **Beacon does not check Minecraft commands.** A line that starts with `/`,
-  the header of an `as` or `at` block and a test such as
-  `entity @e[type=zombie]` go to Minecraft as you wrote them. A mistake in
-  one shows up when Minecraft loads the pack: look in `logs/latest.log`.
-- **Function names inside commands are not checked either.**
+- **A command is checked, but not all of it.** A line that starts with `/`
+  is read against the list of commands of Minecraft 1.21.1: its words, its
+  numbers, selectors, positions and NBT. These parts are not looked into,
+  and a mistake in one shows up when Minecraft loads the pack. Look in
+  `logs/latest.log`.
+  - JSON text, as in `tellraw` and `title`.
+  - A block or an item with its states and components, as in
+    `minecraft:chest[facing=north]`.
+  - An NBT path, a particle with its options, an item slot, a scoreboard
+    criterion and a display slot.
+  - The values of the tests in a selector. `@e[distance=near]` builds. The
+    names of the tests are checked.
+- **Nothing that is named is looked up.** Whether a function, an objective,
+  a tag, an item, a block or an effect exists is not checked.
   `/function mypack:main/dsah` builds.
+- **Headers, tests and moves are not checked.** The header of an `as` or
+  `at` block, a test such as `entity @e[type=zombie]` and the move of a loop
+  go to Minecraft as you wrote them.
+- **A command for server operators builds.** Minecraft's list does not say
+  which commands a function may run. `/op` and `/stop` are on it, and
+  Minecraft refuses them in a function.
+- **A command from a mod has to be named.** The build stops at a command
+  that Minecraft 1.21.1 does not have, unless `mod_commands` in
+  `beacon.toml` names it. Such a command is then not checked at all.
+- **A macro line written by hand is not checked.** That is a command whose
+  first character is `$`.
 - **A value from the game in a header, a test, a selector or a move costs a
   function call.** `as @e[distance=..${reach}] { ... }` with a variable is
   built as a macro function of one line, which Minecraft has to read when
@@ -158,14 +178,23 @@ What is planned, in this order:
 1. An add-on for the Origins mod.
 2. Decimal numbers, positions and maths for animation.
 3. More Minecraft versions.
-4. Functions that may call themselves, checking of commands, and an editor
-   extension that finds mistakes as you type.
+4. Functions that may call themselves, and checking of more of each
+   command.
 
 ## Editor support
 
-The Visual Studio Code extension colours `.bcon` files. It does not find
-mistakes or complete names. `beaconmc build` and `beaconmc watch` report
-mistakes.
+The Visual Studio Code extension colours `.bcon` files. With Beacon
+installed it also shows the mistakes a build would report while you type,
+jumps to where a name is declared, says what a name is and completes names.
+
+- It does not complete or explain Minecraft's commands. Inside a command,
+  names are completed only in a `${...}`.
+- It does not rename a name everywhere, list where a name is used, or
+  format a file.
+- A `.bcon` file that is not under `src/` of a project is checked on its
+  own. It cannot reach other files, and no command of a mod is known for it.
+- Another editor can run `beaconmc lsp` for the same help. Only Visual
+  Studio Code has been tried.
 
 ## How far it has been tested
 

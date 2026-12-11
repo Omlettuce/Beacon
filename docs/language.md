@@ -19,6 +19,9 @@ Constants, `const for`, `const if`, text (the type `string`), `import`,
 JSON files (`json`) and `${...}` outside commands are new in version 0.2.0
 (milestone 5). They are in sections 2.5, 2.8, 3.1, 3.3 and 6.
 
+The check of raw commands (section 2.9) and the setting `mod_commands` are
+newer than version 0.2.0.
+
 The last section, "Details this draft filled in", lists the points that follow
 from the agreed decisions but were not each confirmed by the owner. Review
 those first.
@@ -30,7 +33,7 @@ is in `docs/output.md`.
 
 ```
 myproject/
-  beacon.toml        namespace, description, output folder
+  beacon.toml        namespace, description, output folder, commands of mods
   src/               Beacon source files (.bcon)
   data/              optional hand-written datapack files, copied as they are
 ```
@@ -186,8 +189,8 @@ line is written into the datapack without the slash.
 /effect give @s minecraft:speed 2 3 true
 ```
 
-Beacon does not check the command in v0.1. A mistake in it shows up when
-Minecraft loads the pack.
+The build reads the command against Minecraft's own list of commands and
+reports one that the game would refuse (section 2.9).
 
 A command line cannot end with a comment: a `#` is part of the command.
 
@@ -316,7 +319,99 @@ build error. Text that holds `$(` cannot be pasted in beside a value from the
 game.
 
 Apart from its `${...}` parts, the text is still passed to Minecraft
-unchecked.
+unchecked. The check of section 2.9 reads raw commands only.
+
+### 2.9 How a command is checked
+
+Minecraft refuses to load a function file that has one command in it that it
+cannot read, and then none of the file's commands run. So the build reads
+every raw command the way the game does, and a command that does not fit is
+a build error.
+
+```
+/scorebord players set @s kills 0
+```
+
+```
+src/main.bcon:2:6: error: Minecraft 1.21.1 has no command `scorebord`
+    2 |     /scorebord players set @s kills 0
+      |      ^^^^^^^^^
+  hint: Did you mean `scoreboard`?
+```
+
+**What it is read against.** The list of commands of Minecraft 1.21.1, with
+what each one takes, word by word. It is the list the game's own data
+generator writes, and it comes with Beacon. Nothing is asked of a running
+game.
+
+**What is checked.**
+
+- The first word is a command of that version.
+- Each word after it is one the command takes at that place, and the command
+  is neither cut short nor longer than the game reads.
+- There is exactly one space between two pieces. Minecraft refuses two.
+- Every `[`, `{` and quote is closed.
+- A value has the form the game asks for, for these kinds of value:
+
+| Kind of value | What is checked |
+|---|---|
+| Whole number, decimal number | That it is a number, and not below the least or above the most the command gives: the amplifier of `effect give` is 0 to 255 |
+| `true` or `false` | That it is one of the two |
+| Selector | The letter after `@`; the name of each test between the brackets and that it has an `=`; that nothing follows the `]`. Where a command takes one entity only, or players only, a selector that can match more is reported |
+| Position, rotation | Three coordinates, or two; each one a number, or `~` or `^` with a number; `^` not mixed with the others; whole numbers for a block position |
+| NBT | Braces and brackets, `name:value` pairs, commas, and quotes around text that needs them |
+| A name such as `minecraft:stone`, a function, a dimension | The characters it may have, and at most one `:` |
+| Time | A number that is not negative, with `t`, `s` or `d` or nothing after it, and not shorter than the command allows |
+| Range | `5`, `1..5`, `1..` or `..5`, where the command takes whole numbers |
+| A word from a fixed list | Game modes, colours, `eyes` or `feet`, the operations of `scoreboard players operation`, the axes after `align`, and a few more |
+| Objective, team, tag and other single words | The characters the word may have |
+
+**What is not checked.** The build reports only what the game is known to
+refuse.
+
+- Whether a thing that is named exists: a function, an objective, a tag, an
+  item, a block, an entity type, an effect. `/function mypack:main/dsah`
+  builds.
+- The inside of these kinds of value, which are only measured from their
+  first character to their last: text written as JSON, as in `tellraw`; a
+  block or an item with its states and components; an NBT path; a particle
+  with its options; an item slot; a scoreboard criterion or display slot.
+- The values of the tests in a selector. `@e[distance=near]` builds.
+- Whether a function is allowed to run the command. The game's list does not
+  say. A command for server operators, such as `/op`, builds.
+
+**Values that are pasted in.** A command is read as it goes into the pack,
+after every `${...}` on a constant or on text is filled in. A mistake that
+only shows then is reported at the `${...}`, with the finished command in
+the hint. Inside a `const for` the message names the step.
+
+**Values from the game.** A `${...}` on a value from the game stands for a
+whole number that is not known while building. The piece of the command that
+holds it is not looked into: `/effect give @s speed ${seconds}` is not
+checked against the least and the most. It is never taken for a fixed word,
+so `/scoreboard players ${n} ...` is an error. The pieces around it are
+checked as usual.
+
+**Lines that are not read.**
+
+- A command whose first character is `$`, which is a macro line written by
+  hand.
+- A command that a mod adds. The project names such commands in
+  `beacon.toml`:
+
+  ```toml
+  mod_commands = ["power", "origin", "resource"]
+  ```
+
+  Each entry is the first word of a command, without the slash. A raw
+  command that starts with one of them goes into the pack as it is written.
+  So does the rest of a line from such a word after `run`:
+  `/execute as @a run power grant @s mypack:tail` is read up to `run`. A
+  command of Minecraft's own can be listed too, when a mod changes what it
+  takes.
+
+A command that is not in the list of commands and not in `mod_commands` is
+an error, and its hint shows the line to add to `beacon.toml`.
 
 ## 3. Declarations and statements
 
@@ -1072,8 +1167,8 @@ They are in the sections above (2.5, 2.8, 3.1, 3.3 and 6) and in version
 - Values in the game are an `int` or a `bool`, nothing else. Text exists only
   while the pack is built (section 3.3).
 - No recursion.
-- Raw commands, context block headers, moves, selectors and Minecraft tests
-  are passed to Minecraft unchecked.
+- Context block headers, moves, selectors and Minecraft tests are passed to
+  Minecraft unchecked. Raw commands are checked as far as section 2.9 says.
 - A value from the game that is inserted into a header, a test, a move or a
   selector costs a function call each time the line runs (section 2.8).
 - A JSON file declared with `json` is in the project's own namespace, under
@@ -1320,6 +1415,39 @@ macro. These points fill in the rest, and all of them are in section 2.8:
     Version 0.1.0 gave none there.
 82. The comment at the top of a generated function shows the header as it
     was written, with its `${...}`, not as it was built.
+
+Items 83 to 93 are about the check of raw commands (section 2.9). The owner
+decided on 2026-12-11 that a command the game would refuse is a build error,
+and that a project names the commands of mods in `mod_commands`.
+
+83. One problem is reported for a command: the one that is furthest along
+    it. Where the game could read a piece in more than one way, as after
+    `tp @s`, every way is tried first.
+84. A command whose first character is `$` is not read at all.
+85. A `${...}` on a value from the game is never taken for a fixed word of
+    a command, although the value could be read as one in the game.
+86. The piece of a command that holds a value from the game is not checked,
+    its plain text included: `/tp @s ~${n} ~ ~x` is reported for the `~x`,
+    and `/tag @s add a#${n}` is not reported.
+87. In a block that a `const if` leaves out, a mistake in a command without
+    `${...}` is still reported, as every other mistake there is. One in a
+    command with a `${...}` is not, because the value that was pasted in may
+    be the reason the block is left out.
+88. While `beacon.toml` has a mistake, no raw command is read: which
+    commands a mod adds is not known then.
+89. An entry of `mod_commands` is any text without a space or a slash. It is
+    compared with the first word of a command as it is written, capitals
+    included.
+90. A command of Minecraft's own may be listed in `mod_commands`, and is
+    then not read either.
+91. Two spaces in a row are an error everywhere but in a message, such as
+    the text after `say`, where they are part of the text.
+92. A comma before the closing `}` or `]` of NBT, as in `{a:1,}`, is not
+    reported. Whether 1.21.1 takes it was not checked.
+93. Where a command takes players only, `@e` and `@n` are reported unless
+    the selector has `type=player`. Where it takes one entity, `@a` and `@e`
+    are reported unless the selector has `limit=1`, and so is any selector
+    with a larger `limit`.
 
 Two points that were open after milestone 3 were decided by the owner on
 2026-12-08, and are no longer part of this list:

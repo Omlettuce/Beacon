@@ -1,0 +1,2 @@
+namespace = "rawcmd"
+description = "Raw commands of many kinds, read against Minecraft's own list"

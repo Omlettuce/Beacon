@@ -821,7 +821,7 @@ class _Parser:
         self._check_no_macro(
             token, parts, "command", "it, or put that part in a command of its own"
         )
-        return Command(token.text, token.span, parts)
+        return Command(token.text, token.span, parts, token.origins)
 
     def _check_no_macro(
         self, token: Token, parts: tuple[str | Insert, ...], what: str, remove: str

@@ -85,6 +85,10 @@ class Token:
     reported: bool = False
     """Whether the lexer has already reported a mistake inside this token, so
     that the parser can leave the statement without a second message."""
+    origins: tuple[tuple[int, ...], ...] = ()
+    """For a command: one entry for each part. For plain text it says where
+    each of its characters is in the file, which is not one stretch when the
+    command runs over several lines. For a `${...}` it is empty."""
 
 
 SELECTOR_LETTERS = "spraen"
@@ -341,7 +345,9 @@ class _Lexer:
 
         errors = self._diagnostics.error_count
         inside = range(start, close)
-        parts, _ = self._command_parts([text[index] for index in inside], list(inside), json=True)
+        parts, _, _ = self._command_parts(
+            [text[index] for index in inside], list(inside), json=True
+        )
         self._tokens.append(
             Token(
                 TokenKind.JSON_TEXT,
@@ -432,7 +438,7 @@ class _Lexer:
         origins = self._origins
         inside = range(start, end)
         errors = self._diagnostics.error_count
-        parts, _ = self._command_parts(
+        parts, _, _ = self._command_parts(
             [self._text[index] for index in inside],
             list(inside) if origins is None else [origins[index] for index in inside],
             place=place,
@@ -665,7 +671,7 @@ class _Lexer:
 
         origins = self._origins
         inside = range(start + 1, close)
-        parts, _ = self._command_parts(
+        parts, _, _ = self._command_parts(
             [text[index] for index in inside],
             list(inside) if origins is None else [origins[index] for index in inside],
             quoted=True,
@@ -767,8 +773,9 @@ class _Lexer:
                 self._file.span(slash, slash + 1),
                 "Write the Minecraft command after the slash, such as `/say hello`.",
             )
-        parts, written = self._command_parts(chars, origins)
-        self._tokens.append(Token(TokenKind.COMMAND, written, self._file.span(slash, stop), parts))
+        parts, written, places = self._command_parts(chars, origins)
+        span = self._file.span(slash, stop)
+        self._tokens.append(Token(TokenKind.COMMAND, written, span, parts, origins=places))
         return line_end
 
     def _command_parts(
@@ -779,7 +786,7 @@ class _Lexer:
         quoted: bool = False,
         json: bool = False,
         place: str = "command",
-    ) -> tuple[tuple[str | Insertion, ...], str]:
+    ) -> tuple[tuple[str | Insertion, ...], str, tuple[tuple[int, ...], ...]]:
         """Split a command, text in quotes or a JSON file into plain text and `${...}` parts.
 
         `\\${` is the plain characters `${`. With `quoted`, for text in
@@ -788,27 +795,34 @@ class _Lexer:
         writes a backslash, and a `$(` is nothing special. `place` names other
         text for Minecraft in a message: a header, a move, a test or a
         selector. The second result is the whole command as text, for messages.
+        The third says, for each part, where each character of plain text is
+        in the file. For a `${...}` it is empty.
         """
         where = "text" if quoted else "JSON file" if json else place
         parts: list[str | Insertion] = []
+        places: list[tuple[int, ...]] = []  # for each part, where its plain text is in the file
         plain: list[str] = []
+        plain_at: list[int] = []  # where each character of `plain` is in the file
         written: list[str] = []
         macros: list[int] = []  # where each `$(` is in the file
         index = 0
         while index < len(chars):
             if chars[index : index + 3] == ["\\", "$", "{"]:
-                plain.append("${")
+                plain += ["$", "{"]
+                plain_at += origins[index + 1 : index + 3]
                 written.append("${")
                 index += 3
                 continue
             if json and chars[index : index + 2] == ["\\", "\\"]:
                 # JSON's own backslash. The second one does not start a `\\${`.
                 plain += ["\\", "\\"]
+                plain_at += origins[index : index + 2]
                 written += ["\\", "\\"]
                 index += 2
                 continue
             if quoted and chars[index] == "\\" and chars[index + 1 : index + 2] in (['"'], ["\\"]):
                 plain.append(chars[index + 1])
+                plain_at.append(origins[index + 1])
                 written.append(chars[index + 1])
                 index += 2
                 continue
@@ -817,7 +831,8 @@ class _Lexer:
                 if close is not None:
                     if plain:
                         parts.append("".join(plain))
-                        plain = []
+                        places.append(tuple(plain_at))
+                        plain, plain_at = [], []
                     inside = "".join(chars[index + 2 : close])
                     tokens = _Lexer(
                         self._file,
@@ -828,6 +843,7 @@ class _Lexer:
                     parts.append(
                         Insertion(tokens, self._file.span(origins[index], origins[close] + 1))
                     )
+                    places.append(())
                     written.append("${" + inside + "}")
                     index = close + 1
                     continue
@@ -840,10 +856,12 @@ class _Lexer:
             elif chars[index : index + 2] == ["$", "("] and not quoted and not json:
                 macros.append(origins[index])
             plain.append(chars[index])
+            plain_at.append(origins[index])
             written.append(chars[index])
             index += 1
         if plain:
             parts.append("".join(plain))
+            places.append(tuple(plain_at))
         if not any(isinstance(part, Insertion) for part in parts):
             # Next to a `${...}` it is a mistake, which the parser reports.
             for start in macros:
@@ -853,7 +871,7 @@ class _Lexer:
                     "To insert a value, write `${...}`. "
                     "This text goes into the pack exactly as it is written.",
                 )
-        return tuple(parts), "".join(written)
+        return tuple(parts), "".join(written), tuple(places)
 
 
 def _closing_brace(chars: list[str], start: int) -> int | None:

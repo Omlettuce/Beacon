@@ -254,3 +254,22 @@ def test_watch_needs_a_project(tmp_path: Path, capsys: pytest.CaptureFixture[str
     captured = capsys.readouterr()
     assert captured.out == ""
     assert captured.err.startswith("beaconmc: error: there is no beacon.toml in ")
+
+
+def test_the_help_names_the_language_server(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["--help"])
+    assert exit_info.value.code == 0
+    assert "lsp       start the language server, for an editor" in capsys.readouterr().out
+
+    with pytest.raises(SystemExit) as exit_info:
+        main(["lsp", "--help"])
+    assert exit_info.value.code == 0
+    assert "An editor runs this command itself" in capsys.readouterr().out
+
+
+def test_the_language_server_takes_no_folder(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["lsp", "some/folder"])
+    assert exit_info.value.code == 2
+    assert "usage: beaconmc" in capsys.readouterr().err

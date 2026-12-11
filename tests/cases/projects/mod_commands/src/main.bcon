@@ -1,0 +1,23 @@
+# A command named in `mod_commands` goes into the pack as it is written. The
+# build does not read it, because only the mod knows what follows the word.
+
+void grant() {
+    /power grant @s modcmd:tail
+    /origin set @s origins:origin modcmd:fox
+    /resource set @s modcmd:tail_energy 20
+}
+
+# The same holds after `run`. The `execute` part before it is still read.
+void grant_all() {
+    /execute as @a[tag=fox] run power grant @s modcmd:tail
+}
+
+# `give` is in the list too, so this is not read against Minecraft's `give`.
+void changed() {
+    /give @s modcmd:charm with words a mod understands
+}
+
+# Every other command is read as usual.
+on load {
+    /scoreboard objectives add modcmd.energy dummy
+}

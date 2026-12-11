@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import argparse
 import io
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import NoReturn
 
 from beaconmc import __version__
 from beaconmc.compiler import BuildResult, build_project
 from beaconmc.diagnostics import render_all
+from beaconmc.lsp import serve
 from beaconmc.project import CONFIG_NAME, DEFAULT_OUTPUT, NoProjectError
 from beaconmc.scaffold import GITIGNORE_NAME, InitError, create_project
+from beaconmc.server import Server
 from beaconmc.watch import WATCHED, watch
 
 EXIT_OK = 0
@@ -72,7 +76,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="the namespace of the pack (default: made from the name of the folder)",
     )
 
+    commands.add_parser(
+        "lsp",
+        help="start the language server, for an editor",
+        description=(
+            "Start the language server. An editor runs this command itself and talks to it "
+            "over standard input and output, to show mistakes while a file is typed, to jump "
+            "to where a name is declared and to complete names. It is not for use by hand."
+        ),
+    )
+
     arguments = parser.parse_args(argv)
+    if arguments.command == "lsp":
+        _lsp()
     path = Path(arguments.path)
     match arguments.command:
         case "init":
@@ -81,6 +97,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _watch(_project_folder(path))
         case _:
             return _build(_project_folder(path))
+
+
+def _lsp() -> NoReturn:
+    """Run the language server until the editor ends it, and end the process with it."""
+    code = serve(Server(), sys.stdin.buffer, sys.stdout.buffer)
+    # The thread that reads the editor's messages is still waiting for the
+    # next one, and Python cannot shut down in the usual way while a thread
+    # holds its input. Everything has been sent, so the process ends here.
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(code)
 
 
 def _project_folder(path: Path) -> Path:

@@ -44,6 +44,21 @@ from the game has not been seen to find an entity.
 `recursive` is still a build error that says it is
 kept for later. Pull requests are open since 0.1.0 was released.
 
+Three tasks of milestones 8 and 9 are finished, out of order and by the
+owner's choice (2026-12-11 and 12): version data for commands (8.1), the
+check of raw commands (9.2) and the language server (9.1). The rest of those
+milestones is not started. Every raw command is read against the command
+tree of Minecraft 1.21.1, which is in the package as
+`src/beaconmc/targets/1.21.1.commands.json`, and a command the game would
+refuse is a build error. `mod_commands` in `beacon.toml` names the commands
+of mods, which are not read. `beaconmc lsp` is the language server:
+`lsp.py` is the wire format, `server.py` the answers, and the Visual Studio
+Code extension starts it. That was tried in Visual Studio Code 1.150 on the
+owner's machine with the extension loaded from its folder. None of this is
+released: the version is still `0.2.0`, and the extension on the Marketplace
+only colours. The last "Status" entries of `PLAN.md` say what was checked
+and what was not.
+
 The agreed syntax is defined in `docs/language.md` and summarised under
 "Language decisions" in `PLAN.md`. Do not invent syntax beyond that in code or
 docs without the owner agreeing first.
@@ -71,9 +86,12 @@ docs without the owner agreeing first.
   `tests/test_cases.py` explains the layout. Every part of the language has a
   project there with the pack it builds, and every message the compiler can
   give has a test. A new feature or message gets one too.
-- `editors/vscode/`: the Visual Studio Code extension, a TextMate grammar
-  with tests of its own. Its `README.md` says how it is laid out. It needs
+- `editors/vscode/`: the Visual Studio Code extension: a TextMate grammar,
+  and plain JavaScript that finds `beaconmc` and starts the language server.
+  It has tests of its own. Its `README.md` says how it is laid out. It needs
   Node.js and is not part of the Python package.
+- `scripts/refresh_targets.py`: downloads a version's command tree again.
+  It is not part of the package either.
 - `CHANGELOG.md`: what someone using Beacon would notice, newest first. A
   change they would notice gets a line under "Unreleased".
 - Source files for the Beacon language use the `.bcon` extension.
@@ -114,9 +132,16 @@ the commit that set version 0.1.0 (`8f87827b`).
   `editors/vscode/syntaxes/beacon.tmLanguage.json` too; `tests/test_vscode.py`
   fails until it does. `json` is not a reserved word: the lexer takes it as
   the start of a JSON file only as the first word on a line with a folder
-  after it. After changing the grammar, run `npm test` in
-  `editors/vscode/` (`npm install` once first). CI runs it in a job of its
-  own.
+  after it. After changing the grammar or the extension's code, run
+  `npm test` in `editors/vscode/` (`npm install` once first). CI runs it in
+  a job of its own.
+- No test starts Visual Studio Code. After a change to the language server
+  or to the code that starts it, try it in the editor: open
+  `editors/vscode/` there and press `F5`.
+- A raw command in an example, a test project or a page has to be one
+  Minecraft 1.21.1 accepts, or its build fails. The command tree in
+  `src/beaconmc/targets/` is not edited by hand:
+  `python scripts/refresh_targets.py 1.21.1` fetches it.
 - `pip install -e ".[release]"` adds `build` and `twine`. `python -m build`
   then `twine check dist/*` makes and checks the files for PyPI.
 
@@ -128,7 +153,9 @@ the commit that set version 0.1.0 (`8f87827b`).
 - Type hints everywhere; code should pass Pyright in strict mode.
 - Tests use `pytest`. Compiler output is tested with snapshot tests of the
   generated datapack.
-- The core must not depend on Beet, Mecha or Bolt.
+- The core must not depend on Beet, Mecha or Bolt. The package has no
+  runtime dependencies at all: the language server is written with the
+  standard library.
 - The core language is vanilla only. Origins support is an optional add-on
   module, planned for after v0.1.
 - Beacon is a public tool: Java Edition only, MIT licensed, documented in
@@ -149,7 +176,10 @@ the commit that set version 0.1.0 (`8f87827b`).
 - Never hardcode version-specific behaviour outside the lowering stage and its
   capability table. Folder names are in `src/beaconmc/targets/<version>.toml`:
   the folder of each kind of JSON file, and the names a version no longer
-  reads.
+  reads. The same file has the letters and tests of a selector and the
+  values that are one word from a list, and `<version>.commands.json` beside
+  it is the version's command tree. `commandcheck.py` reads commands against
+  those, and how it measures each kind of value is written for 1.21.1.
 - The owner builds Origins packs with heavy `.mcfunction` use (procedural
   animation). Origins content is JSON under `powers` and `origins` folders;
   confirm folder names against the owner's Origins build before relying on them.

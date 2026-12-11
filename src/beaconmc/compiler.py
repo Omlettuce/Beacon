@@ -7,17 +7,21 @@ source -> lexer -> parser -> syntax tree -> declarations
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from beaconmc.analysis import analyse
+from beaconmc.analysis import Use, analyse
 from beaconmc.callgraph import check_recursion
-from beaconmc.declarations import collect
+from beaconmc.commandcheck import CommandChecker
+from beaconmc.declarations import Declarations, collect
 from beaconmc.diagnostics import Diagnostic, Diagnostics, Severity
 from beaconmc.emit import Pack, WriteSummary, build_pack, write_pack
 from beaconmc.lower import lower
 from beaconmc.parser import parse
-from beaconmc.project import SOURCE_FOLDER, SOURCE_SUFFIX, Project, load_project
+from beaconmc.project import SOURCE_FOLDER, SOURCE_SUFFIX, Module, Project, load_project
+from beaconmc.source import SourceFile
+from beaconmc.syntax import File
 from beaconmc.target import Target, load_target
 
 
@@ -40,13 +44,38 @@ class BuildResult:
         return sum(1 for item in self.diagnostics if item.severity is Severity.WARNING)
 
 
+@dataclass(frozen=True)
+class CheckResult:
+    """What an editor needs of a project, or of one file on its own, after it was checked."""
+
+    project: Project | None
+    """`None` for a file that was checked on its own."""
+    diagnostics: tuple[Diagnostic, ...]
+    """Every error and warning a build would give, in the order to show them."""
+    files: tuple[tuple[Module, File], ...]
+    """Every source file with its syntax tree, in alphabetical order of path."""
+    declarations: Declarations
+    uses: tuple[Use, ...]
+    """Every name that was found, with what it stands for."""
+
+
 def _compile(
-    root: Path, target: Target | None, diagnostics: Diagnostics
-) -> tuple[Project, Pack | None]:
-    project = load_project(root, diagnostics)
+    root: Path,
+    target: Target | None,
+    diagnostics: Diagnostics,
+    unsaved: Mapping[Path, str] | None = None,
+    uses: list[Use] | None = None,
+) -> tuple[Project, Pack | None, list[tuple[Module, File]], Declarations]:
+    project = load_project(root, diagnostics, unsaved)
+    target = target or load_target()
     files = [(module, parse(module.source, diagnostics)) for module in project.modules]
     declarations = collect(files, diagnostics)
-    checked = analyse(files, declarations, diagnostics)
+    # Without the settings of `beacon.toml` the commands a mod adds are not
+    # known, so raw commands are left for the build after it is put right.
+    commands: CommandChecker | None = None
+    if project.config is not None and target.commands is not None:
+        commands = CommandChecker(target, project.config.mod_commands)
+    checked = analyse(files, declarations, diagnostics, commands, uses)
     check_recursion(checked, diagnostics)
     if not files:
         diagnostics.warning(
@@ -54,9 +83,9 @@ def _compile(
             project.config_file.start(),
         )
     if diagnostics.has_errors or project.config is None:
-        return project, None
+        return project, None, files, declarations
     program = lower(project.config.namespace, checked)
-    return project, build_pack(program, project, target or load_target(), diagnostics)
+    return project, build_pack(program, project, target, diagnostics), files, declarations
 
 
 def compile_project(root: Path, target: Target | None = None) -> BuildResult:
@@ -65,8 +94,41 @@ def compile_project(root: Path, target: Target | None = None) -> BuildResult:
     Raises `NoProjectError` when the folder has no `beacon.toml`.
     """
     diagnostics = Diagnostics()
-    project, pack = _compile(root, target, diagnostics)
+    project, pack, _, _ = _compile(root, target, diagnostics)
     return BuildResult(project, diagnostics.in_order(), pack)
+
+
+def check_project(
+    root: Path, unsaved: Mapping[Path, str] | None = None, target: Target | None = None
+) -> CheckResult:
+    """Check the project in a folder as a build would, for an editor.
+
+    `unsaved` is the text the editor holds for files that are open in it, by
+    their full path. It is read in place of those files on disk. Everything a
+    build reports is reported, and nothing is written.
+
+    Raises `NoProjectError` when the folder has no `beacon.toml`.
+    """
+    diagnostics = Diagnostics()
+    uses: list[Use] = []
+    project, _, files, declarations = _compile(root, target, diagnostics, unsaved, uses)
+    return CheckResult(project, diagnostics.in_order(), tuple(files), declarations, tuple(uses))
+
+
+def check_source(source: SourceFile, target: Target | None = None) -> CheckResult:
+    """Check one source file that is in no project, as the only file of one.
+
+    The file is `main`, there is no `beacon.toml`, and so no command of a mod
+    is known.
+    """
+    diagnostics = Diagnostics()
+    uses: list[Use] = []
+    target = target or load_target()
+    files = [(Module(("main",), source), parse(source, diagnostics))]
+    declarations = collect(files, diagnostics)
+    commands = CommandChecker(target) if target.commands is not None else None
+    check_recursion(analyse(files, declarations, diagnostics, commands, uses), diagnostics)
+    return CheckResult(None, diagnostics.in_order(), tuple(files), declarations, tuple(uses))
 
 
 def build_project(root: Path, target: Target | None = None) -> BuildResult:
@@ -76,7 +138,7 @@ def build_project(root: Path, target: Target | None = None) -> BuildResult:
     the folder has no `beacon.toml`.
     """
     diagnostics = Diagnostics()
-    project, pack = _compile(root, target, diagnostics)
+    project, pack, _, _ = _compile(root, target, diagnostics)
     written: WriteSummary | None = None
     if pack is not None and project.config is not None:
         config = project.config

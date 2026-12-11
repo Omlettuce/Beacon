@@ -27,9 +27,11 @@ include:
 3. The output of `beaconmc --version`, your Minecraft version, and your
    operating system.
 
-Beacon passes raw commands (lines that start with `/`) to Minecraft without
-checking them. A command that Minecraft rejects is not a Beacon bug unless
-Beacon changed it on the way.
+Beacon reads raw commands (lines that start with `/`) against Minecraft's
+list of commands, and writes them into the pack as they are. A command that
+the build refuses and Minecraft accepts is a bug, and so is one that Beacon
+changed on the way. A command that builds and Minecraft rejects is worth
+reporting too: the check can then learn it.
 
 ## Suggesting a change to the language
 
@@ -91,4 +93,17 @@ page says an example builds with what the compiler builds.
 `tests/test_docs.py` explains how a page marks its examples.
 
 The Visual Studio Code extension in `editors/vscode/` has tests of its own,
-which need Node.js: `npm install` and then `npm test` in that folder.
+which need Node.js: `npm install` and then `npm test` in that folder. They
+cover the colours and the code that starts the language server. The
+language server itself is part of the compiler: `src/beaconmc/lsp.py` reads
+and writes the messages, `src/beaconmc/server.py` answers them, and
+`tests/test_lsp.py` and `tests/test_server.py` test them. No test starts
+Visual Studio Code, so after a change to either side, try it in the editor:
+the extension's page says how.
+
+The list of commands of a Minecraft version is the file
+`src/beaconmc/targets/<version>.commands.json`. It is not written by hand:
+`python scripts/refresh_targets.py 1.21.1` downloads it again from
+[misode/mcmeta](https://github.com/misode/mcmeta), which publishes what the
+game's own data generator writes, and compares the pack format there with
+the one in `<version>.toml`.

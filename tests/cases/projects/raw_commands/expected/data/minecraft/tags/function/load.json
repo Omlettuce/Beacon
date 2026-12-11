@@ -1,0 +1,6 @@
+{
+  "values": [
+    "rawcmd:_beacon/setup",
+    "rawcmd:_beacon/main/load-0"
+  ]
+}

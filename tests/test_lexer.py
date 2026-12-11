@@ -371,6 +371,45 @@ def test_an_insertion_may_be_split_over_two_lines() -> None:
     ]
 
 
+def origins_of(text: str) -> list[str]:
+    """For each part of the one command in some source text, the characters of the
+    file that the part's plain text came from."""
+    diagnostics = Diagnostics()
+    tokens = lex(SourceFile("src/main.bcon", text), diagnostics)
+    assert len(diagnostics) == 0, render_all(diagnostics.in_order())
+    (command,) = [token for token in tokens if token.kind is COMMAND]
+    assert len(command.origins) == len(command.parts)
+    for part, places in zip(command.parts, command.origins, strict=True):
+        assert len(places) == (len(part) if isinstance(part, str) else 0)
+    return ["".join(text[place] for place in places) for places in command.origins]
+
+
+def test_a_command_knows_where_each_character_is_in_the_file() -> None:
+    assert origins_of("    /say hi  \n") == ["say hi"]
+
+
+def test_an_insertion_has_no_characters_of_its_own() -> None:
+    assert origins_of("/say ${x} and ${y}!") == ["say ", "", " and ", "", "!"]
+
+
+def test_an_escaped_insertion_leaves_its_backslash_out() -> None:
+    """The command is one character shorter than the source, so what follows is still found."""
+    assert origins_of(r"/say \${x} now") == ["say ${x} now"]
+    assert origins_of(r"/say \\${x} now") == [r"say \${x} now"]
+
+
+def test_a_continued_command_finds_its_words_on_their_own_lines() -> None:
+    text = "/say one \\\n      two\n"
+    diagnostics = Diagnostics()
+    tokens = lex(SourceFile("src/main.bcon", text), diagnostics)
+    (command,) = [token for token in tokens if token.kind is COMMAND]
+    assert command.text == "say one two"
+    (places,) = command.origins
+    assert [text[place] for place in places] == list("say one two")
+    assert places[: len("say one")] == tuple(range(1, 8))
+    assert places[len("say one ") :] == tuple(range(text.index("two"), text.index("two") + 3))
+
+
 def test_braces_inside_an_insertion_are_matched() -> None:
     _, value, after = parts_of("/say ${@e[nbt={a:1},limit=1].x} done")
     assert inside(value) == [(SELECTOR, "@e[nbt={a:1},limit=1]"), (DOT, "."), (NAME, "x")]

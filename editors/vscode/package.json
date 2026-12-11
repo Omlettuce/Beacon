@@ -1,7 +1,7 @@
 {
   "name": "beacon-language",
   "displayName": "Beacon Datapack Language",
-  "description": "Syntax highlighting for Beacon, a small language that builds Minecraft datapacks",
+  "description": "Colours, mistakes shown while you type, go to definition and completion for Beacon, a small language that builds Minecraft datapacks",
   "version": "0.2.0",
   "publisher": "Omlettuce",
   "license": "MIT",
@@ -15,10 +15,11 @@
   },
   "homepage": "https://github.com/Omlettuce/Beacon#readme",
   "engines": {
-    "vscode": "^1.75.0"
+    "vscode": "^1.91.0"
   },
   "categories": [
-    "Programming Languages"
+    "Programming Languages",
+    "Linters"
   ],
   "keywords": [
     "beacon",
@@ -26,6 +27,24 @@
     "datapack",
     "mcfunction"
   ],
+  "main": "./extension.js",
+  "browser": "./web.js",
+  "activationEvents": [
+    "workspaceContains:**/beacon.toml"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In a folder that is not trusted, the folder's own setting for where the beaconmc program is does not count. The one in your own settings or on your PATH is used.",
+      "restrictedConfigurations": [
+        "beacon.server.path"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Files that are not on this computer are coloured. Mistakes are only shown for files on disk."
+    }
+  },
   "contributes": {
     "languages": [
       {
@@ -46,14 +65,49 @@
         "scopeName": "source.beacon",
         "path": "./syntaxes/beacon.tmLanguage.json"
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "beacon.restartServer",
+        "title": "Restart Language Server",
+        "category": "Beacon"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "beacon.restartServer",
+          "when": "!isWeb"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Beacon",
+      "properties": {
+        "beacon.server.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "markdownDescription": "Show mistakes while you type, jump to where a name is declared and complete names. This runs `beaconmc lsp`, so Beacon has to be installed: `pip install beaconmc`."
+        },
+        "beacon.server.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "The full path of the `beaconmc` program. Leave this empty to use the one on your `PATH`. Fill it in when Beacon is installed somewhere else, such as a virtual environment: `C:\\Users\\you\\pack\\.venv\\Scripts\\beaconmc.exe` on Windows, `/home/you/pack/.venv/bin/beaconmc` elsewhere."
+        }
+      }
+    }
   },
   "scripts": {
-    "test": "vscode-tmgrammar-test \"tests/*.bcon\"",
+    "test": "vscode-tmgrammar-test \"tests/*.bcon\" && node --test \"tests/*.test.js\"",
     "package": "vsce package"
   },
   "devDependencies": {
     "@vscode/vsce": "4.1.1",
     "vscode-tmgrammar-test": "0.1.3"
+  },
+  "dependencies": {
+    "vscode-languageclient": "12.0.0"
   }
 }

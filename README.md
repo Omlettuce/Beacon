@@ -149,8 +149,10 @@ world.
   whole programs to read and build
 - [Changelog](https://github.com/Omlettuce/Beacon/blob/main/CHANGELOG.md)
 
-There is an extension for Visual Studio Code that colours `.bcon` files, in
+There is an extension for Visual Studio Code, in
 [editors/vscode](https://github.com/Omlettuce/Beacon/blob/main/editors/vscode/README.md).
+It colours `.bcon` files, shows mistakes while you type, jumps to where a
+name is declared and completes names.
 
 ## Limits, in short
 
@@ -158,8 +160,10 @@ There is an extension for Visual Studio Code that colours `.bcon` files, in
 - Values in the game are `int` and `bool` only. There are no decimal
   numbers, and text is fixed when the pack is built.
 - A function cannot call itself.
-- Beacon does not check the Minecraft commands you write. Minecraft reports
-  a mistake in one when the pack loads.
+- Beacon checks the Minecraft commands you write against the list of
+  commands of 1.21.1, but not every part of them: JSON text and the names of
+  items, blocks and functions are left to Minecraft, which reports a mistake
+  in one when the pack loads.
 
 ## Helping
 

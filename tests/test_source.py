@@ -1,4 +1,4 @@
-from beaconmc.source import SourceFile, decode_source
+from beaconmc.source import SourceFile, decode_source, text_source
 
 
 def test_position_counts_lines_and_columns_from_one() -> None:
@@ -62,3 +62,18 @@ def test_decode_reports_where_invalid_utf8_is() -> None:
     file, bad_at = decode_source("a.bcon", b"\xef\xbb\xbf\xff")
     assert bad_at == 0
     assert file.has_bom
+
+
+def test_text_from_an_editor_is_cleaned_the_same_way() -> None:
+    file = text_source("src/main.bcon", "one\r\ntwo\rthree\n")
+    assert file.name == "src/main.bcon"
+    assert file.text == "one\ntwo\nthree\n"
+    assert not file.has_bom
+
+
+def test_text_from_an_editor_can_be_of_a_file_with_a_byte_order_mark() -> None:
+    """An editor does not show the mark, so whoever reads the file says it is there."""
+    assert text_source("a.bcon", "on load {\n}\n", has_bom=True).has_bom
+    marked = text_source("a.bcon", "\ufeffon load {\n}\n")
+    assert marked.has_bom
+    assert marked.text == "on load {\n}\n"

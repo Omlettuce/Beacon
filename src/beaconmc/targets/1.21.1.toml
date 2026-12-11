@@ -36,3 +36,40 @@ structures = "structure"
 "tags/functions" = "tags/function"
 "tags/game_events" = "tags/game_event"
 "tags/items" = "tags/item"
+
+# The commands of this version are in `1.21.1.commands.json`, next to this
+# file: the tree the game's own data generator writes, as collected by
+# github.com/misode/mcmeta under the tag `1.21.1-summary`
+# (`commands/data.min.json`). `scripts/refresh_targets.py` fetches it. Raw
+# commands are checked against it. The tree names what reads each value of a
+# command, but not what a value may look like, so the rest of this file says
+# that where it differs between versions.
+
+# The letters a selector can have after `@`, and what it can test between its
+# brackets. `@n` came with 1.21.
+[selectors]
+variables = ["a", "e", "n", "p", "r", "s"]
+options = [
+    "advancements", "distance", "dx", "dy", "dz", "gamemode", "level", "limit",
+    "name", "nbt", "predicate", "scores", "sort", "tag", "team", "type",
+    "x", "x_rotation", "y", "y_rotation", "z",
+]
+
+# Values that are one word from a fixed list, by the parser the tree names.
+[words]
+"minecraft:color" = [
+    "aqua", "black", "blue", "dark_aqua", "dark_blue", "dark_gray", "dark_green",
+    "dark_purple", "dark_red", "gold", "gray", "green", "light_purple", "red",
+    "reset", "white", "yellow",
+]
+"minecraft:entity_anchor" = ["eyes", "feet"]
+"minecraft:gamemode" = ["adventure", "creative", "spectator", "survival"]
+"minecraft:heightmap" = [
+    "motion_blocking", "motion_blocking_no_leaves", "ocean_floor", "world_surface",
+]
+"minecraft:operation" = ["%=", "*=", "+=", "-=", "/=", "<", "=", ">", "><"]
+"minecraft:swizzle" = [
+    "x", "xy", "xyz", "xz", "xzy", "y", "yx", "yxz", "yz", "yzx", "z", "zx", "zxy", "zy", "zyx",
+]
+"minecraft:template_mirror" = ["front_back", "left_right", "none"]
+"minecraft:template_rotation" = ["180", "clockwise_90", "counterclockwise_90", "none"]

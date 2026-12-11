@@ -155,6 +155,10 @@ class Command:
     span: Span
     parts: tuple[str | Insert, ...]
     """The plain text, as it goes into the pack, and the `${...}` parts, in order."""
+    origins: tuple[tuple[int, ...], ...] = ()
+    """One entry for each part: for plain text, where each of its characters
+    is in the file; for a `${...}`, nothing. It is what lets a message about
+    one word of a command point at that word."""
 
 
 @dataclass(frozen=True)

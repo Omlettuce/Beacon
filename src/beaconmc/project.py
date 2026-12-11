@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import re
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from beaconmc.diagnostics import (
     BOM_HINT,
@@ -17,7 +18,7 @@ from beaconmc.diagnostics import (
     system_reason,
 )
 from beaconmc.naming import PATH_NAME_RULE, RESERVED_WORDS, is_path_name, suggest_path_name
-from beaconmc.source import SourceFile, Span, decode_source
+from beaconmc.source import BOM, SourceFile, Span, decode_source, text_source
 
 CONFIG_NAME = "beacon.toml"
 SOURCE_FOLDER = "src"
@@ -25,7 +26,8 @@ DATA_FOLDER = "data"
 SOURCE_SUFFIX = ".bcon"
 DEFAULT_OUTPUT = "build"
 
-_SETTINGS = ("namespace", "description", "output")
+_SETTINGS = ("namespace", "description", "output", "mod_commands")
+_COMMAND_NAME = re.compile(r"[^\s/]+")
 
 
 @dataclass(frozen=True)
@@ -38,6 +40,9 @@ class Config:
     """The folder the pack is written to, as an absolute path."""
     output_span: Span
     """Where `output` is set, or the start of the file when it is left out."""
+    mod_commands: tuple[str, ...] = ()
+    """Commands that a mod adds. A raw command that starts with one of these
+    words is not checked against Minecraft's own commands."""
 
 
 @dataclass(frozen=True)
@@ -74,21 +79,28 @@ class NoProjectError(Exception):
     """The folder has no `beacon.toml`."""
 
 
-def load_project(root: Path, diagnostics: Diagnostics) -> Project:
-    """Read `beacon.toml` and every source file of the project in `root`."""
+def load_project(
+    root: Path, diagnostics: Diagnostics, unsaved: Mapping[Path, str] | None = None
+) -> Project:
+    """Read `beacon.toml` and every source file of the project in `root`.
+
+    `unsaved` is for an editor: the text it holds for files that are open in
+    it, by their full path. That text is read in place of the file on disk.
+    A source file under `src/` that is only in the editor so far counts too.
+    """
     root = root.resolve()
+    unsaved = unsaved or {}
     config_path = root / CONFIG_NAME
-    if not config_path.is_file():
+    if not config_path.is_file() and config_path not in unsaved:
         raise NoProjectError(f"there is no {CONFIG_NAME} in {root}")
 
     config: Config | None = None
     try:
-        data = config_path.read_bytes()
+        config_file, bad_at = _read_source(config_path, CONFIG_NAME, unsaved)
     except OSError as error:
         config_file = SourceFile(CONFIG_NAME)
         _unreadable(config_file, error, diagnostics)
     else:
-        config_file, bad_at = decode_source(CONFIG_NAME, data)
         if bad_at is not None:
             _not_utf8(config_file, bad_at, diagnostics)
         else:
@@ -99,9 +111,32 @@ def load_project(root: Path, diagnostics: Diagnostics) -> Project:
         root=root,
         config_file=config_file,
         config=config,
-        modules=_find_modules(root, diagnostics),
+        modules=_find_modules(root, diagnostics, unsaved),
         data_folder=data_folder if data_folder.is_dir() else None,
     )
+
+
+def _read_source(
+    path: Path, name: str, unsaved: Mapping[Path, str]
+) -> tuple[SourceFile, int | None]:
+    """A file as a `SourceFile`: from the editor when it is open there, else from disk.
+
+    The second result is where the file stops being UTF-8, as `decode_source`
+    gives it. Text from an editor is always readable.
+    """
+    text = unsaved.get(path)
+    if text is None:
+        return decode_source(name, path.read_bytes())
+    return text_source(name, text, _starts_with_bom(path)), None
+
+
+def _starts_with_bom(path: Path) -> bool:
+    """Whether the file on disk starts with a byte-order mark. An editor hides it."""
+    try:
+        with path.open("rb") as file:
+            return file.read(3) == BOM.encode("utf-8")
+    except OSError:
+        return False
 
 
 def _not_utf8(file: SourceFile, bad_at: int, diagnostics: Diagnostics) -> None:
@@ -181,15 +216,16 @@ def _read_config(root: Path, file: SourceFile, diagnostics: Diagnostics) -> Conf
             diagnostics.error(
                 f"`{key}` is not a setting Beacon knows",
                 _setting_spans(file, key)[0],
-                "The settings are `namespace`, `description` and `output`.",
+                "The settings are `namespace`, `description`, `output` and `mod_commands`.",
             )
 
     namespace = _read_namespace(data, file, diagnostics)
     description = _read_text(data, "description", "", file, diagnostics)
     output = _read_output(root, data, file, diagnostics)
-    if namespace is None or description is None or output is None:
+    mod_commands = _read_mod_commands(data, file, diagnostics)
+    if namespace is None or description is None or output is None or mod_commands is None:
         return None
-    return Config(namespace, description, output[0], output[1])
+    return Config(namespace, description, output[0], output[1], mod_commands)
 
 
 def _read_text(
@@ -264,17 +300,50 @@ def _read_output(
     return output, span
 
 
+def _read_mod_commands(
+    data: dict[str, Any], file: SourceFile, diagnostics: Diagnostics
+) -> tuple[str, ...] | None:
+    """The commands a mod adds. `None` means the setting was given and is wrong."""
+    found: Any = data.get("mod_commands", [])
+    span = _setting_spans(file, "mod_commands")[1]
+    example = '`mod_commands = ["power", "origin"]`'
+    if not isinstance(found, list) or not all(
+        isinstance(name, str) for name in cast(list[Any], found)
+    ):
+        diagnostics.error(
+            "`mod_commands` must be a list of command names in quotes",
+            span,
+            f"For example: {example}.",
+        )
+        return None
+    names = cast(list[str], found)
+    for name in names:
+        if _COMMAND_NAME.fullmatch(name) is None:
+            diagnostics.error(
+                f"`{name}` cannot be the name of a command",
+                span,
+                f"Name each command by its first word alone, without the slash, as in {example}.",
+            )
+            return None
+    return tuple(names)
+
+
 # --- source files ----------------------------------------------------------
 
 
-def _find_modules(root: Path, diagnostics: Diagnostics) -> tuple[Module, ...]:
+def _find_modules(
+    root: Path, diagnostics: Diagnostics, unsaved: Mapping[Path, str]
+) -> tuple[Module, ...]:
     source_folder = root / SOURCE_FOLDER
-    if not source_folder.is_dir():
-        return ()
+    paths: set[Path] = set()
+    if source_folder.is_dir():
+        paths.update(path for path in source_folder.rglob("*") if path.is_file())
+    # A file that is only in the editor so far is part of the project too.
+    paths.update(path for path in unsaved if source_folder in path.parents)
 
     found: list[tuple[tuple[str, ...], Path]] = []
-    for path in source_folder.rglob("*"):
-        if path.suffix.lower() == SOURCE_SUFFIX and path.is_file():
+    for path in paths:
+        if path.suffix.lower() == SOURCE_SUFFIX:
             parts = path.relative_to(source_folder).parts
             found.append(((*parts[:-1], path.name[: -len(SOURCE_SUFFIX)]), path))
     found.sort()
@@ -284,11 +353,10 @@ def _find_modules(root: Path, diagnostics: Diagnostics) -> tuple[Module, ...]:
     for parts, path in found:
         name = path.relative_to(root).as_posix()
         try:
-            data = path.read_bytes()
+            source, bad_at = _read_source(path, name, unsaved)
         except OSError as error:
             _unreadable(SourceFile(name), error, diagnostics)
             continue
-        source, bad_at = decode_source(name, data)
         if bad_at is not None:
             _not_utf8(source, bad_at, diagnostics)
             continue

@@ -144,7 +144,7 @@ def test_unknown_setting(tmp_path: Path) -> None:
         "beacon.toml:2:1: error: `namspace` is not a setting Beacon knows\n"
         "    2 | namspace = \"typo\"\n"
         "      | ^^^^^^^^\n"
-        "  hint: The settings are `namespace`, `description` and `output`.\n"
+        "  hint: The settings are `namespace`, `description`, `output` and `mod_commands`.\n"
     )  # fmt: skip
 
 
@@ -165,6 +165,46 @@ def test_setting_of_the_wrong_type(tmp_path: Path) -> None:
         ("`description` must be text in quotes", 2, 15),
         ("`output` must be text in quotes", 3, 10),
     ]
+
+
+def test_a_project_names_no_mod_commands_unless_it_says_so(tmp_path: Path) -> None:
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": TOML}))
+    assert len(diagnostics) == 0
+    assert project.config is not None
+    assert project.config.mod_commands == ()
+
+
+def test_mod_commands_are_kept_as_written(tmp_path: Path) -> None:
+    toml = TOML + 'mod_commands = ["power", "origin", "mymod:fly", "Resource"]\n'
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert len(diagnostics) == 0
+    assert project.config is not None
+    assert project.config.mod_commands == ("power", "origin", "mymod:fly", "Resource")
+
+
+@pytest.mark.parametrize("value", ['"power"', "true", "[1, 2]", '["power", 3]', '{ a = "b" }'])
+def test_mod_commands_that_are_not_a_list_of_names(tmp_path: Path, value: str) -> None:
+    toml = TOML + f"mod_commands = {value}\n"
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert project.config is None
+    assert render_all(diagnostics.in_order()) == (
+        "beacon.toml:2:16: error: `mod_commands` must be a list of command names in quotes\n"
+        f"    2 | mod_commands = {value}\n"
+        f"      |                {'^' * len(value)}\n"
+        '  hint: For example: `mod_commands = ["power", "origin"]`.\n'
+    )
+
+
+@pytest.mark.parametrize("name", ["/power", "power grant", "", "a/b", " power"])
+def test_a_mod_command_is_named_by_its_first_word(tmp_path: Path, name: str) -> None:
+    toml = TOML + f'mod_commands = ["origin", "{name}"]\n'
+    project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
+    assert project.config is None
+    assert located(diagnostics) == [(f"`{name}` cannot be the name of a command", 2, 16)]
+    assert diagnostics.in_order()[0].hint == (
+        "Name each command by its first word alone, without the slash, "
+        'as in `mod_commands = ["power", "origin"]`.'
+    )
 
 
 def test_namespace_that_is_not_allowed(tmp_path: Path) -> None:
@@ -334,6 +374,97 @@ def test_source_file_that_is_not_utf8_is_left_out(tmp_path: Path) -> None:
     project, diagnostics = load(write_project(tmp_path, files))
     assert project.modules == ()
     assert located(diagnostics) == [("this file is not valid UTF-8", 2, 13)]
+
+
+# --- text an editor holds ----------------------------------------------------
+
+
+def load_with(root: Path, unsaved: dict[str, str]) -> tuple[Project, Diagnostics]:
+    """Load a project with the text an editor holds for some of its files."""
+    diagnostics = Diagnostics()
+    texts = {(root / name).resolve(): text for name, text in unsaved.items()}
+    return load_project(root, diagnostics, texts), diagnostics
+
+
+def test_text_from_the_editor_is_read_in_place_of_the_file(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/main.bcon": "on load {\n}\n", "src/other.bcon": "# kept\n"}
+    root = write_project(tmp_path, files)
+    project, diagnostics = load_with(root, {"src/main.bcon": "on tick {\r\n}\r\n"})
+    assert len(diagnostics) == 0
+    assert [(module.source.name, module.source.text) for module in project.modules] == [
+        ("src/main.bcon", "on tick {\n}\n"),
+        ("src/other.bcon", "# kept\n"),
+    ]
+    assert (root / "src/main.bcon").read_bytes() == b"on load {\n}\n"
+
+
+def test_beacon_toml_from_the_editor_is_read_in_place_of_the_file(tmp_path: Path) -> None:
+    root = write_project(tmp_path, {"beacon.toml": TOML})
+    project, diagnostics = load_with(root, {"beacon.toml": 'namespace = "edited"\n'})
+    assert len(diagnostics) == 0
+    assert project.config is not None
+    assert project.config.namespace == "edited"
+
+    project, diagnostics = load_with(root, {"beacon.toml": "namespace = 3\n"})
+    assert project.config is None
+    assert [item.span.file.name for item in diagnostics.in_order()] == ["beacon.toml"]
+
+
+def test_a_file_that_is_only_in_the_editor_is_part_of_the_project(tmp_path: Path) -> None:
+    root = write_project(tmp_path, {"beacon.toml": TOML, "src/main.bcon": ""})
+    unsaved = {
+        "src/game/round.bcon": "int number = 1\n",
+        "src/notes.txt": "not a source file",
+        "elsewhere/stray.bcon": "not under src",
+    }
+    project, diagnostics = load_with(root, unsaved)
+    assert len(diagnostics) == 0
+    assert [module.path for module in project.modules] == [("game", "round"), ("main",)]
+    assert project.modules[0].source.name == "src/game/round.bcon"
+
+
+def test_a_project_whose_beacon_toml_is_only_in_the_editor(tmp_path: Path) -> None:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "main.bcon").write_text("on load {\n}\n", encoding="utf-8")
+    with pytest.raises(NoProjectError):
+        load(tmp_path)
+    project, diagnostics = load_with(tmp_path, {"beacon.toml": TOML})
+    assert len(diagnostics) == 0
+    assert project.config is not None
+    assert [module.path for module in project.modules] == [("main",)]
+
+
+def test_a_name_that_is_not_allowed_is_reported_for_a_file_in_the_editor_too(
+    tmp_path: Path,
+) -> None:
+    root = write_project(tmp_path, {"beacon.toml": TOML})
+    _, diagnostics = load_with(root, {"src/MyFile.bcon": ""})
+    assert len(diagnostics) == 1
+    assert "MyFile" in messages(diagnostics)[0]
+
+
+def test_the_byte_order_mark_of_a_file_is_still_known_while_it_is_open(tmp_path: Path) -> None:
+    """The editor's text does not have the mark, but the file a build would read does."""
+    files = {
+        "beacon.toml": b"\xef\xbb\xbf" + TOML.encode(),
+        "src/main.bcon": b"\xef\xbb\xbfon load {\n}\n",
+    }
+    root = write_project(tmp_path, files)
+    unsaved = {"beacon.toml": TOML, "src/main.bcon": "on load {\n}\n"}
+    project, diagnostics = load_with(root, unsaved)
+    assert messages(diagnostics) == [
+        "this file starts with a byte-order mark, which Minecraft and Beacon do not accept"
+    ]
+    assert diagnostics.in_order()[0].span.file.name == "beacon.toml"
+    assert project.modules[0].source.has_bom  # the parser reports this one
+
+
+def test_a_file_that_cannot_be_read_is_fine_while_the_editor_has_its_text(tmp_path: Path) -> None:
+    files = {"beacon.toml": TOML, "src/main.bcon": b"on load {\n    /say caf\xe9\n}\n"}
+    root = write_project(tmp_path, files)
+    project, diagnostics = load_with(root, {"src/main.bcon": "on load {\n    /say café\n}\n"})
+    assert len(diagnostics) == 0
+    assert len(project.modules) == 1
 
 
 # --- files the system will not hand over --------------------------------------
