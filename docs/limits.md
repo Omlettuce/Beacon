@@ -177,8 +177,9 @@ All nine example projects were also run in Minecraft 1.21.1. A few parts of
 the language are in none of them and have only been checked by reading the
 commands: `continue`, and leaving a function or a loop from deep inside
 nested blocks, are the main ones. A value from the game in a header, a test,
-a selector or a move is in no example either. In a test it has been run. In
-a header, a selector and a move it has not.
+a selector or a move is in no example either. In a test, a header and a
+move it has been run. In a selector it has only been run where no entity
+matched, which does not show that it finds one.
 Section 7 of
 [what the built datapack looks like](output.md) has the list. If one of them
 misbehaves in the game, please

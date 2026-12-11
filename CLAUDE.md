@@ -17,7 +17,7 @@ version `0.1.0` (4.10). The owner said on 2026-12-11 that 0.1.0 is released;
 that was not checked from here. The "Status" section of `PLAN.md` says what
 was checked.
 
-Milestone 5 (build-time features) is finished up to the release itself. The
+Milestone 5 (build-time features) is finished. The
 owner merged the branch `milestone-5` into `main` and pushed it on
 2026-12-11. Done: the design round (5.1), constants,
 `const for` and `const if` (5.2 to 5.4), build-time text, the type `string`
@@ -30,13 +30,16 @@ JSON. The emitter writes each JSON file into the folder the target's data
 gives for its kind. A header, test, selector or move that inserts a value
 from the game reaches lowering as a template, and lowering makes its line a
 one-line macro function. The `tail` example uses all of it but values from
-the game in a header (5.8). The version is `0.2.0` and its files for PyPI
-are built and checked in `dist/`, next to those of 0.1.0. Left: the release
-(5.10), which is the owner's: the upload to PyPI, which PyPI refused once
-with "403 Forbidden", and the tag. In Minecraft the owner ran the `tail`
-pack and the function `tests` of the test project
-`insertion_outside_commands`, and both did what their sources say. The
-macro lines for a header, a move and a selector have not been run.
+the game in a header (5.8). The version is `0.2.0`, and the owner said on
+2026-12-11 that it is uploaded to PyPI (5.10), which was not checked from
+here. Commit `2589d7e` is tagged `v0.2.0`, and `main` and the tag were
+pushed to GitHub on 2026-12-11. Left, all the owner's: a GitHub release for
+the tag, and version 0.2.0 of the extension on the Marketplace; `PLAN.md`
+has the list. In Minecraft the owner ran the `tail` pack and four functions
+of the test project `insertion_outside_commands` (`tests`, `headers`,
+`moves` and `selectors`), and each did what its source says. That shows the
+macro lines of a test, a header and a move at work. A selector with a value
+from the game has not been seen to find an entity.
 `recursive` is still a build error that says it is
 kept for later. Pull requests are open since 0.1.0 was released.
 

@@ -1342,9 +1342,11 @@ $execute positioned ^ ^ ^$(v0) if score #main:ray.n mypack.vars matches ..7 run 
   that comes from the game does not.
 - The rest of the text still goes to Minecraft as you wrote it.
 
-In Minecraft, the lines with constants and the macro line of a test have
-been run. The macro lines of a header, a selector and a move have not been
-run yet. The tests fix their commands.
+In Minecraft, the lines with constants and the macro lines of a test, a
+header and a move have been run. A selector with a value from the game has
+only been run where no entity had the tag, which does not show that it finds
+one. The tests fix its commands, and section 7 of
+[what the built datapack looks like](output.md) says what each run showed.
 
 ## What is not here
 
