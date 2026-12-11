@@ -1,6 +1,6 @@
 # Beacon for Visual Studio Code
 
-Syntax highlighting for [Beacon](https://github.com/WHYBRUHHH/Beacon), a small
+Syntax highlighting for [Beacon](https://github.com/Omlettuce/Beacon), a small
 language that builds Minecraft Java Edition datapacks. It applies to files
 that end in `.bcon`.
 

@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "WHYBRUHH" }]
+authors = [{ name = "Omlettuce" }]
 keywords = ["minecraft", "datapack", "mcfunction", "compiler", "language"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -29,10 +29,10 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/WHYBRUHHH/Beacon"
-Documentation = "https://github.com/WHYBRUHHH/Beacon/tree/main/docs"
-Issues = "https://github.com/WHYBRUHHH/Beacon/issues"
-Changelog = "https://github.com/WHYBRUHHH/Beacon/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/Omlettuce/Beacon"
+Documentation = "https://github.com/Omlettuce/Beacon/tree/main/docs"
+Issues = "https://github.com/Omlettuce/Beacon/issues"
+Changelog = "https://github.com/Omlettuce/Beacon/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = [

@@ -182,7 +182,7 @@ def test_getting_started_shows_the_file_that_init_writes(tmp_path: Path) -> None
 
 
 _LINK = re.compile(r"\]\(([^)\s]+)\)")
-_ON_GITHUB = re.compile(r"https://github\.com/WHYBRUHHH/Beacon/(?:blob|tree)/main/([^#]*)")
+_ON_GITHUB = re.compile(r"https://github\.com/Omlettuce/Beacon/(?:blob|tree)/main/([^#]*)")
 
 
 # The source archive on PyPI carries the pages, but not everything they link to.

@@ -143,4 +143,4 @@ commands: `continue`, and leaving a function or a loop from deep inside
 nested blocks, are the main ones. Section 7 of
 [what the built datapack looks like](output.md) has the list. If one of them
 misbehaves in the game, please
-[report it](https://github.com/WHYBRUHHH/Beacon/issues).
+[report it](https://github.com/Omlettuce/Beacon/issues).

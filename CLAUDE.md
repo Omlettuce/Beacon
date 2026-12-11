@@ -67,8 +67,10 @@ make it). Activate it first: Pyright only finds `pytest` when it is active.
 
 All four must pass before a task is ticked. `.github/workflows/ci.yml` runs
 the same four on Windows and Linux with Python 3.12, 3.13 and 3.14, and the
-extension's tests in a second job. The work of milestones 3 and 4 is on
-`main` on GitHub (commit `a6e885dc`), and both jobs passed for it.
+extension's tests in a second job. The repository is at
+`https://github.com/Omlettuce/Beacon` (it moved there from `WHYBRUHHH/Beacon`
+on 2026-12-11; links name the new address). Both jobs passed on `main` for
+the commit that set version 0.1.0 (`8f87827b`).
 
 - `pytest --update-snapshots` rewrites the expected packs and messages from
   what the compiler produces now. Read every changed file before keeping it.
