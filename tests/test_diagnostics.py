@@ -77,3 +77,28 @@ def test_render_all_separates_messages_with_a_blank_line() -> None:
     second = Diagnostic(Severity.ERROR, "two", file.start())
     assert render_all([]) == ""
     assert render_all([first, second]) == "a.bcon:1:1: error: one\n\na.bcon:1:1: error: two\n"
+
+
+def test_the_same_message_at_the_same_place_is_kept_once() -> None:
+    file = SourceFile("a.bcon", "one\ntwo\n")
+    diagnostics = Diagnostics()
+    diagnostics.error("wrong", file.span(0, 3))
+    diagnostics.error("wrong", file.span(0, 3))
+    assert (len(diagnostics), diagnostics.error_count) == (1, 1)
+
+    # Another place, another hint and another kind are all different messages.
+    diagnostics.error("wrong", file.span(4, 7))
+    diagnostics.error("wrong", file.span(0, 3), "a hint")
+    diagnostics.warning("wrong", file.span(0, 3))
+    diagnostics.warning("wrong", file.span(0, 3))
+    assert (len(diagnostics), diagnostics.error_count) == (4, 3)
+
+
+def test_error_count_leaves_warnings_out() -> None:
+    file = SourceFile("a.bcon", "x\n")
+    diagnostics = Diagnostics()
+    assert diagnostics.error_count == 0
+    diagnostics.warning("careful", file.span(0))
+    assert diagnostics.error_count == 0
+    diagnostics.error("wrong", file.span(0))
+    assert diagnostics.error_count == 1

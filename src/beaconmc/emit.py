@@ -14,7 +14,7 @@ from typing import Any
 
 from beaconmc.commands import function_text
 from beaconmc.diagnostics import NOT_UTF8_HINT, NOT_UTF8_MESSAGE, Diagnostics, system_reason
-from beaconmc.ir import GENERATED_FOLDER, Function, Program
+from beaconmc.ir import GENERATED_FOLDER, Function, JsonFile, Program
 from beaconmc.project import DATA_FOLDER, Project
 from beaconmc.source import SourceFile, Span, decode_source
 from beaconmc.target import Target
@@ -60,7 +60,7 @@ def build_pack(
 ) -> Pack | None:
     """Make every file of the pack. The result is `None` when something was reported."""
     assert project.config is not None
-    before = len(diagnostics)
+    before = diagnostics.error_count
     namespace = program.namespace
     function_folder = f"{DATA_FOLDER}/{namespace}/{target.function_folder}"
     tag_folder = f"{DATA_FOLDER}/minecraft/{target.function_tag_folder}"
@@ -70,11 +70,31 @@ def build_pack(
             {"pack": {"pack_format": target.pack_format, "description": project.config.description}}
         )
     }
-    made_from: dict[str, Function] = {}
+    made_from: dict[str, Function | JsonFile] = {}
     for function in program.functions:
         name = f"{function_folder}/{function.id.path}.mcfunction"
         files[name] = function_text(function, namespace).encode("utf-8")
         made_from[name] = function
+    for file in program.json_files:
+        folder = target.json_folder(file.kind)
+        name = f"{DATA_FOLDER}/{namespace}/{folder}/{file.path}.json"
+        _check_json_folder(file, folder, name, target, diagnostics)
+        other = made_from.get(name)
+        if other is not None:
+            # A folder with a slash in one file, and a source folder of that name in another.
+            where = (
+                "another `json` declaration"
+                if other.span is None
+                else f"the one on line {other.span.line} of `{other.span.file.name}`"
+            )
+            diagnostics.error(
+                f"this becomes the file `{name}`, and so does {where}",
+                file.span or SourceFile(name).start(),
+                "Give one of them another name.",
+            )
+            continue
+        files[name] = (file.text + "\n").encode("utf-8")
+        made_from[name] = file
 
     # The functions each tag runs. Hand-written entries go in between: after
     # the compiler's own setup, before the user's blocks.
@@ -116,7 +136,7 @@ def build_pack(
         if first or last:
             files[name] = _json({"values": [*first, *last]})
 
-    if len(diagnostics) != before:
+    if diagnostics.error_count != before:
         return None
     return Pack(dict(sorted(files.items())))
 
@@ -165,18 +185,50 @@ def _merge_tag(
             return None
 
 
-def _report_collision(
-    name: str, made_from: Mapping[str, Function], diagnostics: Diagnostics
+def _check_json_folder(
+    file: JsonFile, folder: str, name: str, target: Target, diagnostics: Diagnostics
 ) -> None:
-    for made, function in made_from.items():
-        if made.lower() == name.lower():
+    """Report a JSON file whose folder the game will not read it from."""
+    span = file.kind_span or SourceFile(name).start()
+    if folder == target.function_folder:
+        diagnostics.error(
+            f"a JSON file cannot go in the folder `{file.kind}`",
+            span,
+            "Minecraft reads only `.mcfunction` files from that folder. A function is "
+            "written as a Beacon function, as in `void start() { ... }`.",
+        )
+        return
+    newer = target.renamed_folder(file.kind)
+    if newer is not None:
+        diagnostics.warning(
+            f"Minecraft {target.version} does not read the folder `{file.kind}`",
+            span,
+            f"Since Minecraft 1.21 that folder is called `{newer}`. Write `json {newer} ...`, "
+            "or the game will not find this file.",
+        )
+
+
+def _report_collision(
+    name: str, made_from: Mapping[str, Function | JsonFile], diagnostics: Diagnostics
+) -> None:
+    for made, source in made_from.items():
+        if made.lower() != name.lower():
+            continue
+        if isinstance(source, JsonFile):
             diagnostics.error(
-                f"this becomes the function `{function.id}`, "
-                f"but the project's own file `{name}` is that function too",
-                function.span or SourceFile(name).start(),
+                f"this becomes the file `{made}`, "
+                f"but the project's own `{DATA_FOLDER}/` folder has that file too",
+                source.span or SourceFile(name).start(),
                 "Rename one of them, or delete the hand-written file.",
             )
-            return
+        else:
+            diagnostics.error(
+                f"this becomes the function `{source.id}`, "
+                f"but the project's own file `{name}` is that function too",
+                source.span or SourceFile(name).start(),
+                "Rename one of them, or delete the hand-written file.",
+            )
+        return
     # Everything else the compiler makes is merged or is outside `data/`, so
     # the other file is a hand-written one whose name differs in capitals.
     diagnostics.error(

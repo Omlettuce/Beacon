@@ -1,0 +1,15 @@
+const string EXTRA_MOB = "minecraft:husk"
+const bool SHOW_WINGS = true
+
+# The file goes where a function of this file would: `jf:game/rules/day`.
+json predicate day {
+  "condition": "minecraft:time_check",
+  "value": { "min": 0, "max": 12000 },
+  "period": 24000
+}
+
+# The same folder and name as in `main.bcon`. It is another file, so another place.
+json predicate is_sneaking {
+  "condition": "minecraft:inverted",
+  "term": { "condition": "minecraft:reference", "name": "jf:main/is_sneaking" }
+}

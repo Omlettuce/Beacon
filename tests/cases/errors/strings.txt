@@ -1,0 +1,234 @@
+src/main.bcon:13:1: error: a variable cannot be a `string`
+   13 | string name = "top"
+      | ^^^^^^
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
+
+src/main.bcon:14:1: error: a variable cannot be a `string`
+   14 | string label
+      | ^^^^^^
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
+
+src/main.bcon:15:8: error: a per-entity value cannot be a `string`
+   15 | entity string title
+      |        ^^^^^^
+  hint: A per-entity value is a score, which holds a whole number. Text exists only while the pack is built.
+
+src/main.bcon:16:1: error: a function cannot return a `string`
+   16 | string describe() {
+      | ^^^^^^
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
+
+src/main.bcon:19:12: error: a parameter cannot be a `string`
+   19 | void takes(string what) {
+      |            ^^^^^^
+  hint: Text exists only while the pack is built, so it cannot be passed to a function in the game. A constant can hold it, and every function can use the constant.
+
+src/main.bcon:23:23: error: `NUMBER` is a `string`, but its value is an `int`
+   23 | const string NUMBER = 5
+      |                       ^
+  hint: A `string` is text in quotes, such as `"tail"`.
+
+src/main.bcon:24:22: error: `TRUTH` is a `string`, but its value is a `bool`
+   24 | const string TRUTH = true
+      |                      ^^^^
+  hint: A `string` is text in quotes, such as `"tail"`.
+
+src/main.bcon:25:19: error: `WRONG` is an `int`, but its value is a `string`
+   25 | const int WRONG = "five"
+      |                   ^^^^^^
+  hint: An `int` is a whole number, such as `0`.
+
+src/main.bcon:26:25: error: `ALSO_WRONG` is a `bool`, but its value is a `string`
+   26 | const bool ALSO_WRONG = "true"
+      |                         ^^^^^^
+  hint: A `bool` is `true` or `false`.
+
+src/main.bcon:27:13: error: `start` is an `int`, but its starting value is a `string`
+   27 | int start = "one"
+      |             ^^^^^
+  hint: An `int` is a whole number, such as `0`.
+
+src/main.bcon:30:40: error: `steps` is a variable, so it cannot be used in text in quotes
+   30 | const string FROM_VARIABLE = "steps: ${steps}"
+      |                                        ^^^^^
+  hint: Text is put together while building, so a `${...}` inside the quotes can only hold numbers, constants and calculations on them. To put a value from the game into a command, write the `${...}` in the command itself.
+
+src/main.bcon:31:31: error: `@s.cooldown` is read in the game, so it cannot be used in text in quotes
+   31 | const string FROM_ENTITY = "${@s.cooldown}"
+      |                               ^^^^^^^^^^^
+  hint: Text is put together while building, so a `${...}` inside the quotes can only hold numbers, constants and calculations on them. To put a value from the game into a command, write the `${...}` in the command itself.
+
+src/main.bcon:32:29: error: `double()` runs in the game, so it cannot be used in text in quotes
+   32 | const string FROM_CALL = "${double(2)}"
+      |                             ^^^^^^^^^
+  hint: Text is put together while building, so a `${...}` inside the quotes can only hold numbers, constants and calculations on them. To put a value from the game into a command, write the `${...}` in the command itself.
+
+src/main.bcon:33:30: error: a Minecraft test runs in the game, so it cannot be used in text in quotes
+   33 | const string FROM_TEST = "${(entity @e[type=zombie])}"
+      |                              ^^^^^^^^^^^^^^^^^^^^^^
+  hint: Text is put together while building, so a `${...}` inside the quotes can only hold numbers, constants and calculations on them. To put a value from the game into a command, write the `${...}` in the command itself.
+
+src/main.bcon:34:27: error: there is no constant called `SEGMENT` here
+   34 | const string MISSING = "${SEGMENT}"
+      |                           ^^^^^^^
+  hint: Did you mean `SEGMENTS`?
+
+src/main.bcon:37:23: error: `+` needs an `int` on both sides, but the left side is a `string`
+   37 | const string JOINED = "a" + "b"
+      |                       ^^^
+  hint: To join pieces of text, put `${...}` inside the quotes, as in `"${TAG}_${i}"`.
+
+src/main.bcon:37:29: error: `+` needs an `int` on both sides, but the right side is a `string`
+   37 | const string JOINED = "a" + "b"
+      |                             ^^^
+  hint: To join pieces of text, put `${...}` inside the quotes, as in `"${TAG}_${i}"`.
+
+src/main.bcon:38:22: error: `*` needs an `int` on both sides, but the left side is a `string`
+   38 | const string TIMES = TAG * 2
+      |                      ^^^
+
+src/main.bcon:39:19: error: `<` needs an `int` on both sides, but the left side is a `string`
+   39 | const bool LESS = "a" < "b"
+      |                   ^^^
+
+src/main.bcon:39:25: error: `<` needs an `int` on both sides, but the right side is a `string`
+   39 | const bool LESS = "a" < "b"
+      |                         ^^^
+
+src/main.bcon:40:24: error: `==` compares two values of the same type, but the left side is a `string` and the right side is an `int`
+   40 | const bool MIXED = TAG == 5
+      |                        ^^
+
+src/main.bcon:41:19: error: `!` needs a `bool`, but this is a `string`
+   41 | const bool NOT = !TAG
+      |                   ^^^
+  hint: To get a yes or no from text, compare it, as in `MODE == "hard"`.
+
+src/main.bcon:42:23: error: `-` needs an `int`, but this is a `string`
+   42 | const int NEGATIVE = -TAG
+      |                       ^^^
+
+src/main.bcon:43:19: error: `&&` needs a `bool` on both sides, but the left side is a `string`
+   43 | const bool BOTH = TAG && true
+      |                   ^^^
+  hint: To get a yes or no from text, compare it, as in `MODE == "hard"`.
+
+src/main.bcon:46:21: error: this text has no closing `"`
+   46 | const string OPEN = "never closed
+      |                     ^
+  hint: Text in quotes ends on the line it starts on, as in `"tail"`. A `"` inside the text is written `\"`.
+
+src/main.bcon:47:23: error: expected a value, not `'single'`
+   47 | const string SINGLE = 'single'
+      |                       ^^^^^^^^
+  hint: Text is written in double quotes, as in `"tail"`.
+
+src/main.bcon:48:23: error: this `${` has no closing `}`
+   48 | const string BRACE = "${SEGMENTS"
+      |                       ^^
+  hint: Close it, as in `${steps}`, or write `\${` if the text needs the plain characters `${`.
+
+src/main.bcon:49:27: error: expected a value inside `${...}`, but the `${...}` ends here
+   49 | const string NOTHING = "${}"
+      |                           ^
+  hint: For example: `${steps}`.
+
+src/main.bcon:50:32: error: expected `}` after the value, not `SEGMENTS`
+   50 | const string TWO = "${SEGMENTS SEGMENTS}"
+      |                                ^^^^^^^^
+  hint: A `${...}` holds one value, such as `${steps}` or `${steps + 1}`.
+
+src/main.bcon:53:5: error: a variable cannot be a `string`
+   53 |     string local = "text"
+      |     ^^^^^^
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
+
+src/main.bcon:54:18: error: `number` is an `int`, but this value is a `string`
+   54 |     int number = "text"
+      |                  ^^^^^^
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
+
+src/main.bcon:55:13: error: `steps` is an `int`, but this value is a `string`
+   55 |     steps = "text"
+      |             ^^^^^^
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
+
+src/main.bcon:56:14: error: `+=` needs an `int`, but this value is a `string`
+   56 |     steps += "text"
+      |              ^^^^^^
+
+src/main.bcon:57:19: error: `@s.cooldown` is an `int`, but this value is a `string`
+   57 |     @s.cooldown = TAG
+      |                   ^^^
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
+
+src/main.bcon:58:12: error: the argument for `x` must be an `int`, but this is a `string`
+   58 |     double("two")
+      |            ^^^^^
+  hint: `double` is declared as `int double(int x)`.
+
+src/main.bcon:59:9: error: the condition of an `if` must be a `bool`, but this is a `string`
+   59 |     if ("text") {
+      |         ^^^^^^
+  hint: To get a yes or no from text, compare it, as in `MODE == "hard"`.
+
+src/main.bcon:61:9: error: the condition of an `if` must be a `bool`, but this is a `string`
+   61 |     if (TAG) {
+      |         ^^^
+  hint: To get a yes or no from text, compare it, as in `MODE == "hard"`.
+
+src/main.bcon:63:25: error: `&&` needs a `bool` on both sides, but the right side is a `string`
+   63 |     while (steps < 2 && "x") {
+      |                         ^^^
+  hint: To get a yes or no from text, compare it, as in `MODE == "hard"`.
+
+src/main.bcon:65:15: error: the condition of a `const if` must be a `bool`, but this is a `string`
+   65 |     const if (TAG) {
+      |               ^^^
+  hint: To get a yes or no from text, compare it, as in `MODE == "hard"`.
+
+src/main.bcon:67:5: error: `TAG` is a constant, so nothing can be stored in it
+   67 |     TAG = "other"
+      |     ^^^
+  hint: A constant keeps the value it was given. Text cannot change in the game: it exists only while the pack is built.
+
+src/main.bcon:68:5: error: expected a statement, not `"text"`
+   68 |     "text"
+      |     ^^^^^^
+  hint: A command starts with `/`. Other lines set a variable, call a function, or start a block such as `if (...) {`.
+
+src/main.bcon:69:23: error: this text holds `$(`, and the command also inserts a value from the game
+   69 |     /say ${steps} and ${"$(name)"}
+      |                       ^^^^^^^^^^^^
+  hint: Minecraft fills in such a command itself, and would try to fill in the `$(...)` as well. Take the `$(` out of the text, or put that part in a command of its own.
+
+src/main.bcon:70:10: error: this `${` has no closing `}`
+   70 |     /say ${"never closed}
+      |          ^^
+  hint: Close it, as in `${steps}`, or write `\${` if the command needs the plain characters `${`.
+
+src/main.bcon:74:16: error: the constant that counts the steps of a `const for` cannot be a `string`
+   74 |     const for (string s = "a"; s == "a"; s = "b") {
+      |                ^^^^^^
+  hint: It is an `int` or a `bool`, as in `const for (int i = 0; i < 4; i += 1)`.
+
+src/main.bcon:76:24: error: `i` is an `int`, but this value is a `string`
+   76 |     const for (int i = "a"; i < 2; i += 1) {
+      |                        ^^^
+
+src/main.bcon:78:39: error: `+=` needs an `int`, but this value is a `string`
+   78 |     const for (int i = 0; i < 2; i += "one") {
+      |                                       ^^^^^
+
+src/main.bcon:80:38: error: `i` is an `int`, but this value is a `string`
+   80 |     const for (int i = 0; i < 2; i = "one") {
+      |                                      ^^^^^
+
+src/main.bcon:82:10: error: a variable cannot be a `string`
+   82 |     for (string s = "a"; steps < 2; steps += 1) {
+      |          ^^^^^^
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
+
+src/main.bcon:87:12: error: `returns_text` returns an `int`, but this value is a `string`
+   87 |     return "text"
+      |            ^^^^^^

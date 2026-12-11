@@ -6,7 +6,13 @@ The names of files, folders, functions and namespaces are tested in
 
 import pytest
 
-from beaconmc.naming import RESERVED_WORDS, is_value_name, reserved_word_use, suggest_value_name
+from beaconmc.naming import (
+    RESERVED_WORDS,
+    is_folder_name,
+    is_value_name,
+    reserved_word_use,
+    suggest_value_name,
+)
 
 
 @pytest.mark.parametrize("name", ["x", "swingLeft", "Speed", "a1", "hit_count_"])
@@ -47,3 +53,27 @@ def test_what_some_reserved_words_are_for() -> None:
     assert reserved_word_use("data") == (
         "`data` starts a Minecraft test, as `execute if data` does."
     )
+
+
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "predicate",
+        "loot_table",
+        "tags/block",
+        "tags/worldgen/biome",
+        "powers",
+        "noise-settings.v2",
+        "3d",
+    ],
+)
+def test_folders_a_json_file_may_go_in(folder: str) -> None:
+    assert is_folder_name(folder)
+
+
+@pytest.mark.parametrize(
+    "folder",
+    ["", "Predicate", "tags/", "/tags", "tags//block", "tags\\block", "my folder", "tags:block"],
+)
+def test_folders_a_json_file_may_not_go_in(folder: str) -> None:
+    assert not is_folder_name(folder)

@@ -16,6 +16,8 @@ from beaconmc.source import SourceFile, Span
 class Type(Enum):
     INT = "int"
     BOOL = "bool"
+    STRING = "string"
+    """Text. It exists only while building, so only a constant can be one."""
 
 
 def type_name(type_: Type | None) -> str:
@@ -55,10 +57,13 @@ class EntityRef:
     """A per-entity value reached through a selector: `@s.cooldown`."""
 
     selector: str
+    """The selector as it was written: `@e[tag=tail_${i},limit=1]`."""
     selector_span: Span
     parts: tuple[str, ...]
     """The name, or the path to it: `("game", "players", "lives")`."""
     span: Span
+    selector_parts: tuple[str | Insert, ...]
+    """The plain text of the selector and its `${...}` parts, in order."""
 
     @property
     def dotted(self) -> str:
@@ -104,22 +109,41 @@ class Test:
     """A Minecraft test: `entity @e[type=zombie,distance=..5]`."""
 
     text: str
-    """What goes after `execute if`."""
+    """The test as it was written."""
     span: Span
-
-
-type Expression = IntLiteral | BoolLiteral | Name | EntityRef | Call | Unary | Binary | Test
-
-
-# --- statements --------------------------------------------------------------
+    parts: tuple[str | Insert, ...]
+    """What goes after `execute if`: the plain text and the `${...}` parts, in order."""
 
 
 @dataclass(frozen=True)
 class Insert:
-    """A `${...}` in a command, with the expression inside it."""
+    """A `${...}`, with the expression inside it.
+
+    It can stand in a command, in text in quotes, in the text of a JSON file
+    and in other text for Minecraft: a header, a move, a test or a selector.
+    """
 
     value: Expression
     span: Span
+
+
+@dataclass(frozen=True)
+class StringLiteral:
+    """Text in quotes: `"tail_${i}"`."""
+
+    parts: tuple[str | Insert, ...]
+    """The plain text and the `${...}` parts, in order. The plain text is what
+    the quotes hold, with `\\"`, `\\\\` and `\\${` already `"`, `\\` and `${`."""
+    span: Span
+    """From the opening quote to the closing quote."""
+
+
+type Expression = (
+    IntLiteral | BoolLiteral | StringLiteral | Name | EntityRef | Call | Unary | Binary | Test
+)
+
+
+# --- statements --------------------------------------------------------------
 
 
 @dataclass(frozen=True)
@@ -167,7 +191,7 @@ class CallStatement:
 class If:
     condition: Expression
     then: Block
-    otherwise: Block | If | None
+    otherwise: Block | If | ConstIf | None
     """The `else` block, or the `if` of an `else if`."""
     span: Span
     """The header, from `if` to the closing parenthesis."""
@@ -180,8 +204,10 @@ class Move:
     """A move in the change part of a loop header: `positioned ^ ^ ^0.1`."""
 
     text: str
-    """What goes after `execute`."""
+    """The move as it was written."""
     span: Span
+    parts: tuple[str | Insert, ...]
+    """What goes after `execute`: the plain text and the `${...}` parts, in order."""
 
 
 @dataclass(frozen=True)
@@ -224,10 +250,50 @@ class Context:
     """A block headed by `execute` modifiers: `as @a at @s { ... }`."""
 
     header: str
-    """What goes after `execute`."""
+    """The header as it was written."""
     body: Block
     span: Span
     """The header."""
+    parts: tuple[str | Insert, ...]
+    """What goes after `execute`: the plain text and the `${...}` parts, in order."""
+
+
+@dataclass(frozen=True)
+class ConstantDecl:
+    """A constant: `const int SEGMENTS = 6`. At the top level of a file or inside a block."""
+
+    type: Type
+    name: str
+    name_span: Span
+    value: Expression
+    span: Span
+
+
+@dataclass(frozen=True)
+class ConstFor:
+    """`const for (int i = 0; i < 6; i += 1) { ... }`: the body is copied once for each step."""
+
+    start: Local
+    """The first part of the header, which declares the constant that counts the steps."""
+    condition: Expression
+    change: tuple[Assign, ...]
+    body: Block
+    span: Span
+    """The header, from `const` to the closing parenthesis."""
+
+
+@dataclass(frozen=True)
+class ConstIf:
+    """`const if (DEBUG) { ... } else { ... }`: one block is chosen while building."""
+
+    condition: Expression
+    then: Block
+    otherwise: Block | If | ConstIf | None
+    """The `else` block, or the `if` or `const if` that follows `else`."""
+    span: Span
+    """The header, from `const` to the closing parenthesis."""
+    else_span: Span | None
+    """The word `else`."""
 
 
 type Statement = (
@@ -242,6 +308,9 @@ type Statement = (
     | Continue
     | Return
     | Context
+    | ConstantDecl
+    | ConstFor
+    | ConstIf
 )
 
 
@@ -289,8 +358,8 @@ class VariableDecl:
     type: Type
     name: str
     name_span: Span
-    value: IntLiteral | BoolLiteral | None
-    """The starting value, when it has one."""
+    value: Expression | None
+    """The starting value, when it has one. It is worked out while building."""
     span: Span
 
 
@@ -326,7 +395,44 @@ class EntryBlock:
         return f"on {self.kind.value}"
 
 
-type TopItem = FunctionDecl | VariableDecl | EntityDecl | EntryBlock
+@dataclass(frozen=True)
+class ImportDecl:
+    """`import game.players` or `import game.players as p`: a short name for another file."""
+
+    parts: tuple[str, ...]
+    """The path of the file, from `src/`: `("game", "players")`."""
+    path_span: Span
+    name: str
+    """What the file is called in this file: the last part of the path, or the name after `as`."""
+    name_span: Span
+    renamed: bool
+    """Whether the name was chosen with `as`."""
+    span: Span
+
+    @property
+    def dotted(self) -> str:
+        return ".".join(self.parts)
+
+
+@dataclass(frozen=True)
+class JsonDecl:
+    """`json predicate is_sneaking { ... }`: a JSON file that is written into the pack."""
+
+    folder: str
+    """The datapack folder for this kind of file, as it is written: `predicate`, `tags/block`."""
+    folder_span: Span
+    name: str
+    name_span: Span
+    parts: tuple[str | Insert, ...]
+    """The text of the file, from its `{` to its `}`: plain text and `${...}` parts."""
+    body_span: Span
+    span: Span
+    """From `json` to the name."""
+
+
+type TopItem = (
+    FunctionDecl | VariableDecl | EntityDecl | EntryBlock | ConstantDecl | ImportDecl | JsonDecl
+)
 
 
 @dataclass(frozen=True)

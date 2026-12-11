@@ -1,48 +1,43 @@
 # Procedural tail: a chain of block displays that trails behind a player.
 #
-# This example uses build-time features (const and const for), which are
-# planned for milestone 5. It is not part of v0.1.
+# Everything that is fixed while the pack is built is used here: constants,
+# text, `const for`, `const if`, `import`, a JSON file, and `${...}` in the
+# header of a block. All of it is newer than version 0.1.0.
 #
 # Give yourself a tail with: /function tail:main/attach
 # Remove it with:            /function tail:main/detach
 
-const int SEGMENTS = 6
+import parts.shape
+import parts.segments as tail
+
+# A predicate, written into the pack as `tail:main/sneaking`.
+json predicate sneaking {
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": { "flags": { "is_sneaking": true } }
+}
 
 void attach() {
-    /tag @s add tail_owner
-    # A backslash at the end of a line carries the command on to the next line.
-    const for (int i = 0; i < SEGMENTS; i += 1) {
-        /summon minecraft:block_display ~ ~ ~ {\
-            Tags:["tail","tail_${i}"],\
-            teleport_duration:2,\
-            block_state:{Name:"minecraft:lime_wool"},\
-            transformation:{\
-                translation:[-0.15f,-0.15f,-0.15f],\
-                left_rotation:[0f,0f,0f,1f],\
-                scale:[0.3f,0.3f,0.3f],\
-                right_rotation:[0f,0f,0f,1f]\
-            }\
-        }
-    }
+    tail.remove()
+    /tag @a remove ${shape.OWNER}
+    /tag @s add ${shape.OWNER}
+    tail.place()
 }
 
 void detach() {
-    /tag @s remove tail_owner
-    /kill @e[tag=tail]
+    /tag @s remove ${shape.OWNER}
+    tail.remove()
 }
 
 on tick {
-    # The first segment sits just behind the owner's back.
-    as @a[tag=tail_owner,limit=1] at @s rotated ~ 0 {
-        /tp @e[tag=tail_0,limit=1] ^ ^0.8 ^-0.4 ~ ~
+    # The first segment sits just behind the owner's back, and lower while
+    # the owner sneaks.
+    as @a[tag=${shape.OWNER},limit=1] at @s rotated ~ 0 {
+        if (predicate tail:main/sneaking) {
+            /tp @e[tag=${shape.TAG}_0,limit=1] ^ ^${shape.LOW} ^-0.4 ~ ~
+        } else {
+            /tp @e[tag=${shape.TAG}_0,limit=1] ^ ^${shape.HIGH} ^-0.4 ~ ~
+        }
     }
-
-    # Every other segment turns to face the segment in front of it,
-    # then moves to a fixed distance behind that segment.
-    const for (int i = 1; i < SEGMENTS; i += 1) {
-        /execute as @e[tag=tail_${i},limit=1] at @s \
-            facing entity @e[tag=tail_${i - 1},limit=1] feet \
-            positioned as @e[tag=tail_${i - 1},limit=1] \
-            run tp @s ^ ^ ^-0.3 ~ ~
-    }
+    tail.follow()
 }

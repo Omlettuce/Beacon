@@ -1,0 +1,8 @@
+# The file that `main` imports as `players`.
+
+int count = 0
+entity int lives
+
+void reset() {
+    count = 0
+}

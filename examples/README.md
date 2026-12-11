@@ -4,7 +4,7 @@ These programs are the design targets for the Beacon language. They were
 written before the compiler. Each one is a whole project: a `beacon.toml` and
 a `src/` folder.
 
-The compiler builds every example except `tail/`:
+The compiler builds every example:
 
 ```
 beaconmc build examples/hello
@@ -12,8 +12,8 @@ beaconmc build examples/hello
 
 writes the datapack into `examples/hello/build/hello/`. Each example builds
 into a folder named for its namespace, inside its `build/` folder, so the
-folder can go into a world as it is. `tail/` stops with build errors that say
-`const` is planned for a later version.
+folder can go into a world as it is. `tail/` needs a compiler newer than
+version 0.1.0.
 
 The language they are written in is defined in `docs/language.md`.
 
@@ -27,7 +27,7 @@ The language they are written in is defined in `docs/language.md`.
 | `maths/` | parameters, return values, calling into another file, rounding of `/` and `%` | 3 |
 | `raycast/` | a loop that moves forward every time it repeats; a tag inside a test | 3 |
 | `multifile/` | functions, variables and per-entity values reached by folder path; `break`; `!` and `\|\|` on a Minecraft test | 3 |
-| `tail/` | `const` and `const for` (build-time features); a command continued with backslashes | 5 |
+| `tail/` | what is worked out while building: constants and text, `const for`, `const if`, `import`, a predicate declared with `json`, `${...}` in the header of a block; a command continued with backslashes | 5 |
 
 ## Expected datapacks
 
@@ -39,17 +39,20 @@ what `beaconmc build` writes.
 | Example | Where its `expected/` pack came from |
 |---|---|
 | `cooldown/`, `maths/`, `raycast/` | Written by hand in milestone 1, before the compiler could build them. The compiler now builds the same commands; the one line that differs is the comment at the top of `_beacon/setup`, which was changed to the compiler's wording. |
-| `hello/`, `mixed/`, `countdown/`, `kill_counter/`, `multifile/` | Written by the compiler, then read through by hand against the source. |
+| `hello/`, `mixed/`, `countdown/`, `kill_counter/`, `multifile/`, `tail/` | Written by the compiler, then read through by hand against the source. |
 
 What has been run in Minecraft:
 
 - The three hand-written packs were run in Minecraft 1.21.1 on 2026-12-07 and
   behaved as expected. After that, two lines were added to the end of the
   maths demo to show how `/` and `%` round.
-- The packs the compiler builds from the eight examples were loaded in
+- The packs the compiler builds from the first eight examples were loaded in
   Minecraft 1.21.1 by the owner and checked against the table below. That is
   task 3.18.2 in `TASKS.md`, ticked on 2026-12-08. The table includes the two
   lines added to the maths demo.
+- The `tail` pack has not been run in Minecraft yet. Its commands were read
+  against the source on 2026-12-11. The three rows for it in the table below
+  say what the commands should do, not what has been seen.
 
 The naming rules the packs follow are in `docs/output.md`.
 
@@ -93,6 +96,9 @@ Each pack has its own namespace, so they can all be loaded at once.
 | multifile | Kill the zombie, or wait thirty seconds (in daylight it may burn first) | The title "Round 1 over"; any zombie left is removed |
 | multifile | `/function arena:main/begin` again | "Round 2" and two zombies. Round 12 would still have ten. |
 | multifile | `/kill @s` during a round | "Lives left: 2". The third time in the same round you become a spectator. |
+| tail (not run yet) | `/function tail:main/attach`, then walk and turn | Six small blocks in a chain behind your back: five lime, and a white one at the tip. The chain follows you and bends as you turn. |
+| tail (not run yet) | Sneak | The chain starts lower on your back while you sneak |
+| tail (not run yet) | `/function tail:main/detach` | The blocks are gone |
 
 If a command does nothing or shows red text, the game log (`logs/latest.log`)
 names the function and the line that failed to load.

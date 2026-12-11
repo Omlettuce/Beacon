@@ -1,0 +1,24 @@
+# A file in a folder. Other files import it to write `players.` for
+# `game.players.`.
+
+# A file directly in `src/` can be given another name.
+import settings as cfg
+
+entity int lives
+int count = 0
+
+void reset() {
+    count = 0
+    @a.lives = cfg.LIVES
+    /tag @a remove ${cfg.TAG}
+}
+
+void join() {
+    count += 1
+    @s.lives = cfg.LIVES
+    /tag @s add ${cfg.TAG}
+}
+
+bool full() {
+    return count >= cfg.MAX_PLAYERS
+}

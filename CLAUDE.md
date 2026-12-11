@@ -17,11 +17,28 @@ and the release check (4.9). The version is `0.1.0` and the files for PyPI
 are built and checked in `dist/`. Left: the release (4.10), which is the
 owner's: the upload to PyPI and the tag on GitHub. The "Status" section of
 `PLAN.md` says what was checked and what is left. The compiler in `src/beaconmc/`
-builds the whole v0.1 language. `const`, `import` and `recursive` are build
-errors that say they are planned. The agreed syntax is defined in
-`docs/language.md` and summarised under "Language decisions" in `PLAN.md`. Do
-not invent syntax beyond that in code or docs without the owner agreeing
-first.
+builds the whole v0.1 language.
+
+Milestone 5 (build-time features) is under way on the branch `milestone-5`,
+which the owner chose to start before the release. `main` stays at the commit
+the release is tagged from. Done: the design round (5.1), constants,
+`const for` and `const if` (5.2 to 5.4), build-time text, the type `string`
+(5.5), `import` (5.6), JSON files declared with `json` (5.7), and `${...}`
+in block headers, tests, selectors and loop moves (5.9). The analysis stage
+works the build-time parts out before lowering: text is written into the
+commands that use it, a short name from an `import` is replaced by the
+file's full path, and the text of a JSON file is filled in and checked to be
+JSON. The emitter writes each JSON file into the folder the target's data
+gives for its kind. A header, test, selector or move that inserts a value
+from the game reaches lowering as a template, and lowering makes its line a
+one-line macro function. The `tail` example uses all of it but values from
+the game in a header (5.8). Left: the release (5.10), whose version number
+the owner has not chosen yet. `recursive` is still a build error that says it is kept for later.
+Nothing built in milestone 5 has been run in Minecraft.
+
+The agreed syntax is defined in `docs/language.md` and summarised under
+"Language decisions" in `PLAN.md`. Do not invent syntax beyond that in code or
+docs without the owner agreeing first.
 
 ## Layout
 
@@ -81,12 +98,15 @@ the commit that set version 0.1.0 (`8f87827b`).
   example sets `output` the same way.
 - An example in `README.md` or `docs/` is a whole source file in a block
   marked `bcon`, and what it builds is shown in a block marked `mcfunction`,
-  `files` or `messages`. `tests/test_docs.py` builds each one and compares.
+  `json`, `files` or `messages`. `tests/test_docs.py` builds each one and
+  compares.
   Its first lines explain the marks. A change to a message or to the output
   can fail there: correct the page, do not loosen the test.
 - A new reserved word goes into the grammar in
   `editors/vscode/syntaxes/beacon.tmLanguage.json` too; `tests/test_vscode.py`
-  fails until it does. After changing the grammar, run `npm test` in
+  fails until it does. `json` is not a reserved word: the lexer takes it as
+  the start of a JSON file only as the first word on a line with a folder
+  after it. After changing the grammar, run `npm test` in
   `editors/vscode/` (`npm install` once first). CI runs it in a job of its
   own.
 - `pip install -e ".[release]"` adds `build` and `twine`. `python -m build`
@@ -119,7 +139,9 @@ the commit that set version 0.1.0 (`8f87827b`).
 - First target is 1.21.1: data pack format 48, singular folder names
   (`function`, `tags/function`).
 - Never hardcode version-specific behaviour outside the lowering stage and its
-  capability table.
+  capability table. Folder names are in `src/beaconmc/targets/<version>.toml`:
+  the folder of each kind of JSON file, and the names a version no longer
+  reads.
 - The owner builds Origins packs with heavy `.mcfunction` use (procedural
   animation). Origins content is JSON under `powers` and `origins` folders;
   confirm folder names against the owner's Origins build before relying on them.

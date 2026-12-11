@@ -18,15 +18,10 @@ src/main.bcon:4:15: error: expected the end of the line, not `extra`
       |               ^^^^^
   hint: Each statement has a line to itself.
 
-src/main.bcon:5:13: error: the starting value of a top-level variable must be a plain number, `true` or `false`
-    5 | int total = 1 + 2
-      |             ^^^^^
-  hint: To start from a calculation, set the variable in an `on load` block.
-
-src/main.bcon:6:13: error: the starting value of a top-level variable must be a plain number, `true` or `false`
+src/main.bcon:6:13: error: `steps` is a variable, so it cannot be used in the starting value of a top-level variable
     6 | bool flag = steps
       |             ^^^^^
-  hint: To start from a calculation, set the variable in an `on load` block.
+  hint: The starting value is worked out while building. To start from something that is read in the game, set the variable in an `on load` block.
 
 src/main.bcon:8:8: error: expected `int` or `bool` after `entity`, not `cooldown`
     8 | entity cooldown

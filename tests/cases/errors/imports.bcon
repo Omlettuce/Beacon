@@ -1,0 +1,38 @@
+# Mistakes in `import` lines, in a project with one file.
+
+int steps = 0
+
+# What comes after `import`.
+import
+import 5
+import game.
+import game.players as
+import game.players as if
+import if.players
+import main as spare word
+import "game/players"
+
+# The file has to exist.
+import game.players
+import mian
+
+# A file directly in `src/` already has its own name.
+import main
+
+# A name can be given once.
+import main as m
+import main as m
+
+void uses() {
+    # A name whose import was reported is not reported again.
+    players.reset()
+    # An imported file holds names, not files.
+    m.other.steps = 1
+    # What the file does not have is reported with the file's name.
+    m.missing = 2
+    m.absent()
+    @s.m.nothing = 1
+    steps = m.stpes
+    # An import stands at the top level.
+    import main as inside
+}

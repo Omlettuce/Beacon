@@ -1,0 +1,122 @@
+src/main.bcon:8:15: error: this `${` has no closing `}`
+    8 |     as @e[tag=${TAG] at @s {
+      |               ^^
+  hint: Close it, as in `${steps}`, or write `\${` if the header needs the plain characters `${`.
+
+src/main.bcon:11:23: error: this `${` has no closing `}`
+   11 |     if (entity @e[tag=${TAG]) {
+      |                       ^^
+  hint: Close it, as in `${steps}`, or write `\${` if the test needs the plain characters `${`.
+
+src/main.bcon:14:52: error: this `${` has no closing `}`
+   14 |     for (int i = 0; i < 3; i += 1, positioned ^ ^ ^${i) {
+      |                                                    ^^
+  hint: Close it, as in `${steps}`, or write `\${` if the move needs the plain characters `${`.
+
+src/main.bcon:17:12: error: this `${` has no closing `}`
+   17 |     @e[tag=${TAG,limit=1].lives = 3
+      |            ^^
+  hint: Close it, as in `${steps}`, or write `\${` if the selector needs the plain characters `${`.
+
+src/main.bcon:18:26: error: there is no variable called `missing` here
+   18 |     /say still checked ${missing}
+      |                          ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.
+
+src/main.bcon:23:15: warning: Beacon does not fill in Minecraft's own `$(...)`
+   23 |     as @e[tag=$(tag)] {
+      |               ^^
+  hint: To insert a value, write `${...}`. This text goes into the pack exactly as it is written.
+
+src/main.bcon:26:5: error: a header that inserts a value with `${...}` cannot also contain `$(`
+   26 |     as @e[tag=$(tag)_${steps}] {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Minecraft would try to fill in the `$(...)` as well, and the command would fail. Remove the `$(`.
+
+src/main.bcon:29:9: error: a test that inserts a value with `${...}` cannot also contain `$(`
+   29 |     if (entity @e[tag=$(tag)_${TAG}]) {
+      |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Minecraft would try to fill in the `$(...)` as well, and the command would fail. Remove the `$(`.
+
+src/main.bcon:32:23: error: a move that inserts a value with `${...}` cannot also contain `$(`
+   32 |     while (steps < 3; positioned ^ ^ ^$(x)${steps}) {
+      |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Minecraft would try to fill in the `$(...)` as well, and the command would fail. Remove the `$(`.
+
+src/main.bcon:35:5: error: a selector that inserts a value with `${...}` cannot also contain `$(`
+   35 |     @e[tag=$(tag)_${steps},limit=1].lives = 1
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Minecraft would try to fill in the `$(...)` as well, and the command would fail. Remove the `$(`.
+
+src/main.bcon:40:15: error: this text holds `$(`, and the header also inserts a value from the game
+   40 |     as @e[tag=${MACRO}_${steps}] {
+      |               ^^^^^^^^
+  hint: Minecraft fills in such a line itself, and would try to fill in the `$(...)` as well. Take the `$(` out of the text.
+
+src/main.bcon:43:23: error: this text holds `$(`, and the test also inserts a value from the game
+   43 |     if (entity @e[tag=${MACRO}_${steps}]) {
+      |                       ^^^^^^^^
+  hint: Minecraft fills in such a line itself, and would try to fill in the `$(...)` as well. Take the `$(` out of the text.
+
+src/main.bcon:46:47: error: this text holds `$(`, and the move also inserts a value from the game
+   46 |     while (steps < 3; positioned ^ ^ ^${steps}${MACRO}) {
+      |                                               ^^^^^^^^
+  hint: Minecraft fills in such a line itself, and would try to fill in the `$(...)` as well. Take the `$(` out of the text.
+
+src/main.bcon:49:12: error: this text holds `$(`, and the selector also inserts a value from the game
+   49 |     @e[tag=${MACRO}_${steps},limit=1].lives = 1
+      |            ^^^^^^^^
+  hint: Minecraft fills in such a line itself, and would try to fill in the `$(...)` as well. Take the `$(` out of the text.
+
+src/main.bcon:56:17: error: expected a value inside `${...}`, but the `${...}` ends here
+   56 |     as @e[tag=${}] {
+      |                 ^
+  hint: For example: `${steps}`.
+
+src/main.bcon:59:17: error: there is no variable called `missing` here
+   59 |     as @e[tag=${missing}] {
+      |                 ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.
+
+src/main.bcon:60:41: error: there is no variable called `gone` here
+   60 |         /say the body is checked too: ${gone}
+      |                                         ^^^^
+  hint: Check the spelling, or declare it first, as in `int gone = 0`.
+
+src/main.bcon:62:33: error: expected a value, but the `${...}` ends here
+   62 |     if (entity @e[tag=${steps + }]) {
+      |                                 ^
+
+src/main.bcon:65:47: error: expected `}` after the value, not `steps`
+   65 |     while (steps < 3; positioned ^ ^ ^${steps steps}) {
+      |                                               ^^^^^
+  hint: A `${...}` holds one value, such as `${steps}` or `${steps + 1}`.
+
+src/main.bcon:68:25: error: `+` needs an `int` on both sides, but the right side is a `bool`
+   68 |     as @e[tag=${steps + true}] {
+      |                         ^^^^
+
+src/main.bcon:71:14: error: there is no variable called `nothing` here
+   71 |     @e[tag=${nothing}].lives = 2
+      |              ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int nothing = 0`.
+
+src/main.bcon:72:5: error: there is no per-entity value called `nothing` here
+   72 |     @e[tag=${TAG}].nothing = 2
+      |     ^^^^^^^^^^^^^^^^^^^^^^
+  hint: Declare it at the top level of the file, as in `entity int nothing`.
+
+src/main.bcon:77:13: error: `@e[tag=${TAG}]` can match several entities, so this cannot be read
+   77 |     steps = @e[tag=${TAG}].lives
+      |             ^^^^^^^^^^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.lives` inside it.
+
+src/main.bcon:78:13: error: `@e[limit=${steps}]` can match several entities, so this cannot be read
+   78 |     steps = @e[limit=${steps}].lives
+      |             ^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.lives` inside it.
+
+src/main.bcon:82:17: error: `@e[tag=${TAG},limit=1].lives` is read in the game, so it cannot be used in the value of a constant
+   82 | const int BAD = @e[tag=${TAG},limit=1].lives
+      |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.

@@ -1,0 +1,40 @@
+# The segments of the tail: making them, removing them and moving them.
+
+import parts.shape
+
+# Summons the segments where the command is run.
+void place() {
+    const for (int i = 0; i < shape.SEGMENTS; i += 1) {
+        # A backslash at the end of a line carries the command on to the next line.
+        /summon minecraft:block_display ~ ~ ~ {\
+            Tags:["${shape.TAG}","${shape.TAG}_${i}"],\
+            teleport_duration:2,\
+            block_state:{Name:"${shape.BLOCK}"},\
+            transformation:{\
+                translation:[-0.15f,-0.15f,-0.15f],\
+                left_rotation:[0f,0f,0f,1f],\
+                scale:[0.3f,0.3f,0.3f],\
+                right_rotation:[0f,0f,0f,1f]\
+            }\
+        }
+        # Only the copy for the last segment holds this command.
+        const if (i == shape.SEGMENTS - 1) {
+            /data merge entity @e[tag=${shape.TAG}_${i},limit=1] {block_state:{Name:"${shape.TIP_BLOCK}"}}
+        }
+    }
+}
+
+void remove() {
+    /kill @e[tag=${shape.TAG}]
+}
+
+# Every segment but the first turns to face the segment in front of it, then
+# moves to a fixed distance behind that segment.
+void follow() {
+    const for (int i = 1; i < shape.SEGMENTS; i += 1) {
+        const string AHEAD = "@e[tag=${shape.TAG}_${i - 1},limit=1]"
+        as @e[tag=${shape.TAG}_${i},limit=1] at @s facing entity ${AHEAD} feet positioned as ${AHEAD} {
+            /tp @s ^ ^ ^-${shape.GAP} ~ ~
+        }
+    }
+}

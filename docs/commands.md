@@ -85,10 +85,12 @@ says what to do. Paths are written from the project folder.
 
 - An **error** stops the build. One build reports every error it can find in
   `beacon.toml` and the source files.
-- A **warning** does not stop the build. There are four: a project without
+- A **warning** does not stop the build. There are six: a project without
   source files, a line that can never run because it follows a `return`,
-  `break` or `continue`, Minecraft's own `$(name)` in a command, and a `#`
-  that stands alone in the header of a block.
+  `break` or `continue`, Minecraft's own `$(name)` in a command, a header, a
+  test, a selector or a move, a `#` that stands alone in the header of a
+  block, an `import` that changes nothing, and a `json` file in a folder
+  that Minecraft 1.21 renamed.
 
 ### Exit codes
 
@@ -176,6 +178,11 @@ my_pack/
   with Beacon's. On load, Beacon's setup function runs first, then your
   entries, then the `on load` blocks. On tick, your entries run first, then
   the `on tick` blocks.
+- A JSON file can also be written in a source file, with `json`, where it
+  can use constants: `json predicate is_sneaking { ... }` in `src/main.bcon`
+  is built as `data/my_pack/predicate/main/is_sneaking.json`.
+  [Section 17 of the guide](guide.md#17-json-files) shows how. A file for
+  another namespace, such as the tag above, still goes in `data/`.
 
 ## The output folder
 

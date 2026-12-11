@@ -1,0 +1,3 @@
+void reset() {
+    /say the arena is reset
+}

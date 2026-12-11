@@ -1,0 +1,216 @@
+src/main.bcon:12:7: error: expected `int`, `bool`, `string`, `for` or `if` after `const`, not `SEGMENTS`
+   12 | const SEGMENTS = 6
+      |       ^^^^^^^^
+  hint: A constant is written `const int SEGMENTS = 6`.
+
+src/main.bcon:13:11: error: expected the name of a constant after `const int`, not `=`
+   13 | const int = 6
+      |           ^
+  hint: A constant is written `const int SEGMENTS = 6`.
+
+src/main.bcon:14:11: error: `if` is a reserved word and cannot be the name of a constant
+   14 | const int if = 6
+      |           ^^
+  hint: `if` starts an `if` statement. Choose another name.
+
+src/main.bcon:15:11: error: `_hidden` cannot be the name of a constant
+   15 | const int _hidden = 6
+      |           ^^^^^^^
+  hint: A name must use letters, digits and `_`, and start with a letter. Try `hidden`.
+
+src/main.bcon:16:11: error: a constant needs a value
+   16 | const int EMPTY
+      |           ^^^^^
+  hint: For example: `const int EMPTY = 6`.
+
+src/main.bcon:17:16: error: expected `=` after the name of the constant, not `3`
+   17 | const int HALF 3
+      |                ^
+  hint: The value follows a `=`, as in `const int HALF = 6`.
+
+src/main.bcon:18:7: error: expected `int`, `bool`, `string`, `for` or `if` after `const`, not `void`
+   18 | const void NOTHING = 0
+      |       ^^^^
+  hint: A constant is written `const int SEGMENTS = 6`.
+
+src/main.bcon:21:27: error: `steps` is a variable, so it cannot be used in the value of a constant
+   21 | const int FROM_VARIABLE = steps + 1
+      |                           ^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:22:23: error: `double()` runs in the game, so it cannot be used in the value of a constant
+   22 | const int FROM_CALL = double(2)
+      |                       ^^^^^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:23:25: error: `@s.cooldown` is read in the game, so it cannot be used in the value of a constant
+   23 | const int FROM_ENTITY = @s.cooldown
+      |                         ^^^^^^^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:24:25: error: a Minecraft test runs in the game, so it cannot be used in the value of a constant
+   24 | const bool FROM_TEST = (entity @e[type=zombie])
+      |                         ^^^^^^^^^^^^^^^^^^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:25:27: error: `double` is a function, not a constant
+   25 | const int FROM_FUNCTION = double
+      |                           ^^^^^^
+
+src/main.bcon:26:30: error: `cooldown` is a per-entity value, so it cannot be used in the value of a constant
+   26 | const int FROM_ENTITY_NAME = cooldown
+      |                              ^^^^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:27:21: error: there is no constant called `SEGMENT` here
+   27 | const int MISSING = SEGMENT + 1
+      |                     ^^^^^^^
+  hint: Did you mean `SEGMENTS`?
+
+src/main.bcon:28:23: error: there is no file `src/other.bcon`
+   28 | const int ELSEWHERE = other.SEGMENTS
+      |                       ^^^^^^^^^^^^^^
+  hint: A path names the folders, then the file, then the name: `game.round.number` is `number` in `src/game/round.bcon`.
+
+src/main.bcon:31:19: error: `WRONG` is an `int`, but its value is a `bool`
+   31 | const int WRONG = true
+      |                   ^^^^
+  hint: An `int` is a whole number, such as `0`.
+
+src/main.bcon:32:25: error: `ALSO_WRONG` is a `bool`, but its value is an `int`
+   32 | const bool ALSO_WRONG = 1
+      |                         ^
+  hint: A `bool` is `true` or `false`.
+
+src/main.bcon:33:23: error: `+` needs an `int` on both sides, but the right side is a `bool`
+   33 | const int MIXED = 1 + true
+      |                       ^^^^
+
+src/main.bcon:34:25: error: `==` compares two values of the same type, but the left side is an `int` and the right side is a `bool`
+   34 | const bool COMPARED = 1 == true
+      |                         ^^
+
+src/main.bcon:37:26: error: this divides by zero
+   37 | const int BY_ZERO = 10 / 0
+      |                          ^
+
+src/main.bcon:38:32: error: this divides by zero
+   38 | const int REST_BY_ZERO = 10 % (SEGMENTS - 6)
+      |                                ^^^^^^^^^^^^
+
+src/main.bcon:39:21: error: this works out to 2147483648, which does not fit in an `int`
+   39 | const int TOO_BIG = 2147483647 + 1
+      |                     ^^^^^^^^^^^^^^
+  hint: An `int` holds whole numbers from -2147483648 to 2147483647.
+
+src/main.bcon:40:23: error: this works out to -2147483649, which does not fit in an `int`
+   40 | const int TOO_SMALL = -2147483647 - 2
+      |                       ^^^^^^^^^^^^^^^
+  hint: An `int` holds whole numbers from -2147483648 to 2147483647.
+
+src/main.bcon:41:21: error: this works out to 2147483648, which does not fit in an `int`
+   41 | const int NEGATED = -(-2147483648)
+      |                     ^^^^^^^^^^^^^
+  hint: An `int` holds whole numbers from -2147483648 to 2147483647.
+
+src/main.bcon:42:21: error: this works out to 4294967296, which does not fit in an `int`
+   42 | const int PRODUCT = 65536 * 65536
+      |                     ^^^^^^^^^^^^^
+  hint: An `int` holds whole numbers from -2147483648 to 2147483647.
+
+src/main.bcon:45:18: error: `SELF` is worked out from itself
+   45 | const int SELF = SELF + 1
+      |                  ^^^^
+  hint: One of them has to be given a value that does not use the others.
+
+src/main.bcon:48:19: error: `FIRST` is worked out from `SECOND`, which is worked out from `THIRD`, which is worked out from `FIRST` again
+   48 | const int THIRD = FIRST
+      |                   ^^^^^
+  hint: One of them has to be given a value that does not use the others.
+
+src/main.bcon:51:11: error: there is already a constant called `SEGMENTS` in this file
+   51 | const int SEGMENTS = 8
+      |           ^^^^^^^^
+  hint: The first one is on line 5. Give one of them another name.
+
+src/main.bcon:54:13: error: `steps` is a variable, so it cannot be used in the starting value of a top-level variable
+   54 | int start = steps
+      |             ^^^^^
+  hint: The starting value is worked out while building. To start from something that is read in the game, set the variable in an `on load` block.
+
+src/main.bcon:55:17: error: `double()` runs in the game, so it cannot be used in the starting value of a top-level variable
+   55 | int from_call = double(1)
+      |                 ^^^^^^^^^
+  hint: The starting value is worked out while building. To start from something that is read in the game, set the variable in an `on load` block.
+
+src/main.bcon:56:18: error: this divides by zero
+   56 | int lives = 10 / 0
+      |                  ^
+
+src/main.bcon:57:14: error: `wrong` is a `bool`, but its starting value is an `int`
+   57 | bool wrong = SEGMENTS
+      |              ^^^^^^^^
+  hint: A `bool` is `true` or `false`.
+
+src/main.bcon:61:5: error: `SEGMENTS` is a constant, so nothing can be stored in it
+   61 |     SEGMENTS = 7
+      |     ^^^^^^^^
+  hint: A constant keeps the value it was given. For a value that changes in the game, declare a variable, as in `int SEGMENTS = 0`.
+
+src/main.bcon:62:5: error: `SEGMENTS` is a constant, so nothing can be stored in it
+   62 |     SEGMENTS += 1
+      |     ^^^^^^^^
+  hint: A constant keeps the value it was given. For a value that changes in the game, declare a variable, as in `int SEGMENTS = 0`.
+
+src/main.bcon:64:5: error: `LOCAL` is a constant, so nothing can be stored in it
+   64 |     LOCAL = 3
+      |     ^^^^^
+  hint: A constant keeps the value it was given. For a value that changes in the game, declare a variable, as in `int LOCAL = 0`.
+
+src/main.bcon:68:28: error: `x` is a variable, so it cannot be used in the value of a constant
+   68 |     const int FROM_LOCAL = x
+      |                            ^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:69:15: error: there is already a constant called `LOCAL` here
+   69 |     const int LOCAL = 4
+      |               ^^^^^
+  hint: It is declared on line 63 and still exists here. Choose another name.
+
+src/main.bcon:70:15: error: there is already a variable called `x` here
+   70 |     const int x = 1
+      |               ^
+  hint: It is declared on line 67 and still exists here. Choose another name.
+
+src/main.bcon:71:9: error: there is already a constant called `LOCAL` here
+   71 |     int LOCAL = 9
+      |         ^^^^^
+  hint: It is declared on line 63 and still exists here. Choose another name.
+
+src/main.bcon:72:23: error: `FLAG` is a `bool`, but its value is an `int`
+   72 |     const bool FLAG = 3
+      |                       ^
+  hint: A `bool` is `true` or `false`.
+
+src/main.bcon:75:13: error: this divides by zero
+   75 |     x = 1 / 0
+      |             ^
+
+src/main.bcon:76:9: error: this works out to 4294967294, which does not fit in an `int`
+   76 |     x = 2147483647 * 2
+      |         ^^^^^^^^^^^^^^
+  hint: An `int` holds whole numbers from -2147483648 to 2147483647.
+
+src/main.bcon:77:16: error: this divides by zero
+   77 |     /say ${5 / 0}
+      |                ^
+
+src/main.bcon:81:22: error: `amount` is a parameter, so it cannot be used in the value of a constant
+   81 |     const int COPY = amount
+      |                      ^^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:82:15: error: there is already a parameter called `amount` here
+   82 |     const int amount = 1
+      |               ^^^^^^
+  hint: It is a parameter of `parameter`. Choose another name.

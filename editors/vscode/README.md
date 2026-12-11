@@ -13,6 +13,10 @@ that end in `.bcon`.
   `if (entity @e[type=zombie])`. Selectors, coordinates, quoted text, numbers
   and names like `minecraft:speed` each get their own colour.
 - Shows a `${...}` inside a command as code, not as part of the command.
+  The same goes for one in the header of a block, in a test or in a
+  selector.
+- Colours a JSON file written with `json` as JSON, from its `{` to its `}`,
+  and shows a `${...}` in it as code.
 - Knows where a `#` starts a comment and where it does not. In
   `if (block ~ ~-1 ~ #minecraft:logs)` it is part of the test.
 - Keeps a command that ends with a backslash going on the next line.
@@ -71,7 +75,8 @@ A scope after ` - ` must not be there. The tests are run by
 [vscode-tmgrammar-test](https://github.com/PanAeon/vscode-tmgrammar-test).
 
 The grammar reads one line at a time, as Beacon itself does: every statement
-except a command fits on one line. When a word is added to the language, add
+fits on one line, apart from a command that ends with a backslash and a JSON
+file, which runs to its closing `}`. When a word is added to the language, add
 it to the grammar too. `tests/test_vscode.py` in the main project fails if a
 reserved word is missing from it.
 

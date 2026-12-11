@@ -1,0 +1,88 @@
+# Mistakes in `json` declarations.
+
+const int REACH = 6
+const string HALF = "oops, 1"
+const string CLOSED = "} extra"
+int score = 4
+
+# --- the line itself ---
+
+json { "a": 1 }
+json predicate
+json predicate no_file
+json predicate one two { "a": 1 }
+json Predicate capitals { "a": 1 }
+json tags/ slash { "a": 1 }
+json predicate Bad-Name { "a": 1 }
+json predicate after { "a": 1 } extra
+json predicate list ["a", "b"]
+
+void run() {
+    json predicate inside { "a": 1 }
+}
+
+# --- what `${...}` may hold ---
+
+json predicate game_value { "a": ${score} }
+json predicate unknown { "a": ${nothing} }
+json predicate half_written { "a": ${REACH + } }
+json predicate open_insert {
+  "a": ${REACH,
+  "b": 2
+}
+
+# --- the same file twice ---
+
+json predicate twice { "a": 1 }
+json predicate twice { "a": 2 }
+
+# --- text that is not JSON ---
+
+json predicate comma { "a": 1, }
+json predicate list_comma { "a": [1, 2, ] }
+json predicate bare_name { a: 1 }
+json predicate single_quotes { 'a': 1 }
+json predicate bare_word { "a": stone }
+json predicate capital { "a": True }
+json predicate no_colon { "a" 1 }
+json predicate no_value { "a": }
+json predicate no_comma {
+  "a": 1
+  "b": 2
+}
+json predicate list_no_comma { "a": [1 2] }
+json predicate comment {
+  # the first entry
+  "a": 1
+}
+json predicate slashes {
+  "a": 1 // one
+}
+json predicate zeros { "a": 007 }
+json predicate plus { "a": +1 }
+json predicate point { "a": .5 }
+json predicate escape { "a": "C:\Users" }
+json predicate hex { "a": "\u12" }
+json predicate tab { "a": "left	right" }
+json predicate open_text {
+  "a": "left open
+}
+json predicate pasted { "a": ${HALF} }
+json predicate pasted_end { "a": 1 ${CLOSED} }
+json predicate after_pasted { "a": ${REACH} "b": 2 }
+json predicate after_escape { "a": "\${REACH} and \${REACH}" "b": 2 }
+json predicate pasted_brace { "a": 1 ${CLOSED}
+
+# --- a file that never ends: the code after it is still read ---
+
+json predicate open_quote { "a": "never closed }
+json predicate unclosed {
+  "a": { "b": 1 },
+  "c": [true, false]
+
+json predicate unclosed_list [
+  1, 2
+
+void after() {
+    /say ${nothing_here}
+}

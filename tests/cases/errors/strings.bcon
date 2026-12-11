@@ -1,0 +1,88 @@
+# Mistakes with text in quotes and the type `string`.
+
+const string TAG = "tail"
+const int SEGMENTS = 3
+int steps = 0
+entity int cooldown
+
+int double(int x) {
+    return x * 2
+}
+
+# Only a constant can be a `string`.
+string name = "top"
+string label
+entity string title
+string describe() {
+    return "text"
+}
+void takes(string what) {
+}
+
+# The value of a constant has the type it is declared with.
+const string NUMBER = 5
+const string TRUTH = true
+const int WRONG = "five"
+const bool ALSO_WRONG = "true"
+int start = "one"
+
+# Text is put together while building.
+const string FROM_VARIABLE = "steps: ${steps}"
+const string FROM_ENTITY = "${@s.cooldown}"
+const string FROM_CALL = "${double(2)}"
+const string FROM_TEST = "${(entity @e[type=zombie])}"
+const string MISSING = "${SEGMENT}"
+
+# Operators.
+const string JOINED = "a" + "b"
+const string TIMES = TAG * 2
+const bool LESS = "a" < "b"
+const bool MIXED = TAG == 5
+const bool NOT = !TAG
+const int NEGATIVE = -TAG
+const bool BOTH = TAG && true
+
+# Quotes.
+const string OPEN = "never closed
+const string SINGLE = 'single'
+const string BRACE = "${SEGMENTS"
+const string NOTHING = "${}"
+const string TWO = "${SEGMENTS SEGMENTS}"
+
+void statements() {
+    string local = "text"
+    int number = "text"
+    steps = "text"
+    steps += "text"
+    @s.cooldown = TAG
+    double("two")
+    if ("text") {
+    }
+    if (TAG) {
+    }
+    while (steps < 2 && "x") {
+    }
+    const if (TAG) {
+    }
+    TAG = "other"
+    "text"
+    /say ${steps} and ${"$(name)"}
+    /say ${"never closed}
+}
+
+void headers() {
+    const for (string s = "a"; s == "a"; s = "b") {
+    }
+    const for (int i = "a"; i < 2; i += 1) {
+    }
+    const for (int i = 0; i < 2; i += "one") {
+    }
+    const for (int i = 0; i < 2; i = "one") {
+    }
+    for (string s = "a"; steps < 2; steps += 1) {
+    }
+}
+
+int returns_text() {
+    return "text"
+}

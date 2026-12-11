@@ -1,0 +1,24 @@
+src/main.bcon:4:6: error: a JSON file cannot go in the folder `function`
+    4 | json function start { "values": [] }
+      |      ^^^^^^^^
+  hint: Minecraft reads only `.mcfunction` files from that folder. A function is written as a Beacon function, as in `void start() { ... }`.
+
+src/main.bcon:7:16: error: this becomes the file `data/jfbad/predicate/main/taken.json`, but the project's own `data/` folder has that file too
+    7 | json predicate taken { "condition": "minecraft:weather_check", "raining": true }
+      |                ^^^^^
+  hint: Rename one of them, or delete the hand-written file.
+
+src/main.bcon:10:6: warning: Minecraft 1.21.1 does not read the folder `predicates`
+   10 | json predicates old_name { "condition": "minecraft:weather_check", "raining": true }
+      |      ^^^^^^^^^^
+  hint: Since Minecraft 1.21 that folder is called `predicate`. Write `json predicate ...`, or the game will not find this file.
+
+src/main.bcon:11:6: warning: Minecraft 1.21.1 does not read the folder `tags/items`
+   11 | json tags/items old_tag { "values": ["minecraft:stick"] }
+      |      ^^^^^^^^^^
+  hint: Since Minecraft 1.21 that folder is called `tags/item`. Write `json tags/item ...`, or the game will not find this file.
+
+src/main.bcon:14:18: error: this becomes the file `data/jfbad/tags/custom/main/twice.json`, and so does the one on line 2 of `src/custom/main.bcon`
+   14 | json tags/custom twice { "values": [] }
+      |                  ^^^^^
+  hint: Give one of them another name.

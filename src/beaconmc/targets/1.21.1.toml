@@ -11,3 +11,28 @@ pack_format = 48
 [folders]
 function = "function"
 function_tag = "tags/function"
+
+# A `json` declaration names the folder of its file as 1.21 does, such as
+# `predicate` or `tags/block`, and the file goes into the folder of that name.
+# A version that calls a folder something else lists it under `[json_folders]`,
+# as `predicate = "predicates"`. A folder that is not listed keeps its name,
+# which is what a folder added by a mod does.
+[json_folders]
+
+# Folders that were renamed in 1.21 (snapshots 24w19a and 24w21a), with the
+# name each one has now. 1.21.1 does not read the old ones, so a `json`
+# declaration that names one gets a warning.
+[old_folders]
+advancements = "advancement"
+functions = "function"
+item_modifiers = "item_modifier"
+loot_tables = "loot_table"
+predicates = "predicate"
+recipes = "recipe"
+structures = "structure"
+"tags/blocks" = "tags/block"
+"tags/entity_types" = "tags/entity_type"
+"tags/fluids" = "tags/fluid"
+"tags/functions" = "tags/function"
+"tags/game_events" = "tags/game_event"
+"tags/items" = "tags/item"

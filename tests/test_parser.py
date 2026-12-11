@@ -14,6 +14,9 @@ from beaconmc.syntax import (
     Call,
     CallStatement,
     Command,
+    ConstantDecl,
+    ConstFor,
+    ConstIf,
     Context,
     Continue,
     EntityDecl,
@@ -25,13 +28,16 @@ from beaconmc.syntax import (
     For,
     FunctionDecl,
     If,
+    ImportDecl,
     Insert,
     IntLiteral,
+    JsonDecl,
     Local,
     Move,
     Name,
     Return,
     Statement,
+    StringLiteral,
     Type,
     Unary,
     VariableDecl,
@@ -65,6 +71,11 @@ def show(expression: Expression) -> str:
             return str(number)
         case BoolLiteral(value=truth):
             return "true" if truth else "false"
+        case StringLiteral(parts=parts):
+            inside = "".join(
+                part if isinstance(part, str) else f"${{{show(part.value)}}}" for part in parts
+            )
+            return f'"{inside}"'
         case Name():
             return expression.dotted
         case EntityRef(selector=selector, parts=parts):
@@ -528,3 +539,640 @@ def test_the_maths_helpers() -> None:
         "int power(int base, int exponent)",
         "int gcd(int a, int b)",
     ]
+
+
+# --- constants, `const for` and `const if` -----------------------------------
+
+
+def test_constants() -> None:
+    file = parse_text(
+        "const int SEGMENTS = 6\n"
+        "const bool DEBUG = !false\n"
+        "const int LAST = SEGMENTS - 1\n"
+        "const int FAR = other.DISTANCE * 2\n"
+    )
+    found = [
+        (item.type, item.name, show(item.value))
+        for item in file.items
+        if isinstance(item, ConstantDecl)
+    ]
+    assert found == [
+        (Type.INT, "SEGMENTS", "6"),
+        (Type.BOOL, "DEBUG", "(!false)"),
+        (Type.INT, "LAST", "(SEGMENTS - 1)"),
+        (Type.INT, "FAR", "(other.DISTANCE * 2)"),
+    ]
+    first = file.items[0]
+    assert isinstance(first, ConstantDecl)
+    assert (first.name_span.line, first.name_span.column) == (1, 11)
+
+
+def test_a_top_level_variable_may_start_from_a_calculation() -> None:
+    (variable,) = parse_text("int total = SEGMENTS * 2 + 1\n").items
+    assert isinstance(variable, VariableDecl)
+    assert variable.value is not None
+    assert show(variable.value) == "((SEGMENTS * 2) + 1)"
+
+
+def test_a_constant_inside_a_block() -> None:
+    constant, local = body_of("const int HALF = SEGMENTS / 2\nint x = HALF")
+    assert isinstance(constant, ConstantDecl)
+    assert (constant.type, constant.name, show(constant.value)) == (
+        Type.INT,
+        "HALF",
+        "(SEGMENTS / 2)",
+    )
+    assert isinstance(local, Local)
+
+
+def test_const_for() -> None:
+    (statement,) = body_of("const for (int i = 0; i < SEGMENTS; i += 1) {\n    /say hi\n}")
+    assert isinstance(statement, ConstFor)
+    assert (statement.start.type, statement.start.name) == (Type.INT, "i")
+    assert show(statement.start.value) == "0"
+    assert show(statement.condition) == "(i < SEGMENTS)"
+    (change,) = statement.change
+    assert (change.operator, show(change.value)) == ("+=", "1")
+    assert commands_in(statement.body) == ["say hi"]
+    assert (statement.span.line, statement.span.column) == (2, 5)
+
+
+def test_const_for_may_change_its_constant_more_than_once() -> None:
+    (statement,) = body_of("const for (int i = 1; i < 100; i *= 2, i += 1) {\n}")
+    assert isinstance(statement, ConstFor)
+    assert [(change.operator, show(change.value)) for change in statement.change] == [
+        ("*=", "2"),
+        ("+=", "1"),
+    ]
+
+
+def test_const_if() -> None:
+    (statement,) = body_of("const if (DEBUG) {\n    /say on\n}")
+    assert isinstance(statement, ConstIf)
+    assert show(statement.condition) == "DEBUG"
+    assert commands_in(statement.then) == ["say on"]
+    assert statement.otherwise is None
+    assert statement.else_span is None
+
+
+def test_const_if_else() -> None:
+    (statement,) = body_of(
+        "const if (LEVEL == 1) {\n"
+        "    /say one\n"
+        "} else const if (LEVEL == 2) {\n"
+        "    /say two\n"
+        "} else {\n"
+        "    /say more\n"
+        "}"
+    )
+    assert isinstance(statement, ConstIf)
+    assert statement.else_span is not None
+    assert (statement.else_span.line, statement.else_span.column) == (4, 7)
+    second = statement.otherwise
+    assert isinstance(second, ConstIf)
+    assert show(second.condition) == "(LEVEL == 2)"
+    assert commands_in(second.then) == ["say two"]
+    assert isinstance(second.otherwise, Block)
+    assert commands_in(second.otherwise) == ["say more"]
+
+
+def test_const_if_and_if_may_follow_each_other() -> None:
+    built_first, game_first = body_of(
+        "const if (DEBUG) {\n} else if (ready) {\n}\nif (ready) {\n} else const if (DEBUG) {\n}"
+    )
+    assert isinstance(built_first, ConstIf)
+    assert isinstance(built_first.otherwise, If)
+    assert isinstance(game_first, If)
+    assert isinstance(game_first.otherwise, ConstIf)
+
+
+def test_the_tail_example_parses() -> None:
+    # The constants of the example are in a file of their own.
+    text = (EXAMPLES / "tail" / "src" / "parts" / "shape.bcon").read_text(encoding="utf-8")
+    file = parse_text(text)
+    names = [item.name for item in file.items if isinstance(item, ConstantDecl)]
+    assert names == ["SEGMENTS", "TAG", "OWNER", "GAP", "HIGH", "LOW", "BLOCK", "TIP_BLOCK"]
+
+
+# --- text in quotes ------------------------------------------------------------
+
+
+def messages_from(text: str) -> tuple[File, list[str]]:
+    diagnostics = Diagnostics()
+    file = parse(SourceFile("src/main.bcon", text), diagnostics)
+    return file, [item.message for item in diagnostics.in_order()]
+
+
+def test_a_text_constant() -> None:
+    (constant,) = parse_text('const string TAG = "tail"\n').items
+    assert isinstance(constant, ConstantDecl)
+    assert (constant.type, constant.name) == (Type.STRING, "TAG")
+    value = constant.value
+    assert isinstance(value, StringLiteral)
+    assert value.parts == ("tail",)
+    assert (value.span.column, value.span.end - value.span.start) == (20, len('"tail"'))
+
+
+def test_text_with_values_pasted_in() -> None:
+    assert value_of('"${TAG}_${i + 1} of ${names.COUNT}"') == (
+        '"${TAG}_${(i + 1)} of ${names.COUNT}"'
+    )
+    assert value_of('""') == '""'
+    assert value_of('"a ${"b"} c"') == '"a ${"b"} c"'
+
+
+def test_text_is_a_value_like_any_other() -> None:
+    assert value_of('TAG == "tail" && "a" != "b"') == '((TAG == "tail") && ("a" != "b"))'
+    assert value_of('("x")') == '"x"'
+
+
+def test_a_text_constant_inside_a_block() -> None:
+    (constant,) = body_of('const string SEGMENT = "${TAG}_${i}"')
+    assert isinstance(constant, ConstantDecl)
+    assert (constant.type, constant.name, show(constant.value)) == (
+        Type.STRING,
+        "SEGMENT",
+        '"${TAG}_${i}"',
+    )
+
+
+def test_text_in_a_command() -> None:
+    (command,) = body_of('/say ${"written ${HERE}"}')
+    assert isinstance(command, Command)
+    before, value = command.parts
+    assert before == "say "
+    assert not isinstance(value, str)
+    assert show(value.value) == '"written ${HERE}"'
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ('string name = "top"\n', "a variable cannot be a `string`"),
+        ("string label\n", "a variable cannot be a `string`"),
+        ("entity string title\n", "a per-entity value cannot be a `string`"),
+        ("string describe() {\n}\n", "a function cannot return a `string`"),
+        ("void takes(string what) {\n}\n", "a parameter cannot be a `string`"),
+        ('void f() {\n    string local = "x"\n}\n', "a variable cannot be a `string`"),
+        (
+            'void f() {\n    for (string s = "a"; true; x += 1) {\n    }\n}\n',
+            "a variable cannot be a `string`",
+        ),
+        (
+            'void f() {\n    const for (string s = "a"; s == "a"; s = "b") {\n    }\n}\n',
+            "the constant that counts the steps of a `const for` cannot be a `string`",
+        ),
+    ],
+)
+def test_only_a_constant_can_be_a_string(text: str, message: str) -> None:
+    file, messages = messages_from(text)
+    assert messages == [message]
+    # The declaration is still read, so nothing else is reported because of it.
+    assert len(file.items) == 1
+
+
+def test_text_in_single_quotes_is_reported_with_a_hint() -> None:
+    diagnostics = Diagnostics()
+    parse(SourceFile("src/main.bcon", "const string TAG = 'tail'\n"), diagnostics)
+    (found,) = diagnostics.in_order()
+    assert found.message == "expected a value, not `'tail'`"
+    assert found.hint == 'Text is written in double quotes, as in `"tail"`.'
+
+
+def test_text_that_is_not_closed_is_reported_by_the_lexer_alone() -> None:
+    _, messages = messages_from('const string TAG = "tail\nint x = 0\n')
+    assert messages == ['this text has no closing `"`']
+
+
+def test_a_mistake_inside_the_braces_of_text_is_reported_where_it_is() -> None:
+    diagnostics = Diagnostics()
+    parse(SourceFile("src/main.bcon", 'const string TAG = "a ${1 +} b"\n'), diagnostics)
+    (found,) = diagnostics.in_order()
+    assert (found.span.line, found.span.column) == (1, 28)
+
+
+def test_const_needs_a_type() -> None:
+    _, messages = messages_from("const TAG = 1\n")
+    assert messages == ["expected `int`, `bool`, `string`, `for` or `if` after `const`, not `TAG`"]
+
+
+# --- import ----------------------------------------------------------------------
+
+
+def test_an_import() -> None:
+    first, second, third = parse_text(
+        "import game.players\nimport game.rounds as r\nimport settings as cfg  # a note\n"
+    ).items
+    assert isinstance(first, ImportDecl)
+    assert (first.parts, first.name, first.renamed) == (("game", "players"), "players", False)
+    assert first.dotted == "game.players"
+    assert (first.path_span.column, first.name_span.column) == (8, 13)
+    assert isinstance(second, ImportDecl)
+    assert (second.parts, second.name, second.renamed) == (("game", "rounds"), "r", True)
+    assert (second.name_span.column, second.span.end - second.span.start) == (
+        23,
+        len("import game.rounds as r"),
+    )
+    assert isinstance(third, ImportDecl)
+    assert (third.parts, third.name) == (("settings",), "cfg")
+
+
+def test_an_import_may_stand_anywhere_at_the_top_level() -> None:
+    file = parse_text("int x = 0\nimport game.players\nvoid f() {\n}\nimport game.rounds\n")
+    assert [type(item).__name__ for item in file.items] == [
+        "VariableDecl",
+        "ImportDecl",
+        "FunctionDecl",
+        "ImportDecl",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("import\n", "expected the path of a file after `import`, but the line ends here"),
+        ("import 5\n", "expected the path of a file after `import`, not `5`"),
+        ("import game.\n", "expected a name after `.`, but the line ends here"),
+        (
+            "import game.players as\n",
+            "expected the name of the imported file after `as`, but the line ends here",
+        ),
+        (
+            "import game.players as if\n",
+            "`if` is a reserved word and cannot be the name of the imported file",
+        ),
+        ("import data.players\n", "`data` is a reserved word and cannot be part of a path"),
+        ("import game.players, game.rounds\n", "expected the end of the line, not `,`"),
+        ("void f() {\n    import game.players\n}\n", "`import` must be at the top level of a file"),
+    ],
+)
+def test_mistakes_in_an_import(text: str, message: str) -> None:
+    _, messages = messages_from(text)
+    assert messages == [message]
+
+
+def test_the_lines_after_a_wrong_import_are_still_read() -> None:
+    file, messages = messages_from("import\nimport game.players\nint x = 0\n")
+    assert len(messages) == 1
+    assert [type(item).__name__ for item in file.items] == ["ImportDecl", "VariableDecl"]
+
+
+# --- JSON files --------------------------------------------------------------
+
+
+def json_files(text: str) -> list[JsonDecl]:
+    return [item for item in parse_text(text).items if isinstance(item, JsonDecl)]
+
+
+def test_a_json_file() -> None:
+    (file,) = json_files('json predicate is_sneaking {\n  "a": 1\n}\n')
+    assert (file.folder, file.name) == ("predicate", "is_sneaking")
+    assert file.parts == ('{\n  "a": 1\n}',)
+    assert (file.folder_span.line, file.folder_span.column) == (1, 6)
+    assert (file.name_span.line, file.name_span.column) == (1, 16)
+    assert (file.span.column, file.span.end - file.span.start) == (
+        1,
+        len("json predicate is_sneaking"),
+    )
+    assert (file.body_span.line, file.body_span.column) == (1, 28)
+    assert file.body_span.end - file.body_span.start == len('{\n  "a": 1\n}')
+
+
+def test_the_folder_of_a_json_file_can_have_slashes_dots_and_dashes() -> None:
+    files = json_files("json tags/entity_type a {}\njson worldgen/noise-settings.v2 b {}\n")
+    assert [file.folder for file in files] == ["tags/entity_type", "worldgen/noise-settings.v2"]
+
+
+def test_a_json_file_can_have_a_reserved_word_as_its_name() -> None:
+    (file,) = json_files("json predicate if {}\n")
+    assert file.name == "if"
+
+
+def test_insertions_in_a_json_file_are_expressions() -> None:
+    (file,) = json_files('json predicate near { "max": ${REACH * 2}, "type": "${names.MOB}" }\n')
+    first, value, middle, text, last = file.parts
+    assert (first, middle, last) == ('{ "max": ', ', "type": "', '" }')
+    assert isinstance(value, Insert)
+    assert isinstance(text, Insert)
+    assert (show(value.value), show(text.value)) == ("(REACH * 2)", "names.MOB")
+    assert (value.span.column, value.span.end - value.span.start) == (
+        30,
+        len("${REACH * 2}"),
+    )
+
+
+def test_json_files_stand_among_the_other_top_level_items() -> None:
+    file = parse_text(
+        "import game.rules\n"
+        "const int REACH = 6\n"
+        "json predicate a {}\n"
+        "void f() {\n"
+        "}\n"
+        "json loot_table b {}\n"
+    )
+    assert [type(item).__name__ for item in file.items] == [
+        "ImportDecl",
+        "ConstantDecl",
+        "JsonDecl",
+        "FunctionDecl",
+        "JsonDecl",
+    ]
+
+
+JSON_SHAPE = (
+    "A JSON file is written `json predicate is_sneaking { ... }`: the datapack folder "
+    "it goes in, the name of the file, then the file itself from `{` to `}`."
+)
+
+
+def reports_from(text: str) -> list[tuple[str, int, int, str | None]]:
+    """Each message for some source text, with its line and column and its hint."""
+    diagnostics = Diagnostics()
+    parse(SourceFile("src/main.bcon", text), diagnostics)
+    return [
+        (item.message, item.span.line, item.span.column, item.hint)
+        for item in diagnostics.in_order()
+    ]
+
+
+def test_json_without_a_folder() -> None:
+    assert reports_from("json\n") == [
+        (
+            "expected the folder of the JSON file after `json`, but the line ends here",
+            1,
+            5,
+            JSON_SHAPE,
+        )
+    ]
+    assert reports_from('json { "a": 1 }\n') == [
+        ("expected the folder of the JSON file after `json`, not `{`", 1, 6, JSON_SHAPE)
+    ]
+    assert reports_from("json = 3\n") == [
+        ("expected the folder of the JSON file after `json`, not `=`", 1, 6, JSON_SHAPE)
+    ]
+
+
+def test_json_with_one_word_only() -> None:
+    assert reports_from("json predicate\njson is_sneaking {}\n") == [
+        ("`json` needs a folder and then a name, and only `predicate` is here", 1, 6, JSON_SHAPE),
+        ("`json` needs a folder and then a name, and only `is_sneaking` is here", 2, 6, JSON_SHAPE),
+    ]
+
+
+def test_json_with_a_word_too_many() -> None:
+    assert reports_from("json tags block stones {}\n") == [
+        (
+            "expected `{` after the name `block`, not `stones`",
+            1,
+            17,
+            "The name of the file is one word. A folder inside a folder is written "
+            "with a slash, as in `tags/block`.",
+        )
+    ]
+
+
+def test_json_without_the_file_itself() -> None:
+    assert reports_from("json predicate is_sneaking\n{\n}\n")[0] == (
+        "expected `{` after the name of the JSON file, but the line ends here",
+        1,
+        27,
+        "The file starts on the same line: `json predicate is_sneaking {`.",
+    )
+
+
+def test_a_folder_a_json_file_cannot_have() -> None:
+    hint = (
+        "A folder is written as a datapack names it, in small letters: `predicate`, "
+        "`loot_table`, `tags/block`. It can hold `a-z`, `0-9`, `_`, `-`, `.` and `/`."
+    )
+    assert reports_from(
+        "json Predicate a {}\njson tags/ b {}\njson tags//block c {}\njson tags\\block d {}\n"
+    ) == [
+        ("`Predicate` cannot be the folder of a JSON file", 1, 6, hint),
+        ("`tags/` cannot be the folder of a JSON file", 2, 6, hint),
+        ("`tags//block` cannot be the folder of a JSON file", 3, 6, hint),
+        ("`tags\\block` cannot be the folder of a JSON file", 4, 6, hint),
+    ]
+    # A folder cannot start with a slash, and then `json` is not taken as starting a file.
+    assert reports_from("json /tags c {}\n") == [
+        ("expected the folder of the JSON file after `json`, not `/`", 1, 6, JSON_SHAPE)
+    ]
+
+
+def test_a_name_a_json_file_cannot_have() -> None:
+    rule = (
+        "The name becomes part of the file's name in the pack, so it must "
+        "use `a-z`, `0-9` and `_`, and start with a letter."
+    )
+    assert reports_from("json predicate Is-Sneaking {}\njson predicate 9 {}\n") == [
+        ("`Is-Sneaking` cannot be the name of a JSON file", 1, 16, f"{rule} Try `is_sneaking`."),
+        ("`9` cannot be the name of a JSON file", 2, 16, rule),
+    ]
+
+
+def test_a_wrong_folder_and_a_wrong_name_are_both_reported_and_the_file_is_kept() -> None:
+    file, messages = messages_from("json Tags Bad-Name {}\nint x = 0\n")
+    assert messages == [
+        "`Tags` cannot be the folder of a JSON file",
+        "`Bad-Name` cannot be the name of a JSON file",
+    ]
+    assert [type(item).__name__ for item in file.items] == ["JsonDecl", "VariableDecl"]
+
+
+def test_a_json_file_that_is_a_list() -> None:
+    assert reports_from('json tags/block stones ["minecraft:stone"]\nint x = 0\n') == [
+        (
+            "a JSON file written with `json` starts with `{`",
+            1,
+            24,
+            "A file that is a list at the top cannot be written this way yet. Put it in "
+            "the project's `data/` folder, which is copied into the pack as it is.",
+        )
+    ]
+
+
+def test_something_after_a_json_file_on_its_line() -> None:
+    assert reports_from('json predicate a { "a": 1 } { "b": 2 }\n') == [
+        ("expected the end of the line, not `{`", 1, 29, "Each statement has a line to itself.")
+    ]
+
+
+def test_a_json_file_inside_a_block() -> None:
+    file, messages = messages_from(
+        'void f() {\n    json predicate a {\n      "a": 1\n    }\n    /say after\n}\n'
+    )
+    assert messages == ["a JSON file must be at the top level of a file"]
+    (function,) = file.items
+    assert isinstance(function, FunctionDecl)
+    assert commands_in(function.body) == ["say after"]
+    assert reports_from("on load {\n    json predicate a {}\n}\n") == [
+        (
+            "a JSON file must be at the top level of a file",
+            2,
+            5,
+            "Move it out of the block. A `json` declaration writes a file into the "
+            "pack while it is built. Nothing runs it.",
+        )
+    ]
+
+
+def test_a_mistake_inside_an_insertion_of_a_json_file() -> None:
+    file, messages = messages_from('json predicate a { "a": ${REACH + } }\nint x = 0\n')
+    assert messages == ["expected a value, but the `${...}` ends here"]
+    assert [type(item).__name__ for item in file.items] == ["VariableDecl"]
+
+
+def test_a_json_file_the_lexer_has_reported_is_left_out_without_a_second_message() -> None:
+    file, messages = messages_from('json predicate a {\n  "a": 1\n\nint x = 0\n')
+    assert messages == ["this JSON file has no closing `}`"]
+    assert [type(item).__name__ for item in file.items] == ["VariableDecl"]
+    _, messages = messages_from("json tags/block a [\n  1\n\nint x = 0\n")
+    assert messages == ["this JSON file has no closing `]`"]
+
+
+# --- ${...} in a header, a move, a test and a selector --------------------------
+
+
+def shown_parts(parts: tuple[str | Insert, ...]) -> list[str]:
+    """Plain text as it is, and each `${...}` as its value in angle brackets."""
+    return [part if isinstance(part, str) else f"<{show(part.value)}>" for part in parts]
+
+
+def test_text_for_minecraft_without_insertions_is_one_part() -> None:
+    context, loop, assign = body_of(
+        "as @a at @s {\n}\nwhile (entity @s[tag=a]; positioned ^ ^ ^1) {\n}\n@e[tag=a].lives = 1\n"
+    )
+    assert isinstance(context, Context)
+    assert context.parts == ("as @a at @s",)
+    assert isinstance(loop, While)
+    assert isinstance(loop.condition, MinecraftTest)
+    assert loop.condition.parts == ("entity @s[tag=a]",)
+    (move,) = loop.change
+    assert isinstance(move, Move)
+    assert move.parts == ("positioned ^ ^ ^1",)
+    assert isinstance(assign, Assign)
+    assert isinstance(assign.target, EntityRef)
+    assert assign.target.selector_parts == ("@e[tag=a]",)
+
+
+def test_insertions_in_the_header_of_a_context_block() -> None:
+    (context,) = body_of("as @e[tag=${TAG}_${i + 1}] at @s {\n    /say hi\n}\n")
+    assert isinstance(context, Context)
+    assert context.header == "as @e[tag=${TAG}_${i + 1}] at @s"  # as it was written
+    assert shown_parts(context.parts) == ["as @e[tag=", "<TAG>", "_", "<(i + 1)>", "] at @s"]
+    assert commands_in(context.body) == ["say hi"]
+    insert = context.parts[1]
+    assert isinstance(insert, Insert)
+    assert (insert.span.column, insert.span.end - insert.span.start) == (15, len("${TAG}"))
+
+
+def test_insertions_in_a_test_and_in_a_move() -> None:
+    (loop,) = body_of(
+        "while (entity @e[distance=..${reach}] && x; positioned ^ ^ ^${step}, x += 1) {\n}\n"
+    )
+    assert isinstance(loop, While)
+    assert isinstance(loop.condition, Binary)
+    test = loop.condition.left
+    assert isinstance(test, MinecraftTest)
+    assert test.text == "entity @e[distance=..${reach}]"
+    assert shown_parts(test.parts) == ["entity @e[distance=..", "<reach>", "]"]
+    move, change = loop.change
+    assert isinstance(move, Move)
+    assert move.text == "positioned ^ ^ ^${step}"
+    assert shown_parts(move.parts) == ["positioned ^ ^ ^", "<step>"]
+    assert isinstance(change, Assign)
+
+
+def test_insertions_in_a_selector() -> None:
+    write, read = body_of(
+        "@e[tag=${TAG}_${i},limit=1].lives = 3\nx = @e[tag=${TAG},limit=1].game.lives + 1\n"
+    )
+    assert isinstance(write, Assign)
+    target = write.target
+    assert isinstance(target, EntityRef)
+    assert target.selector == "@e[tag=${TAG}_${i},limit=1]"
+    assert shown_parts(target.selector_parts) == ["@e[tag=", "<TAG>", "_", "<i>", ",limit=1]"]
+    assert isinstance(read, Assign)
+    assert isinstance(read.value, Binary)
+    source = read.value.left
+    assert isinstance(source, EntityRef)
+    assert source.parts == ("game", "lives")
+    assert shown_parts(source.selector_parts) == ["@e[tag=", "<TAG>", ",limit=1]"]
+
+
+def test_an_escaped_insertion_outside_a_command_is_plain_text() -> None:
+    (context,) = body_of('as @e[name="\\${x}"] {\n}\n')
+    assert isinstance(context, Context)
+    assert context.header == 'as @e[name="\\${x}"]'
+    assert context.parts == ('as @e[name="${x}"]',)
+
+
+@pytest.mark.parametrize(
+    ("line", "what", "column", "length"),
+    [
+        ("as @e[tag=$(tag)_${i}] {\n    }", "header", 5, len("as @e[tag=$(tag)_${i}]")),
+        ("if (entity @e[tag=$(tag)_${i}]) {\n    }", "test", 9, len("entity @e[tag=$(tag)_${i}]")),
+        (
+            "while (x < 3; positioned ^ ^ ^$(far)${i}) {\n    }",
+            "move",
+            19,
+            len("positioned ^ ^ ^$(far)${i}"),
+        ),
+        ("@e[tag=$(tag)_${i}].lives = 1", "selector", 5, len("@e[tag=$(tag)_${i}]")),
+    ],
+)
+def test_minecrafts_macro_form_next_to_an_insertion(
+    line: str, what: str, column: int, length: int
+) -> None:
+    diagnostics = Diagnostics()
+    parse(SourceFile("src/main.bcon", f"void f() {{\n    {line}\n}}\n"), diagnostics)
+    (found,) = diagnostics.in_order()
+    assert found.message == (
+        f"a {what} that inserts a value with `${{...}}` cannot also contain `$(`"
+    )
+    assert (found.span.line, found.span.column) == (2, column)
+    assert found.span.end - found.span.start == length
+    assert found.hint == (
+        "Minecraft would try to fill in the `$(...)` as well, and the command would fail. "
+        "Remove the `$(`."
+    )
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "as @e[tag=${TAG] at @s {\n        /say inside\n    }",
+        "if (entity @e[tag=${TAG]) {\n        /say inside\n    }",
+        "for (int i = 0; i < 3; i += 1, positioned ^ ^ ^${i) {\n        /say inside\n    }",
+        "@e[tag=${TAG,limit=1].lives = 3",
+    ],
+)
+def test_an_insertion_the_lexer_has_reported_gives_no_second_message(line: str) -> None:
+    file, messages = messages_from(f"void f() {{\n    {line}\n    /say after\n}}\n")
+    assert messages == ["this `${` has no closing `}`"]
+    (function,) = file.items
+    assert isinstance(function, FunctionDecl)
+    assert commands_in(function.body) == ["say after"]
+
+
+@pytest.mark.parametrize(
+    ("line", "message"),
+    [
+        ("as @e[tag=${}] {\n    }", "expected a value inside `${...}`, but the `${...}` ends here"),
+        (
+            "if (entity @e[tag=${steps + }]) {\n    }",
+            "expected a value, but the `${...}` ends here",
+        ),
+        (
+            "while (x < 3; positioned ^ ^ ^${a b}) {\n    }",
+            "expected `}` after the value, not `b`",
+        ),
+        ("@e[tag=${1 +}].lives = 3", "expected a value, but the `${...}` ends here"),
+    ],
+)
+def test_a_mistake_inside_an_insertion_outside_a_command(line: str, message: str) -> None:
+    file, messages = messages_from(f"void f() {{\n    {line}\n    /say after\n}}\n")
+    assert messages == [message]
+    (function,) = file.items
+    assert isinstance(function, FunctionDecl)
+    assert commands_in(function.body) == ["say after"]

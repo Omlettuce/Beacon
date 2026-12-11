@@ -1,0 +1,132 @@
+# Mistakes in `const for`.
+
+const int SEGMENTS = 4
+int steps = 0
+entity int cooldown
+
+# Outside every block.
+const for (int i = 0; i < 4; i += 1) {
+    /say outside
+}
+
+void header() {
+    const for {
+        /say no header
+    }
+    const for (i = 0; i < 4; i += 1) {
+        /say no type
+    }
+    const for (int i = 0, i < 4, i += 1) {
+        /say commas
+    }
+    const for (int i = 0; i < 4) {
+        /say two parts
+    }
+    const for (int i = 0; i < 4; i += 1 {
+        /say never closed
+    }
+    const for (int i = 0; i < 4; i += 1)
+    {
+        /say brace on the next line
+    }
+    const for (int i = 0; i < 4; positioned ^ ^ ^1) {
+        /say a move
+    }
+    const for (int i = 0; i < 4; i += 1, positioned ^ ^ ^1) {
+        /say a move as well
+    }
+}
+
+void values() {
+    # The header can only use what is known while building.
+    const for (int i = steps; i < 4; i += 1) {
+        /say from a variable
+    }
+    const for (int i = 0; i < steps; i += 1) {
+        /say up to a variable
+    }
+    const for (int i = 0; i < 4; i += @s.cooldown) {
+        /say by a per-entity value
+    }
+    const for (int i = 0; i < 4; steps += 1) {
+        /say changes a variable
+    }
+    const for (int i = 0; i < 4; @s.cooldown += 1) {
+        /say changes a per-entity value
+    }
+
+    # Types.
+    const for (int i = true; i < 4; i += 1) {
+        /say starts as a bool
+    }
+    const for (int i = 0; i; i += 1) {
+        /say a number as the condition
+    }
+    const for (int i = 0; i < 4; i += true) {
+        /say adds a bool
+    }
+    const for (int i = 0; i < 4; i = false) {
+        /say becomes a bool
+    }
+    const for (bool go = true; go; go += 1) {
+        /say adds to a bool
+    }
+}
+
+void body() {
+    int taken = 0
+    const for (int taken = 0; taken < 2; taken += 1) {
+        /say the name is in use
+    }
+    const for (int i = 0; i < 2; i += 1) {
+        # The constant cannot be changed in the body.
+        i = 5
+        i += 1
+    }
+    const for (int i = 0; i < 2; i += 1) {
+        int i = 3
+    }
+    # A mistake in the body is reported once, not once for each copy.
+    const for (int i = 0; i < 100; i += 1) {
+        missing = i
+        /say ${unknown}
+    }
+    # A mistake that depends on the step names the step.
+    const for (int i = 2; i >= 0; i -= 1) {
+        steps = 10 / i
+    }
+    const for (int i = 0; i < 2; i += 1) {
+        const for (int j = 1; j < 3; j += 1) {
+            steps = 100 / (i - j + 1)
+        }
+    }
+    const for (int i = 1; i > 0; i *= 65536) {
+        /say grows too far
+    }
+    # A body that is never copied is still checked.
+    const for (int i = 0; i < 0; i += 1) {
+        missing = 1
+    }
+}
+
+void never_ends() {
+    const for (int i = 0; i >= 0; i = 0) {
+        /say again
+    }
+    const for (int i = 0; i < 200; i += 1) {
+        const for (int j = 0; j < 200; j += 1) {
+            /say too many in all
+        }
+    }
+}
+
+void leaving() {
+    const for (int i = 0; i < 2; i += 1) {
+        break
+    }
+    const for (int i = 0; i < 2; i += 1) {
+        if (steps == i) {
+            continue
+        }
+    }
+}

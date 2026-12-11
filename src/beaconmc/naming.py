@@ -7,10 +7,12 @@ import re
 _PATH_NAME = re.compile(r"[a-z][a-z0-9_]*")
 _VALUE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
 
+_FOLDER_NAME = re.compile(r"[a-z0-9_.-]+(/[a-z0-9_.-]+)*")
+
 PATH_NAME_RULE = "use `a-z`, `0-9` and `_`, and start with a letter"
 VALUE_NAME_RULE = "use letters, digits and `_`, and start with a letter"
 
-TYPE_WORDS = frozenset({"int", "bool"})
+TYPE_WORDS = frozenset({"int", "bool", "string"})
 
 # The words that start a context block or a move. They are Minecraft's `execute` modifiers.
 MODIFIER_WORDS = frozenset(
@@ -32,11 +34,11 @@ RESERVED_WORDS = (
             # values
             "void", "true", "false",
             # declarations
-            "const", "tracks",
+            "const", "tracks", "import",
             # control
             "if", "else", "while", "for", "break", "continue", "return",
             # kept for later
-            "recursive", "import",
+            "recursive",
         }
     )
 )  # fmt: skip
@@ -44,10 +46,11 @@ RESERVED_WORDS = (
 _WORD_USES = {
     "int": "is a type",
     "bool": "is a type",
+    "string": "is the type of text, which only a constant can hold",
     "void": "starts a function that gives no value",
     "true": "is a value",
     "false": "is a value",
-    "const": "is kept for build-time constants, which are planned for a later version",
+    "const": "starts a constant, a `const for` or a `const if`",
     "entity": "declares a per-entity value and starts a Minecraft test",
     "tracks": "ties a per-entity value to a scoreboard criterion",
     "if": "starts an `if` statement",
@@ -59,7 +62,7 @@ _WORD_USES = {
     "return": "leaves a function",
     "on": "starts an `on load` or `on tick` block, and a block as Minecraft's `execute on` does",
     "recursive": "is kept for a later version of Beacon",
-    "import": "is kept for a later version of Beacon",
+    "import": "gives this file a short name for another file",
 }
 
 
@@ -83,6 +86,11 @@ def is_path_name(name: str) -> bool:
     These names end up inside a Minecraft function name, which is lowercase.
     """
     return _PATH_NAME.fullmatch(name) is not None
+
+
+def is_folder_name(name: str) -> bool:
+    """Whether text may be the folder of a JSON file: `predicate`, `tags/block`."""
+    return _FOLDER_NAME.fullmatch(name) is not None
 
 
 def is_value_name(name: str) -> bool:

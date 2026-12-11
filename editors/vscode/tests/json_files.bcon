@@ -1,0 +1,81 @@
+# SYNTAX TEST "source.beacon" "JSON files written with json"
+
+# A file that goes on over several lines.
+json predicate is_sneaking {
+# <---- storage.type.json.beacon
+#    ^^^^^^^^^ entity.name.namespace.beacon
+#              ^^^^^^^^^^^ entity.name.type.json-file.beacon
+#                          ^ punctuation.definition.dictionary.begin.json.beacon
+  "condition": "minecraft:entity_properties",
+# ^^^^^^^^^^^ support.type.property-name.json.beacon
+#            ^ punctuation.separator.dictionary.key-value.json.beacon
+#              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string.quoted.double.json.beacon
+#                                           ^ punctuation.separator.dictionary.pair.json.beacon
+  "flags": { "is_sneaking": true, "odds": -1.5e3, "none": null },
+#          ^ punctuation.definition.dictionary.begin.json.beacon
+#            ^^^^^^^^^^^^^ support.type.property-name.json.beacon
+#                           ^^^^ constant.language.json.beacon
+#                                         ^^^^^^ constant.numeric.json.beacon
+#                                                         ^^^^ constant.language.json.beacon
+#                                                              ^ punctuation.definition.dictionary.end.json.beacon
+  "values": ["${MOB}", ${REACH * 2}, [0]],
+#           ^ punctuation.definition.array.begin.json.beacon
+#            ^^^^^^^^ string.quoted.double.json.beacon
+#             ^^ punctuation.section.embedded.begin.beacon
+#               ^^^ variable.other.beacon
+#                    ^ punctuation.separator.array.json.beacon
+#                        ^^^^^ variable.other.beacon
+#                        ^^^^^^^^^ meta.embedded.expression.beacon
+#                              ^ keyword.operator.arithmetic.beacon
+#                                ^ constant.numeric.integer.beacon
+#                                 ^ punctuation.section.embedded.end.beacon
+#                                     ^ constant.numeric.json.beacon
+#                                      ^ punctuation.definition.array.end.json.beacon
+  "note": "a \" quote, \\ and \${plain}, \u00e9 # no comment \q",
+#            ^^ constant.character.escape.json.beacon
+#                      ^^ constant.character.escape.json.beacon
+#                             ^^^ constant.character.escape.beacon
+#                                ^^^^^ string.quoted.double.json.beacon - variable.other.beacon
+#                                        ^^^^^^ constant.character.escape.json.beacon
+#                                               ^^^^^^^^^^^^ string.quoted.double.json.beacon - comment.line.number-sign.beacon
+#                                                            ^^ invalid.illegal.unrecognized-string-escape.json.beacon
+  # not a comment in here, though it is not JSON
+# ^^^^^^^^^^^^^^^ meta.structure.dictionary.json.beacon - comment.line.number-sign.beacon
+  ${KEY}: "${names.MOB}"
+#   ^^^ variable.other.beacon
+#            ^^^^^ variable.other.beacon
+}
+# <- punctuation.definition.dictionary.end.json.beacon
+int after = 0   # a comment again
+# <--- storage.type.beacon
+#               ^^^^^^^^^^^^^^^^^ comment.line.number-sign.beacon
+
+# A file on one line, with a folder inside a folder.
+json tags/entity_type hunted { "values": [] }   # after it
+# <---- storage.type.json.beacon
+#    ^^^^^^^^^^^^^^^^ entity.name.namespace.beacon
+#                     ^^^^^^ entity.name.type.json-file.beacon
+#                              ^^^^^^^^ support.type.property-name.json.beacon
+#                                               ^^^^^^^^^^ comment.line.number-sign.beacon
+json loot_table nothing{}
+#               ^^^^^^^ entity.name.type.json-file.beacon
+#                      ^ punctuation.definition.dictionary.begin.json.beacon
+#                       ^ punctuation.definition.dictionary.end.json.beacon
+
+# A line that is not finished yet.
+json predicate
+# <---- storage.type.json.beacon
+#    ^^^^^^^^^ entity.name.namespace.beacon
+json loot_table unfinished
+#    ^^^^^^^^^^ entity.name.namespace.beacon
+#               ^^^^^^^^^^ entity.name.type.json-file.beacon
+
+# `json` is a name anywhere else.
+void count() {
+    int json = 3
+#       ^^^^ variable.other.beacon - storage.type.json.beacon
+    json = json + 1
+#   ^^^^ variable.other.beacon - storage.type.json.beacon
+    json += 1
+#   ^^^^ variable.other.beacon - storage.type.json.beacon
+}

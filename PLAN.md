@@ -58,7 +58,7 @@ Defaults chosen without asking; change any of them freely:
 | Namespace | Follows the rule for file names (`a-z`, `0-9`, `_`, starts with a letter). `minecraft` is refused |
 | Output folder | Cannot be the project folder, a folder around it, or inside `src/` or `data/` |
 | Stale files | The build writes `.beacon-manifest.json` into the output folder, listing its files. The next build removes the listed files it no longer makes. A file in the way that is not on the list and has different content stops the build; Beacon never overwrites or deletes a file it did not write |
-| Features planned for later | `const`, `import` and `recursive` are build errors that say they are planned. Nothing the compiler does not build yet is passed through as text |
+| Features planned for later | `recursive` is a build error that says it is kept for later. `const` and `import` were too, until milestone 5 built them. Nothing the compiler does not build yet is passed through as text |
 | No source files | A project without `.bcon` files builds (its `data/` folder is copied) with a warning |
 | Commands | `beaconmc build [path]`, `beaconmc watch [path]` and `beaconmc init [path] [--namespace NAME]`. Without a path each works on the current folder |
 | `beaconmc init` | Writes `beacon.toml`, `src/main.bcon` and a `.gitignore` that leaves out `build/`. The namespace is made from the folder's name (`My Pack` gives `my_pack`) unless `--namespace` gives one. It refuses a folder that already has a `beacon.toml`, never changes a file that is already there, and writes no `src/main.bcon` when `src/` already holds `.bcon` files |
@@ -101,7 +101,7 @@ in `docs/language.md`. This section is the summary.
 | Entry points | `on load { ... }` and `on tick { ... }` blocks; several are allowed |
 | Order of entry points | Top to bottom within a file, then files in alphabetical path order |
 | In-game loops | `while (cond) { ... }` and C-style `for (int i = 0; i < 10; i += 1) { ... }`, both with parentheses |
-| Inserting values into commands | `${name}`, which can also hold an expression such as `${i * 2}`. Constants are pasted in at build time (in v0.1 that is a number, `true` or `false` written out; `const` comes later); in-game values use Minecraft macros behind the scenes. The compiler warns when it sees Minecraft's own `$(name)` form in a command |
+| Inserting values into commands | `${name}`, which can also hold an expression such as `${i * 2}`. Constants are pasted in at build time (a number, `true` or `false` written out, a `const`, or a calculation on those); in-game values use Minecraft macros behind the scenes. The compiler warns when it sees Minecraft's own `$(name)` form in a command |
 | Statement endings | End of line; no semicolons (except inside a loop header) |
 | Using other files | The whole project is visible from every file, by folder path: `tail.anim.swing()` |
 | Namespaces | One namespace per project, set in `beacon.toml`; folder and file names become the function path (`src/tail/anim.bcon` + `swing` -> `mypack:tail/anim/swing`) |
@@ -142,6 +142,23 @@ The owner decided both.
 |---|---|
 | Files and folders named with a reserved word | A build error with a hint to rename: `src/data.bcon`, `src/items/sword.bcon`. Other files could not reach them, because `data.bump()` starts with a reserved word. Allowing a reserved word inside a path was the other option; it can still be added later without breaking anything |
 | `#` in the header of a context block | Part of the header up to the `{` that opens the block, so `as @a at @s if block ~ ~-1 ~ #minecraft:logs {` works. A comment can follow the `{`, but cannot sit between the header and its `{`. A `#` that stands alone there gets a warning |
+
+### Settled for milestone 5 (2026-12-11)
+
+The design round for the build-time features (task 5.1). The owner chose each
+of these from options that were shown with code.
+
+| Decision | Choice |
+|---|---|
+| What a constant is worked out from | Numbers, `true`, `false`, text in quotes, other constants and the operators. Nothing from the game: no variable, per-entity value, function call or Minecraft test |
+| `const if` | `const if (...) { ... } else { ... }` picks one block while building and leaves the other out of the pack. Both blocks are checked for mistakes first, so a typo in the block that is left out is still a build error |
+| Build-time text | A third type, `string`, written in quotes. `${...}` inside the quotes pastes a constant in, the same as in a command: `const string segment = "${TAG}_${i}"`. For now a `string` can only be a constant |
+| Inline JSON | `json <folder> <name> { ... }` at the top level of a file. `<folder>` is the datapack folder for that kind of file: `predicate`, `tags/block`, or one a mod adds, such as `powers`. The file goes where a function would, so `json predicate is_sneaking` in `src/main.bcon` is `<namespace>:main/is_sneaking`. `${...}` pastes constants into the JSON |
+| `import` | `import game.players` lets a file write `players.` for `game.players.`, and `import game.players as p` gives the file a name of the writer's choosing. The full path keeps working |
+| `${...}` outside commands | Works in the header of a block, in a Minecraft test, in a selector and in the move of a loop. A constant is pasted in while building. An in-game value turns the `execute` line into a macro, the way a command with `${...}` is built today |
+
+The smaller points that had to be filled in to build these are items 27 and
+up in section 10 of `docs/language.md`.
 
 Illustration of the decisions above (full programs are in `examples/`):
 
@@ -184,8 +201,6 @@ section 10 of `docs/language.md` for the owner to review.
 ## Language decisions still open
 
 - How add-on modules (such as Origins) plug into the compiler (after v0.1).
-- The build-time features of milestone 5, including whether `${...}` works
-  inside a selector in a block header (task 5.1).
 
 ## Architecture
 
@@ -218,14 +233,15 @@ things older versions do not have, macro functions (1.20.2) and `return run`
 |---|---|
 | `source.py`, `diagnostics.py` | Source files, positions, errors and how they are printed |
 | `project.py`, `naming.py` | `beacon.toml`, finding `.bcon` files, the rules for names |
-| `lexer.py`, `syntax.py`, `parser.py` | Tokens, the syntax tree, the parser with error recovery |
-| `declarations.py` | The project-wide table of functions, top-level variables and per-entity values; names declared twice |
-| `analysis.py`, `checked.py` | Name lookup, scopes and types; the checked tree, in which every name is resolved and every expression has a type |
+| `lexer.py`, `syntax.py`, `parser.py` | Tokens, the syntax tree, the parser with error recovery. The lexer reads the text of a `json` file as one token, from its `{` to the matching `}`, and splits a command, a header, a test, a move and a selector into plain text and `${...}` parts |
+| `declarations.py` | The project-wide table of functions, top-level variables, constants and per-entity values; names declared twice; the short names each file gives with `import`, and the mistakes in those lines |
+| `analysis.py`, `checked.py` | Name lookup, scopes and types; everything that is worked out while building (constants, text, `const for`, `const if`, the text of JSON files); the checked tree, in which every name is resolved and every expression has a type |
+| `jsontext.py` | The check that the text of a `json` file is JSON, written by hand so that a mistake is reported in plain words at its own character |
 | `callgraph.py` | Which function calls which; the recursion check |
-| `ir.py`, `lower.py` | The IR with its text dump and its checker; checked tree to IR |
+| `ir.py`, `lower.py` | The IR with its text dump and its checker; checked tree to IR. A line that inserts a value from the game is put into a macro function here |
 | `commands.py` | IR instructions to command text for 1.21.1 |
-| `target.py`, `targets/` | Per-version data |
-| `emit.py` | The pack in memory, copying `data/`, merging tags, writing and cleaning the output folder |
+| `target.py`, `targets/` | Per-version data: the pack format, the function folders, the folder of each kind of JSON file, and the folder names the version no longer reads |
+| `emit.py` | The pack in memory, with the JSON files the source declares; copying `data/`, merging tags, writing and cleaning the output folder |
 | `compiler.py`, `cli.py` | The whole pipeline; the `beaconmc` command |
 | `scaffold.py`, `watch.py` | The files `beaconmc init` writes; noticing changed files for `beaconmc watch` |
 
@@ -238,6 +254,11 @@ The names used in the built pack are in `docs/output.md`.
 | `int` or `bool` variable | A score in the objective `<namespace>.vars`, held by a fake player named after the variable |
 | Per-entity value | Its own objective, `<namespace>.<file>.<name>` |
 | Strings, floats, lists (after v0.1) | `data storage` |
+| Constant | Nothing of its own. The analysis stage writes its value wherever the name stands, so the stages after it only see numbers |
+| Text (`string`) | Nothing of its own. The analysis stage puts each piece of text together and writes it into the plain parts of the commands that use it, so the stages after it never see a text value |
+| A calculation that uses nothing from the game | Worked out by the analysis stage. The checked tree holds the result |
+| `const for` | The checked tree holds the body once for each step, with the counting constant as a number. Lowering sees plain statements |
+| `const if` | The checked tree holds the chosen block only. The calls in the other block are kept beside it for the recursion check |
 | `if` / `else` | `execute if ... run function`, condition stored once in a flag. A block of one command stays on the `execute` line |
 | `&&` | The `if` parts of one `execute` |
 | `\|\|`, and a function call on the right of `&&` | Worked out into a score first. A right-hand side that calls a function goes into a function of its own, which only runs when the left side has not decided the answer |
@@ -247,6 +268,7 @@ The names used in the built pack are in `docs/output.md`.
 | Function arguments and results | Copied into the called function's parameter scores; the result comes back in the score `#return`. The `return` command only leaves a function early (the `return run` form needs 1.20.3 or later) |
 | `/` and `%` | Minecraft's own `scoreboard players operation` (`/=` and `%=`), with nothing added |
 | `${...}` on an in-game value | The value is copied into storage, then a one-line macro function runs (1.20.2 or later) |
+| `${...}` in a header, a test, a move or a selector | A constant is written into the text. An in-game value makes the line a one-line macro function: `$execute <header> run ...` for a block, `$execute <move> ... run function <loop>` for a loop, a line that stores the answer of a test in a score, and a `$scoreboard` line that reads or stores through a selector |
 | `as` / `at` blocks | `execute as ... at ... run function` |
 | Load and tick entry points | Function tags, with a generated setup function first in the load tag |
 
@@ -427,7 +449,10 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     the check again before uploading it.
   - Tag the commit the files in `dist/` were built from as `v0.1.0` and
     publish a GitHub release for it with the changelog entry. That is the
-    commit with the links to the new address, not `8f87827b`.
+    commit with the links to the new address, `f8a0f5de` on `main`, not
+    `8f87827b`. It was made on 2026-12-11 from the changes the files were
+    built from, after the four checks passed on them, and has not been
+    pushed.
 - For after the release:
   - The extension's page on the Marketplace was uploaded before the
     repository moved, so its links name the old address. They change when a
@@ -437,7 +462,117 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     only" and says pull requests open once 0.1 is published. The owner
     decides what it says from then on.
   - `docs/language.md` and `docs/output.md` still say "draft" in their
-    titles. Section 10 of the reference lists 26 details the owner has not
-    confirmed one by one.
+    titles. Section 10 of the reference lists 82 details the owner has not
+    confirmed one by one. Items 27 to 82 are from milestone 5.
   - The development environment still reports `0.1.0.dev0` for
     `beaconmc --version` until `pip install -e ".[dev]"` is run again.
+- Milestone 5 (build-time features) was started on 2026-12-11, before the
+  release of 0.1.0 and by the owner's choice, on the branch `milestone-5`.
+  `main` stays at the commit the release is tagged from.
+  - The design round (5.1) is done: the table "Settled for milestone 5" above.
+  - Constants, `const for` and `const if` are built (5.2 to 5.4). A constant
+    can stand at the top level or in a block. The analysis stage works out
+    every calculation that uses nothing from the game, copies the body of a
+    `const for` and chooses the block of a `const if`, so lowering and the
+    stages after it did not change apart from one new node that they walk
+    through. The `tail` example builds, and its pack is kept as a snapshot.
+  - One change can stop a program that built with 0.1.0: a calculation on
+    numbers alone that divides by zero, or whose result does not fit in an
+    `int`, is now a build error. It is marked **Breaking** in the changelog.
+  - Tests: the projects `constants`, `const_for` and `const_if` with their
+    packs, read line by line against the sources; the error files of the
+    same names and the project `constants_in_a_circle` for every new
+    message; five tested examples in section 16 of `docs/guide.md`.
+  - Build-time text is built (5.5): the type `string`, text in double
+    quotes with `${...}` inside, `==` and `!=` on text, and text pasted into
+    commands. Text never reaches the checked tree as a value: the analysis
+    stage writes it into the commands that use it, so lowering did not
+    change. Only a constant can be a `string`. Every other place a type is
+    written reports it, in the parser, and the checker then says nothing more
+    about the same declaration.
+  - A second change can stop a program that built with 0.1.0: `string` is a
+    reserved word. It is marked **Breaking** in the changelog too.
+  - Tests for text: the project `strings` with its pack and the error file
+    `strings`, both read in full; unit tests for the lexer, the parser and
+    the checker; three tested examples in section 16 of `docs/guide.md`; the
+    grammar of the Visual Studio Code extension colours `string` and text in
+    quotes, and its own tests pass.
+  - `import` is built (5.6), with and without `as`. The declarations stage
+    keeps the short names of each file and reports every mistake in an
+    `import` line. The analysis stage puts the file's full path in place of a
+    short name when it looks a path up, so the checked tree and everything
+    after it are the same as for a full path, and the pack does not change.
+  - Tests for `import`: the project `imports` with its pack, read against
+    the sources; the error file `imports` and the project
+    `imports_with_mistakes` for every new message; unit tests for the
+    parser, the declarations and the checker, one of which builds the same
+    function with short and with full names and compares the result; two
+    tested examples in section 12 of `docs/guide.md`; the grammar of the
+    Visual Studio Code extension colours an `import` line.
+  - JSON files are built (5.7): `json <folder> <name> { ... }` at the top
+    level. The lexer reads the file as one token. The analysis stage fills
+    in its `${...}` parts and checks the result with `jsontext.py`. The text
+    then goes through the IR unchanged, and the emitter writes it into the
+    folder the target's data gives for that kind of file. `json` is not a
+    reserved word, so this breaks no program that built before.
+  - The data file for 1.21.1 lists the thirteen folder names that Minecraft
+    1.21 replaced. They were read from the Minecraft Wiki's pages for
+    snapshots 24w19a and 24w21a on 2026-12-11, not taken from a run of the
+    game. A `json` declaration that names one gets a warning.
+  - Tests for JSON files: the project `json_files` with its pack, read
+    against the sources; the error file `json_files` and the project
+    `json_files_with_mistakes` for every new message; unit tests for the JSON
+    check, the lexer, the parser, the checker, lowering, the emitter and the
+    target data; one tested example in section 17 of `docs/guide.md`, for
+    which `tests/test_docs.py` learned to compare a block marked `json` with
+    a file of the built pack; the grammar of the Visual Studio Code
+    extension colours a `json` file, with a test file of its own.
+  - The extension on the Marketplace is still version 0.1.0. What its
+    grammar learned in milestone 5 (`string`, `import`, `json`) reaches
+    people when a new version of the extension is uploaded, which is the
+    owner's.
+  - Not run in Minecraft: nothing built in milestone 5 has been loaded in
+    the game yet, the `tail` pack, every JSON file and every macro line for
+    a header, a test, a move or a selector included.
+  - `${...}` outside commands is built (5.9): in the header of a block, in
+    a Minecraft test, in the move of a loop and in the selector of a
+    per-entity value. The lexer splits those four kinds of text into plain
+    text and insertions, as it does a command. The analysis stage pastes in
+    what is known while building, so text with only constants reaches
+    lowering as plain text and the pack is what it would be with the text
+    typed out. Text with a value from the game reaches lowering as a
+    template, and lowering puts the line that holds it into a macro function
+    of its own. The IR check holds for these lines what it held for a macro
+    command: alone in its function, called as a macro, every argument stored
+    first.
+  - Three choices in lowering that the pack shows. A test with a value from
+    the game stores its answer in a score on its own macro line, and that
+    score is tested, so `return`, `break` and `continue` stay on lines of the
+    function they leave. Reading through a selector copies the value into a
+    score that is set to 0 first, so a selector that finds nothing reads
+    as 0. And text that holds Minecraft's own `$(` is never put on a macro
+    line, where Minecraft would try to fill it in: it gets a function of its
+    own.
+  - A third change can stop a program that built with 0.1.0, or change its
+    pack: a `${` in one of those four places used to go to Minecraft as
+    written and now starts an insertion. It is marked **Breaking** in the
+    changelog, with `\${` as what to write for the plain characters.
+  - Tests for `${...}` outside commands: the project
+    `insertion_outside_commands` with its pack of 53 files, each function
+    read against the source; the error file `insertions_outside_commands`
+    for every new message; unit tests for the lexer, the parser, the
+    checker, the call graph, the IR, the command writer and lowering; two
+    tested examples in section 18 of `docs/guide.md`; a test file for the
+    grammar of the Visual Studio Code extension, which already coloured a
+    `${...}` in these places.
+  - The tail example and the documentation pass are done (5.8). `tail` is
+    now three source files and uses constants, text, `const for`,
+    `const if`, `import`, a predicate declared with `json` and `${...}` on
+    constants in the header of a block. Its pack of 12 files is kept as a
+    snapshot and was read against the source. `README.md` has a section on
+    what is worked out while building, with a tested example, and the guide
+    points to section 18 from the sections on tests, loops, blocks and
+    per-entity values.
+  - Left in milestone 5: the release (5.10). The version number of that
+    release has not been chosen, which is the owner's. The pages say "newer
+    than version 0.1.0" and "in the next release" until it is.

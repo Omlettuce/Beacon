@@ -66,17 +66,17 @@ src/main.bcon:20:5: error: `lib.shapes.draw` takes 1 argument, but this call giv
 src/main.bcon:25:5: error: there is no file `src/shapes.bcon`
    25 |     shapes.drawn = 1
       |     ^^^^^^^^^^^^
-  hint: A path starts at `src/`, so this is written `lib.shapes.drawn`.
+  hint: A path starts at `src/`, so this is written `lib.shapes.drawn`. To write `shapes.drawn`, add the line `import lib.shapes` to this file.
 
 src/main.bcon:26:5: error: there is no file `src/shapes.bcon`
    26 |     shapes.draw(1)
       |     ^^^^^^^^^^^
-  hint: A path starts at `src/`, so this is written `lib.shapes.draw()`.
+  hint: A path starts at `src/`, so this is written `lib.shapes.draw()`. To write `shapes.draw()`, add the line `import lib.shapes` to this file.
 
 src/main.bcon:27:5: error: there is no file `src/shapes.bcon`
    27 |     @s.shapes.sides = 1
       |     ^^^^^^^^^^^^^^^
-  hint: A path starts at `src/`, so this is written `@s.lib.shapes.sides`.
+  hint: A path starts at `src/`, so this is written `@s.lib.shapes.sides`. To write `@s.shapes.sides`, add the line `import lib.shapes` to this file.
 
 src/main.bcon:28:5: error: there is no file `src/lib/shaeps.bcon`
    28 |     lib.shaeps.drawn = 1

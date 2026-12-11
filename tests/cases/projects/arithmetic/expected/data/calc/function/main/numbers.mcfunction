@@ -16,10 +16,7 @@ scoreboard players operation #main:numbers.x calc.vars += #main:a calc.vars
 scoreboard players set #main:numbers.x calc.vars 10
 scoreboard players operation #main:numbers.x calc.vars -= #main:a calc.vars
 scoreboard players operation #main:numbers.x calc.vars = #main:a calc.vars
-scoreboard players set #main:numbers.x calc.vars 1
-scoreboard players set #main:numbers.tmp-0 calc.vars 2
-scoreboard players operation #main:numbers.tmp-0 calc.vars *= #3 calc.vars
-scoreboard players operation #main:numbers.x calc.vars += #main:numbers.tmp-0 calc.vars
+scoreboard players set #main:numbers.x calc.vars 7
 scoreboard players operation #main:numbers.x calc.vars = #main:a calc.vars
 scoreboard players operation #main:numbers.x calc.vars += #main:b calc.vars
 scoreboard players operation #main:numbers.x calc.vars *= #-1 calc.vars

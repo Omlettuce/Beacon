@@ -1,0 +1,158 @@
+src/main.bcon:8:1: error: `const for` must be inside a function or an `on load` / `on tick` block
+    8 | const for (int i = 0; i < 4; i += 1) {
+      | ^^^^^^^^^
+  hint: If it belongs to the function above, check that a `}` does not end that function too early.
+
+src/main.bcon:13:15: error: expected `(` after `const for`, not `{`
+   13 |     const for {
+      |               ^
+  hint: A `const for` header has three parts: `const for (int i = 0; i < 4; i += 1)`.
+
+src/main.bcon:16:16: error: expected the constant that counts the steps, such as `int i = 0`, not `i`
+   16 |     const for (i = 0; i < 4; i += 1) {
+      |                ^
+  hint: A `const for` header has three parts: `const for (int i = 0; i < 4; i += 1)`.
+
+src/main.bcon:19:25: error: expected `;` after the first part of the `const for` header, not `,`
+   19 |     const for (int i = 0, i < 4, i += 1) {
+      |                         ^
+  hint: A `const for` header has three parts: `const for (int i = 0; i < 4; i += 1)`.
+
+src/main.bcon:22:32: error: expected `;` after the condition of the `const for` header, not `)`
+   22 |     const for (int i = 0; i < 4) {
+      |                                ^
+  hint: A `const for` header has three parts: `const for (int i = 0; i < 4; i += 1)`.
+
+src/main.bcon:25:41: error: expected `)` at the end of the `const for` header, not `{`
+   25 |     const for (int i = 0; i < 4; i += 1 {
+      |                                         ^
+  hint: A `const for` header has three parts: `const for (int i = 0; i < 4; i += 1)`.
+
+src/main.bcon:28:41: error: the `{` must be on the same line as `const for (...)`
+   28 |     const for (int i = 0; i < 4; i += 1)
+      |                                         ^
+  hint: Move it up to the end of that line, as in `const for (...) {`.
+
+src/main.bcon:32:34: error: a `const for` cannot move
+   32 |     const for (int i = 0; i < 4; positioned ^ ^ ^1) {
+      |                                  ^^^^^^^^^^^^^^^^^
+  hint: Its body is copied out while building, and a move happens in the game. Put the move in a block inside the body, as in `positioned ^ ^ ^1 { ... }`, or use a `for` loop without `const`.
+
+src/main.bcon:35:42: error: a `const for` cannot move
+   35 |     const for (int i = 0; i < 4; i += 1, positioned ^ ^ ^1) {
+      |                                          ^^^^^^^^^^^^^^^^^
+  hint: Its body is copied out while building, and a move happens in the game. Put the move in a block inside the body, as in `positioned ^ ^ ^1 { ... }`, or use a `for` loop without `const`.
+
+src/main.bcon:42:24: error: `steps` is a variable, so it cannot be used in the header of a `const for`
+   42 |     const for (int i = steps; i < 4; i += 1) {
+      |                        ^^^^^
+  hint: A `const for` is copied out while building, so its header can only use numbers, constants and the constant it counts with. For a loop that runs in the game, write `for` without `const`.
+
+src/main.bcon:45:31: error: `steps` is a variable, so it cannot be used in the header of a `const for`
+   45 |     const for (int i = 0; i < steps; i += 1) {
+      |                               ^^^^^
+  hint: A `const for` is copied out while building, so its header can only use numbers, constants and the constant it counts with. For a loop that runs in the game, write `for` without `const`.
+
+src/main.bcon:48:39: error: `@s.cooldown` is read in the game, so it cannot be used in the header of a `const for`
+   48 |     const for (int i = 0; i < 4; i += @s.cooldown) {
+      |                                       ^^^^^^^^^^^
+  hint: A `const for` is copied out while building, so its header can only use numbers, constants and the constant it counts with. For a loop that runs in the game, write `for` without `const`.
+
+src/main.bcon:51:34: error: the last part of a `const for` header can only change `i`
+   51 |     const for (int i = 0; i < 4; steps += 1) {
+      |                                  ^^^^^
+  hint: `i` is the constant that counts the steps. To change something in the game on every step, do it in the body.
+
+src/main.bcon:54:34: error: the last part of a `const for` header can only change `i`
+   54 |     const for (int i = 0; i < 4; @s.cooldown += 1) {
+      |                                  ^^^^^^^^^^^
+  hint: `i` is the constant that counts the steps. To change something in the game on every step, do it in the body.
+
+src/main.bcon:59:24: error: `i` is an `int`, but this value is a `bool`
+   59 |     const for (int i = true; i < 4; i += 1) {
+      |                        ^^^^
+
+src/main.bcon:62:27: error: the condition of a `const for` must be a `bool`, but this is an `int`
+   62 |     const for (int i = 0; i; i += 1) {
+      |                           ^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:65:39: error: `+=` needs an `int`, but this value is a `bool`
+   65 |     const for (int i = 0; i < 4; i += true) {
+      |                                       ^^^^
+
+src/main.bcon:68:38: error: `i` is an `int`, but this value is a `bool`
+   68 |     const for (int i = 0; i < 4; i = false) {
+      |                                      ^^^^^
+
+src/main.bcon:71:36: error: `+=` needs an `int`, but `go` is a `bool`
+   71 |     const for (bool go = true; go; go += 1) {
+      |                                    ^^
+
+src/main.bcon:78:20: error: there is already a variable called `taken` here
+   78 |     const for (int taken = 0; taken < 2; taken += 1) {
+      |                    ^^^^^
+  hint: It is declared on line 77 and still exists here. Choose another name.
+
+src/main.bcon:83:9: error: `i` is a constant, so nothing can be stored in it
+   83 |         i = 5
+      |         ^
+  hint: A constant keeps the value it was given. For a value that changes in the game, declare a variable, as in `int i = 0`.
+
+src/main.bcon:84:9: error: `i` is a constant, so nothing can be stored in it
+   84 |         i += 1
+      |         ^
+  hint: A constant keeps the value it was given. For a value that changes in the game, declare a variable, as in `int i = 0`.
+
+src/main.bcon:87:13: error: there is already a constant called `i` here
+   87 |         int i = 3
+      |             ^
+  hint: It is declared on line 86 and still exists here. Choose another name.
+
+src/main.bcon:91:9: error: there is no variable called `missing` here
+   91 |         missing = i
+      |         ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.
+
+src/main.bcon:92:16: error: there is no variable called `unknown` here
+   92 |         /say ${unknown}
+      |                ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int unknown = 0`.
+
+src/main.bcon:96:22: error: this divides by zero, in the copy where `i` is 0
+   96 |         steps = 10 / i
+      |                      ^
+
+src/main.bcon:100:28: error: this divides by zero, in the copy where `i` is 0 and `j` is 1
+  100 |             steps = 100 / (i - j + 1)
+      |                            ^^^^^^^^^
+
+src/main.bcon:103:34: error: this works out to 4294967296, which does not fit in an `int`, in the copy where `i` is 65536
+  103 |     const for (int i = 1; i > 0; i *= 65536) {
+      |                                  ^^^^^^^^^^
+  hint: An `int` holds whole numbers from -2147483648 to 2147483647.
+
+src/main.bcon:108:9: error: there is no variable called `missing` here
+  108 |         missing = 1
+      |         ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.
+
+src/main.bcon:113:5: error: this `const for` has been copied 10000 times, which is the limit
+  113 |     const for (int i = 0; i >= 0; i = 0) {
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Check that the header reaches its end: does `i` ever make the condition false? Every copy goes into the pack, so a loop this long belongs in the game: write `for` without `const`.
+
+src/main.bcon:117:9: error: this `const for` has been copied 10000 times, which is the limit
+  117 |         const for (int j = 0; j < 200; j += 1) {
+      |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Check that the header reaches its end: does `j` ever make the condition false? Every copy goes into the pack, so a loop this long belongs in the game: write `for` without `const`.
+
+src/main.bcon:125:9: error: `break` can only be used inside a `while` or `for` loop
+  125 |         break
+      |         ^^^^^
+  hint: A `const for` is not a loop in the game: its body is copied out while building. `break` and `continue` only act on a `while` or `for` loop.
+
+src/main.bcon:129:13: error: `continue` can only be used inside a `while` or `for` loop
+  129 |             continue
+      |             ^^^^^^^^
+  hint: A `const for` is not a loop in the game: its body is copied out while building. `break` and `continue` only act on a `while` or `for` loop.

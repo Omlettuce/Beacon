@@ -90,7 +90,7 @@ def test_an_empty_file_has_only_the_end() -> None:
 
 
 def test_text_that_is_not_beacon_code_is_an_error_token() -> None:
-    tokens, diagnostics = lex_text('x = a & b | "text" ~ ^')
+    tokens, diagnostics = lex_text("x = a & b | 'text' ~ ^")
     assert len(diagnostics) == 0  # the parser reports these, not the lexer
     assert tokens == [
         (NAME, "x"),
@@ -99,7 +99,7 @@ def test_text_that_is_not_beacon_code_is_an_error_token() -> None:
         (ERROR, "&"),
         (NAME, "b"),
         (ERROR, "|"),
-        (ERROR, '"text"'),
+        (ERROR, "'text'"),
         (ERROR, "~"),
         (ERROR, "^"),
     ]
@@ -744,3 +744,560 @@ def test_a_byte_order_mark_is_an_error() -> None:
         '  hint: Save it as plain "UTF-8", not "UTF-8 with BOM". '
         "In Windows PowerShell, `Set-Content -Encoding utf8` adds the mark.\n"
     )
+
+
+# --- text in quotes ------------------------------------------------------------
+
+STRING = TokenKind.STRING
+
+
+def text_parts(text: str) -> tuple[str | Insertion, ...]:
+    """The parts of the one piece of text in quotes in some source text."""
+    diagnostics = Diagnostics()
+    tokens = lex(SourceFile("src/main.bcon", text), diagnostics)
+    assert len(diagnostics) == 0, render_all(diagnostics.in_order())
+    (found,) = [token for token in tokens if token.kind is STRING]
+    return found.parts
+
+
+def test_text_in_quotes_is_one_token() -> None:
+    tokens, diagnostics = lex_text('const string TAG = "tail of the fox"')
+    assert len(diagnostics) == 0
+    assert tokens == [
+        (KEYWORD, "const"),
+        (KEYWORD, "string"),
+        (NAME, "TAG"),
+        (OPERATOR, "="),
+        (STRING, '"tail of the fox"'),
+    ]
+    assert text_parts('x = "tail of the fox"') == ("tail of the fox",)
+
+
+def test_empty_text_has_no_parts() -> None:
+    assert text_parts('x = ""') == ()
+
+
+def test_nothing_inside_text_is_beacon_code() -> None:
+    # Not a comment, not a command, not a selector, not the end of a block.
+    assert text_parts('x = "a # b / c @s } d"  # a comment') == ("a # b / c @s } d",)
+    assert kinds('x = "a # b"  # a comment') == [NAME, OPERATOR, STRING]
+
+
+def test_text_is_split_at_its_insertions() -> None:
+    first, between, second = text_parts('x = "${TAG}_${i + 1}"')
+    assert inside(first) == [(NAME, "TAG")]
+    assert between == "_"
+    assert inside(second) == [(NAME, "i"), (OPERATOR, "+"), (NUMBER, "1")]
+
+
+def test_a_quote_a_backslash_and_a_plain_dollar_brace_inside_text() -> None:
+    assert text_parts(r'x = "say \"hi\""') == ('say "hi"',)
+    assert text_parts(r'x = "a\\b"') == ("a\\b",)
+    assert text_parts(r'x = "costs \${price}"') == ("costs ${price}",)
+
+
+def test_any_other_backslash_in_text_stays_as_it_is_written() -> None:
+    assert text_parts(r'x = "one\ntwo é"') == (r"one\ntwo é",)
+
+
+def test_the_text_of_the_token_is_what_was_written() -> None:
+    tokens, _ = lex_text(r'x = "say \"hi\" ${n}"')
+    assert tokens[-1] == (STRING, r'"say \"hi\" ${n}"')
+
+
+def test_text_inside_an_insertion_does_not_end_the_text_around_it() -> None:
+    before, value, after = text_parts('x = "a ${"b } c"} d"')
+    assert (before, after) == ("a ", " d")
+    assert inside(value) == [(STRING, '"b } c"')]
+
+
+def test_text_in_an_insertion_of_a_command() -> None:
+    before, value = parts_of('/say ${"}"}')
+    assert before == "say "
+    assert inside(value) == [(STRING, '"}"')]
+
+
+def test_tokens_inside_text_know_where_they_are_in_the_file() -> None:
+    _, value = text_parts('    x = "n: ${steps}"')
+    assert isinstance(value, Insertion)
+    assert [(token.span.line, token.span.column) for token in value.tokens] == [
+        (1, 15),
+        (1, 20),  # the end: the closing brace
+    ]
+    assert (value.span.line, value.span.column) == (1, 13)
+
+
+def test_text_that_is_not_closed_is_reported_once() -> None:
+    diagnostics = Diagnostics()
+    tokens = lex(SourceFile("src/main.bcon", 'x = "never closed\ny = 1\n'), diagnostics)
+    (found,) = diagnostics.in_order()
+    assert found.message == 'this text has no closing `"`'
+    assert (found.span.line, found.span.column) == (1, 5)
+    (text,) = [token for token in tokens if token.kind is STRING]
+    assert text.reported
+    # The next line is read as usual.
+    assert [token.text for token in tokens if token.span.line == 2][:3] == ["y", "=", "1"]
+
+
+def test_a_dollar_parenthesis_in_text_is_not_warned_about() -> None:
+    assert text_parts('x = "$(name)"') == ("$(name)",)
+
+
+def test_an_insertion_that_is_not_closed_inside_text() -> None:
+    _, diagnostics = lex_text('x = "${SEGMENTS"')
+    (found,) = diagnostics.in_order()
+    assert found.message == "this `${` has no closing `}`"
+    assert found.hint is not None and "if the text needs" in found.hint
+
+
+def test_text_in_single_quotes_is_not_a_value() -> None:
+    tokens, diagnostics = lex_text("x = 'tail'")
+    assert len(diagnostics) == 0  # the parser reports it
+    assert tokens[-1] == (ERROR, "'tail'")
+
+
+# --- JSON files --------------------------------------------------------------
+
+JSON = TokenKind.JSON
+RESOURCE = TokenKind.RESOURCE
+JSON_TEXT = TokenKind.JSON_TEXT
+
+
+def json_token(text: str) -> Token:
+    """The text of the one JSON file in some source text, which must lex without a report."""
+    diagnostics = Diagnostics()
+    tokens = lex(SourceFile("src/main.bcon", text), diagnostics)
+    assert len(diagnostics) == 0, render_all(diagnostics.in_order())
+    (found,) = [token for token in tokens if token.kind is JSON_TEXT]
+    return found
+
+
+def test_a_json_file_is_the_word_two_names_and_its_text() -> None:
+    tokens, diagnostics = lex_text('json predicate is_sneaking { "a": 1 }\n')
+    assert len(diagnostics) == 0
+    assert tokens == [
+        (JSON, "json"),
+        (RESOURCE, "predicate"),
+        (RESOURCE, "is_sneaking"),
+        (JSON_TEXT, '{ "a": 1 }'),
+        (NEWLINE, "\n"),
+    ]
+
+
+def test_the_folder_and_the_name_of_a_json_file_are_read_as_they_stand() -> None:
+    # The parser says which of them cannot be used. A reserved word is only a word here.
+    tokens, _ = lex_text("json tags/entity_type if {}\njson Tags\\Block Bad-Name 3rd {}\n")
+    assert [text for kind, text in tokens if kind is RESOURCE] == [
+        "tags/entity_type",
+        "if",
+        "Tags\\Block",
+        "Bad-Name",
+        "3rd",
+    ]
+
+
+def test_the_text_of_a_json_file_can_start_right_after_the_name() -> None:
+    tokens, _ = lex_text('json predicate tight{"a": 1}\n')
+    assert tokens[1:4] == [(RESOURCE, "predicate"), (RESOURCE, "tight"), (JSON_TEXT, '{"a": 1}')]
+
+
+def test_a_json_file_goes_on_over_lines_until_its_closing_brace() -> None:
+    source = 'json predicate deep {\n  "a": { "b": [ { }, { "c": 1 } ] },\n  "d": 2\n}\nint x = 0\n'
+    tokens, diagnostics = lex_text(source)
+    assert len(diagnostics) == 0
+    assert tokens[3] == (JSON_TEXT, '{\n  "a": { "b": [ { }, { "c": 1 } ] },\n  "d": 2\n}')
+    assert tokens[4:] == [
+        (NEWLINE, "\n"),
+        (KEYWORD, "int"),
+        (NAME, "x"),
+        (OPERATOR, "="),
+        (NUMBER, "0"),
+        (NEWLINE, "\n"),
+    ]
+
+
+def test_the_span_of_the_text_of_a_json_file() -> None:
+    token = json_token('json predicate deep {\n  "a": 1\n}\n')
+    assert (token.span.line, token.span.column) == (1, 21)
+    assert token.span.end - token.span.start == len('{\n  "a": 1\n}')
+
+
+def test_braces_and_marks_inside_json_text_in_quotes_do_not_count() -> None:
+    body = '{ "a": "} ] # not a comment // either", "b": "{", "c": "a \\" quote }" }'
+    assert json_token(f"json predicate marks {body}\n").text == body
+    assert json_token(f"json predicate marks {body}\n").parts == (body,)
+
+
+def test_a_json_file_can_be_a_list_as_far_as_the_lexer_goes() -> None:
+    # The parser reports it, once, with what to do instead.
+    assert json_token('json tags/block x [\n  "a", ["]"]\n]\n').text == '[\n  "a", ["]"]\n]'
+
+
+def test_insertions_in_a_json_file() -> None:
+    first, value, middle, text, last = json_token(
+        'json predicate near {\n  "max": ${REACH * 2},\n  "type": "${names.MOB}"\n}\n'
+    ).parts
+    assert (first, middle, last) == ('{\n  "max": ', ',\n  "type": "', '"\n}')
+    assert inside(value) == [(NAME, "REACH"), (OPERATOR, "*"), (NUMBER, "2")]
+    assert inside(text) == [(NAME, "names"), (DOT, "."), (NAME, "MOB")]
+    assert isinstance(text, Insertion)
+    assert (text.span.line, text.span.column) == (3, 12)
+
+
+def test_a_brace_inside_an_insertion_does_not_end_a_json_file() -> None:
+    first, value, last = json_token('json predicate x { "a": "${"}"}" }\n').parts
+    assert (first, last) == ('{ "a": "', '" }')
+    assert inside(value) == [(STRING, '"}"')]
+
+
+def test_backslashes_in_a_json_file() -> None:
+    # `\${` is a plain `${`. Everything else is JSON's own and stays as it is written.
+    assert json_token(r'json predicate x { "a": "\${REACH} \" \n \/ C:\\" }' + "\n").parts == (
+        r'{ "a": "${REACH} \" \n \/ C:\\" }',
+    )
+
+
+def test_two_backslashes_before_an_insertion_in_a_json_file() -> None:
+    # In a command this would be a backslash and a plain `${`.
+    first, value, last = json_token(r'json predicate x { "a": "C:\\${DIR}" }' + "\n").parts
+    assert (first, last) == ('{ "a": "C:\\\\', '" }')
+    assert inside(value) == [(NAME, "DIR")]
+
+
+def test_minecrafts_macro_form_in_a_json_file_gets_no_warning() -> None:
+    assert json_token('json predicate x { "a": "$(name)" }\n').parts == ('{ "a": "$(name)" }',)
+
+
+def test_a_comment_can_follow_a_json_file_and_cannot_be_inside_it() -> None:
+    tokens, diagnostics = lex_text('json predicate x { "a": 1 } # after\n')
+    assert len(diagnostics) == 0
+    assert tokens[3:] == [(JSON_TEXT, '{ "a": 1 }'), (NEWLINE, "\n")]
+    assert json_token("json predicate x {\n  # inside\n}\n").text == "{\n  # inside\n}"
+
+
+def test_a_json_line_without_its_text() -> None:
+    assert kinds("json predicate\n") == [JSON, RESOURCE, NEWLINE]
+    assert kinds("json predicate x # the file is missing\n") == [JSON, RESOURCE, RESOURCE, NEWLINE]
+    assert kinds("json {}\n") == [JSON, JSON_TEXT, NEWLINE]
+
+
+def test_json_inside_a_block_is_still_a_json_file_for_the_parser_to_report() -> None:
+    assert kinds("void f() {\n    json predicate x {}\n}\n")[6:10] == [
+        JSON,
+        RESOURCE,
+        RESOURCE,
+        JSON_TEXT,
+    ]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "json",
+        "json = 3",
+        "json += 1",
+        "json()",
+        "json.count = 1",
+        "int json = 3",
+        "x = json predicate",
+    ],
+)
+def test_json_is_a_name_when_it_does_not_start_a_json_file(line: str) -> None:
+    for source in (f"{line}\n", f"void f() {{\n    {line}\n}}\n"):
+        tokens, _ = lex_text(source)
+        assert JSON not in [kind for kind, _ in tokens]
+        assert (NAME, "json") in tokens
+
+
+def test_a_tab_separates_the_words_of_a_json_line_as_a_space_does() -> None:
+    assert kinds("json\tpredicate\tx\t{}\n") == [JSON, RESOURCE, RESOURCE, JSON_TEXT, NEWLINE]
+
+
+def test_json_is_not_a_reserved_word() -> None:
+    assert "json" not in RESERVED_WORDS
+
+
+def test_json_in_a_command_is_part_of_the_command() -> None:
+    assert commands("/say json predicate x {}") == ["say json predicate x {}"]
+    assert commands("/data merge storage a:b \\\n    json predicate {}") == [
+        "data merge storage a:b json predicate {}"
+    ]
+
+
+def test_a_json_file_that_is_never_closed() -> None:
+    source = (
+        'json predicate open {\n  "a": { "b": 1 },\n  "c": [true,\nfalse]\n\nvoid after() {\n}\n'
+    )
+    diagnostics = Diagnostics()
+    tokens = lex(SourceFile("src/main.bcon", source), diagnostics)
+    (item,) = diagnostics.in_order()
+    assert item.message == "this JSON file has no closing `}`"
+    assert (item.span.line, item.span.column) == (1, 21)
+    assert item.hint == (
+        "The file ends at the `}` that matches this `{`. Check that every `{` in it has its `}`."
+    )
+    (text,) = [token for token in tokens if token.kind is JSON_TEXT]
+    assert text.reported
+    assert text.text == '{\n  "a": { "b": 1 },\n  "c": [true,\nfalse]\n'
+    # The line that starts like a declaration is read as code again.
+    after = tokens[tokens.index(text) + 1 :]
+    assert [(token.kind, token.text) for token in after[:3]] == [
+        (NEWLINE, "\n"),
+        (KEYWORD, "void"),
+        (NAME, "after"),
+    ]
+
+
+def test_a_json_list_that_is_never_closed() -> None:
+    _, diagnostics = lex_text("json tags/block x [\n  1, 2\n")
+    (item,) = diagnostics.in_order()
+    assert item.message == "this JSON file has no closing `]`"
+    assert item.hint == (
+        "The file ends at the `]` that matches this `[`. Check that every `[` in it has its `]`."
+    )
+
+
+def test_an_unclosed_json_file_ends_at_a_comment_that_starts_a_line() -> None:
+    tokens, diagnostics = lex_text('json predicate open {\n  "a": 1\n# next\nint x = 0\n')
+    assert len(diagnostics) == 1
+    assert (JSON_TEXT, '{\n  "a": 1') in tokens
+    assert tokens[-5:] == [
+        (KEYWORD, "int"),
+        (NAME, "x"),
+        (OPERATOR, "="),
+        (NUMBER, "0"),
+        (NEWLINE, "\n"),
+    ]
+
+
+def test_json_text_in_quotes_that_hides_the_closing_brace() -> None:
+    source = 'json predicate open { "a": "never closed }\nint x = 0\n'
+    tokens, diagnostics = lex_text(source)
+    (item,) = diagnostics.in_order()
+    assert item.message == 'this text has no closing `"`'
+    assert (item.span.line, item.span.column) == (1, 28)
+    assert item.hint == (
+        "Text in JSON ends on the line it starts on. Because of this one, "
+        "the `}` that ends the JSON file was not found."
+    )
+    assert (KEYWORD, "int") in tokens
+
+
+def test_an_unclosed_quote_in_a_later_json_file_is_not_blamed_on_this_one() -> None:
+    source = 'json predicate first {\n  "a": 1\n\njson predicate second {\n  "b": "open\n'
+    _, diagnostics = lex_text(source)
+    assert [(item.span.line, item.message) for item in diagnostics.in_order()] == [
+        (1, "this JSON file has no closing `}`"),
+        (5, 'this text has no closing `"`'),
+    ]
+
+
+def test_an_insertion_in_a_json_file_ends_on_its_line() -> None:
+    source = 'json predicate x {\n  "a": ${REACH,\n  "b": 2\n}\nint x = 0\n'
+    diagnostics = Diagnostics()
+    tokens = lex(SourceFile("src/main.bcon", source), diagnostics)
+    (item,) = diagnostics.in_order()
+    assert item.message == "this `${` has no closing `}`"
+    assert (item.span.line, item.span.column) == (2, 8)
+    assert item.hint == (
+        "Close it, as in `${steps}`, or write `\\${` "
+        "if the JSON file needs the plain characters `${`."
+    )
+    (text,) = [token for token in tokens if token.kind is JSON_TEXT]
+    assert text.reported  # so the parser does not check text that is known to be wrong
+    assert text.text.endswith('"b": 2\n}')
+
+
+# --- ${...} in a header, a move, a test and a selector --------------------------
+
+
+def minecraft_parts(text: str, kind: TokenKind) -> tuple[str | Insertion, ...]:
+    """The parts of the one token of a kind in some source text."""
+    diagnostics = Diagnostics()
+    tokens = lex(SourceFile("src/main.bcon", text), diagnostics)
+    assert len(diagnostics) == 0, render_all(diagnostics.in_order())
+    (found,) = [token for token in tokens if token.kind is kind]
+    return found.parts
+
+
+def test_text_for_minecraft_without_insertions_is_one_part() -> None:
+    assert minecraft_parts("{\nas @a at @s {", HEADER) == ("as @a at @s",)
+    assert minecraft_parts("while (x; positioned ^ ^ ^1)", MOVE) == ("positioned ^ ^ ^1",)
+    assert minecraft_parts("if (entity @e[tag=a])", TEST) == ("entity @e[tag=a]",)
+    assert minecraft_parts("@e[tag=a].lives = 1", SELECTOR) == ("@e[tag=a]",)
+    assert minecraft_parts("@s.lives = 1", SELECTOR) == ("@s",)
+
+
+def test_a_header_is_split_at_its_insertions() -> None:
+    tokens, _ = lex_text("{\nas @e[tag=${TAG}_${i}] at @s {")
+    assert tokens[2:] == [(HEADER, "as @e[tag=${TAG}_${i}] at @s"), (LBRACE, "{")]
+    first, tag, second, number, third = minecraft_parts("{\nas @e[tag=${TAG}_${i}] at @s {", HEADER)
+    assert (first, second, third) == ("as @e[tag=", "_", "] at @s")
+    assert inside(tag) == [(NAME, "TAG")]
+    assert inside(number) == [(NAME, "i")]
+
+
+def test_an_insertion_outside_brackets_does_not_open_the_block_of_a_header() -> None:
+    tokens, diagnostics = lex_text("{\npositioned ~ ~${height} ~ { /say hi }")
+    assert len(diagnostics) == 0
+    # The header ends at the brace that opens the block, not at the one of the `${`.
+    assert tokens[2:4] == [(HEADER, "positioned ~ ~${height} ~"), (LBRACE, "{")]
+    before, value, after = minecraft_parts("{\npositioned ~ ~${height} ~ {", HEADER)
+    assert (before, after) == ("positioned ~ ~", " ~")
+    assert inside(value) == [(NAME, "height")]
+
+
+def test_a_move_is_split_at_its_insertions() -> None:
+    text = "for (i = 0; i < 3; i += 1, positioned ^ ^ ^${step(1, 2)}, rotated ~${turn} 0) {"
+    tokens, _ = lex_text(text)
+    assert [value for kind, value in tokens if kind is MOVE] == [
+        "positioned ^ ^ ^${step(1, 2)}",  # the comma inside the `${...}` does not end the move
+        "rotated ~${turn} 0",
+    ]
+    diagnostics = Diagnostics()
+    moves = [
+        token for token in lex(SourceFile("src/main.bcon", text), diagnostics) if token.kind is MOVE
+    ]
+    before, value = moves[0].parts
+    assert before == "positioned ^ ^ ^"
+    assert inside(value) == [
+        (NAME, "step"),
+        (LPAREN, "("),
+        (NUMBER, "1"),
+        (COMMA, ","),
+        (NUMBER, "2"),
+        (RPAREN, ")"),
+    ]
+
+
+def test_a_test_is_split_at_its_insertions() -> None:
+    text = "if (entity @e[tag=${TAG},distance=..${reach}] && x) {"
+    tokens, _ = lex_text(text)
+    assert (TEST, "entity @e[tag=${TAG},distance=..${reach}]") in tokens
+    first, tag, second, reach, third = minecraft_parts(text, TEST)
+    assert (first, second, third) == ("entity @e[tag=", ",distance=..", "]")
+    assert inside(tag) == [(NAME, "TAG")]
+    assert inside(reach) == [(NAME, "reach")]
+
+
+def test_what_would_end_a_test_does_not_end_it_inside_an_insertion() -> None:
+    text = "if (entity @e[tag=t${a || b}] || y) {"
+    tokens, diagnostics = lex_text(text)
+    assert len(diagnostics) == 0
+    assert tokens[2:5] == [(TEST, "entity @e[tag=t${a || b}]"), (OPERATOR, "||"), (NAME, "y")]
+    # Outside brackets too, where only the `${...}` keeps the `;` from ending the test.
+    tokens, _ = lex_text("while (block ~ ~${a; b} ~ stone; x) {")
+    assert tokens[2] == (TEST, "block ~ ~${a; b} ~ stone")
+
+
+def test_a_selector_is_split_at_its_insertions() -> None:
+    tokens, _ = lex_text("@e[tag=${TAG}_${i},limit=1].lives = 3")
+    assert tokens[0] == (SELECTOR, "@e[tag=${TAG}_${i},limit=1]")
+    first, tag, second, number, third = minecraft_parts(
+        "@e[tag=${TAG}_${i},limit=1].lives = 3", SELECTOR
+    )
+    assert (first, second, third) == ("@e[tag=", "_", ",limit=1]")
+    assert inside(tag) == [(NAME, "TAG")]
+    assert inside(number) == [(NAME, "i")]
+
+
+def test_a_bracket_inside_an_insertion_does_not_close_a_selector() -> None:
+    tokens, diagnostics = lex_text('@e[name=${"]"},limit=1].lives = 3')
+    assert len(diagnostics) == 0
+    assert tokens[0] == (SELECTOR, '@e[name=${"]"},limit=1]')
+
+
+def test_an_insertion_inside_minecraft_quotes() -> None:
+    text = '{\nas @e[name="seg ${i}"] {'
+    before, value, after = minecraft_parts(text, HEADER)
+    assert (before, after) == ('as @e[name="seg ', '"]')
+    assert inside(value) == [(NAME, "i")]
+    # A quote inside the `${...}` does not end the quotes around it.
+    tokens, diagnostics = lex_text('{\nas @e[name="a${MODE == "x"}b",limit=1] {')
+    assert len(diagnostics) == 0
+    assert tokens[2:] == [(HEADER, 'as @e[name="a${MODE == "x"}b",limit=1]'), (LBRACE, "{")]
+
+
+def test_a_selector_inside_an_insertion_can_hold_an_insertion() -> None:
+    _, value = parts_of("/say ${@e[tag=t${i},limit=1].lives}")
+    assert isinstance(value, Insertion)
+    selector = value.tokens[0]
+    assert (selector.kind, selector.text) == (SELECTOR, "@e[tag=t${i},limit=1]")
+    before, inner, after = selector.parts
+    assert (before, after) == ("@e[tag=t", ",limit=1]")
+    assert isinstance(inner, Insertion)
+    (name, _) = inner.tokens
+    assert (name.kind, name.text, name.span.line, name.span.column) == (NAME, "i", 1, 18)
+    assert (selector.span.column, selector.span.end - selector.span.start) == (8, 21)
+
+
+def test_backslash_dollar_brace_is_plain_text_outside_commands_too() -> None:
+    assert minecraft_parts('{\nas @e[name="\\${x}"] {', HEADER) == ('as @e[name="${x}"]',)
+    assert minecraft_parts("if (entity @e[tag=\\${x}])", TEST) == ("entity @e[tag=${x}]",)
+    assert minecraft_parts("while (x; positioned ~ ~\\${x} ~)", MOVE) == ("positioned ~ ~${x} ~",)
+    assert minecraft_parts("@e[tag=\\${x}].lives = 1", SELECTOR) == ("@e[tag=${x}]",)
+    # The token keeps what was written, for messages and for the comment in the pack.
+    tokens, _ = lex_text("@e[tag=\\${x}].lives = 1")
+    assert tokens[0] == (SELECTOR, "@e[tag=\\${x}]")
+
+
+def test_tokens_inside_an_insertion_in_a_header_know_where_they_are() -> None:
+    _, value, _ = minecraft_parts("{\n    as @e[tag=${steps + 1}] {", HEADER)
+    assert isinstance(value, Insertion)
+    assert [(token.span.line, token.span.column) for token in value.tokens] == [
+        (2, 17),
+        (2, 23),
+        (2, 25),
+        (2, 26),  # the end: the closing brace
+    ]
+    assert (value.span.line, value.span.column) == (2, 15)
+
+
+@pytest.mark.parametrize(
+    ("text", "place", "column"),
+    [
+        ("{\nas @e[tag=${TAG] at @s {\n}\n}", "header", 11),
+        ("if (entity @e[tag=${TAG]) {", "test", 19),
+        ("while (x < 3; positioned ^ ^ ^${x) {", "move", 31),
+        ("@e[tag=${TAG,limit=1].lives = 3", "selector", 8),
+    ],
+)
+def test_an_insertion_that_is_never_closed_outside_a_command(
+    text: str, place: str, column: int
+) -> None:
+    diagnostics = Diagnostics()
+    tokens = lex(SourceFile("src/main.bcon", text), diagnostics)
+    (found,) = diagnostics.in_order()
+    assert found.message == "this `${` has no closing `}`"
+    assert found.span.column == column
+    assert found.hint == (
+        f"Close it, as in `${{steps}}`, or write `\\${{` if the {place} needs "
+        "the plain characters `${`."
+    )
+    # The parser leaves the statement without a second message.
+    assert [token.reported for token in tokens if token.parts] == [True]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "{\nas @e[tag=$(tag)] {",
+        "if (entity @e[tag=$(tag)]) {",
+        "while (x < 3; positioned ^ ^ ^$(far)) {",
+        "@e[tag=$(tag)].lives = 3",
+    ],
+)
+def test_minecrafts_macro_form_outside_a_command_gets_a_warning(text: str) -> None:
+    _, diagnostics = lex_text(text)
+    assert not diagnostics.has_errors
+    (found,) = diagnostics.in_order()
+    assert found.message == "Beacon does not fill in Minecraft's own `$(...)`"
+    assert found.hint == (
+        "To insert a value, write `${...}`. This text goes into the pack exactly as it is written."
+    )
+
+
+def test_no_warning_for_the_macro_form_next_to_an_insertion_in_a_header() -> None:
+    # That is a mistake, not a warning, and the parser reports it once.
+    _, diagnostics = lex_text("{\nas @e[tag=$(tag)_${i}] {")
+    assert len(diagnostics) == 0

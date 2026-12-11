@@ -8,6 +8,8 @@
     { "include": "#context-header" },
     { "include": "#function-declaration" },
     { "include": "#entity-declaration" },
+    { "include": "#import-declaration" },
+    { "include": "#json-declaration" },
     { "include": "#code" }
   ],
   "repository": {
@@ -267,6 +269,146 @@
         "5": { "name": "support.class.criterion.beacon" }
       }
     },
+    "import-declaration": {
+      "comment": "`import game.players`, optionally followed by `as` and the name this file uses for the other file.",
+      "match": "^\\s*(import)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*))?(?:\\s+(as)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?)?",
+      "captures": {
+        "1": { "name": "keyword.control.import.beacon" },
+        "2": { "name": "entity.name.namespace.beacon" },
+        "3": { "name": "keyword.control.as.beacon" },
+        "4": { "name": "entity.name.namespace.beacon" }
+      }
+    },
+    "json-declaration": {
+      "comment": "`json predicate is_sneaking { ... }`: a JSON file. `json` is not a reserved word: it starts a JSON file when it is the first word on a line and a folder follows. The file runs from its `{` to the `}` that matches it, over as many lines as it needs.",
+      "patterns": [
+        {
+          "name": "meta.json-file.beacon",
+          "begin": "^\\s*(json)[ \\t]+([A-Za-z0-9_][^\\s{\\[#]*)[ \\t]+([^\\s{\\[#]+)[ \\t]*(?=\\{)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.json.beacon" },
+            "2": { "name": "entity.name.namespace.beacon" },
+            "3": { "name": "entity.name.type.json-file.beacon" }
+          },
+          "end": "(?<=\\})",
+          "patterns": [
+            { "include": "#json-object" }
+          ]
+        },
+        {
+          "comment": "A `json` line that does not have its `{` yet.",
+          "match": "^\\s*(json)[ \\t]+([A-Za-z0-9_][^\\s{\\[#]*)(?:[ \\t]+([^\\s{\\[#]+))?",
+          "captures": {
+            "1": { "name": "storage.type.json.beacon" },
+            "2": { "name": "entity.name.namespace.beacon" },
+            "3": { "name": "entity.name.type.json-file.beacon" }
+          }
+        }
+      ]
+    },
+    "json-object": {
+      "comment": "A group of entries in a JSON file. A `#` is not a comment in here.",
+      "name": "meta.structure.dictionary.json.beacon",
+      "begin": "\\{",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.dictionary.begin.json.beacon" }
+      },
+      "end": "\\}",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.dictionary.end.json.beacon" }
+      },
+      "patterns": [
+        {
+          "name": "support.type.property-name.json.beacon",
+          "begin": "\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.support.type.property-name.begin.json.beacon" }
+          },
+          "end": "\"|(?=\\n)",
+          "endCaptures": {
+            "0": { "name": "punctuation.support.type.property-name.end.json.beacon" }
+          },
+          "patterns": [
+            { "include": "#json-text" }
+          ]
+        },
+        {
+          "begin": ":",
+          "beginCaptures": {
+            "0": { "name": "punctuation.separator.dictionary.key-value.json.beacon" }
+          },
+          "end": "(,)|(?=\\})",
+          "endCaptures": {
+            "1": { "name": "punctuation.separator.dictionary.pair.json.beacon" }
+          },
+          "patterns": [
+            { "include": "#json-value" }
+          ]
+        },
+        { "include": "#insertion" }
+      ]
+    },
+    "json-value": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.json.beacon",
+          "begin": "\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.json.beacon" }
+          },
+          "end": "\"|(?=\\n)",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.json.beacon" }
+          },
+          "patterns": [
+            { "include": "#json-text" }
+          ]
+        },
+        { "include": "#json-object" },
+        {
+          "name": "meta.structure.array.json.beacon",
+          "begin": "\\[",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.array.begin.json.beacon" }
+          },
+          "end": "\\]",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.array.end.json.beacon" }
+          },
+          "patterns": [
+            { "include": "#json-value" },
+            {
+              "name": "punctuation.separator.array.json.beacon",
+              "match": ","
+            }
+          ]
+        },
+        { "include": "#insertion" },
+        {
+          "name": "constant.numeric.json.beacon",
+          "match": "-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?"
+        },
+        {
+          "name": "constant.language.json.beacon",
+          "match": "\\b(?:true|false|null)\\b"
+        }
+      ]
+    },
+    "json-text": {
+      "comment": "Inside text in quotes in a JSON file: `\\${` is a plain `${`, the rest after a backslash is JSON's own, and `${...}` is Beacon code.",
+      "patterns": [
+        { "include": "#escaped-insertion" },
+        {
+          "name": "constant.character.escape.json.beacon",
+          "match": "\\\\(?:[\"\\\\/bfnrt]|u[0-9A-Fa-f]{4})"
+        },
+        {
+          "name": "invalid.illegal.unrecognized-string-escape.json.beacon",
+          "match": "\\\\."
+        },
+        { "include": "#insertion" }
+      ]
+    },
     "code": {
       "comment": "Everything else: statements and declarations outside parentheses, where `#` starts a comment.",
       "patterns": [
@@ -284,7 +426,7 @@
           "match": "\\bvoid\\b"
         },
         {
-          "match": "\\b(int|bool)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "\\b(int|bool|string)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": { "name": "storage.type.beacon" },
             "2": { "name": "variable.other.beacon" }
@@ -316,13 +458,14 @@
     "expression": {
       "patterns": [
         { "include": "#parens" },
+        { "include": "#string" },
         {
           "name": "constant.language.boolean.beacon",
           "match": "\\b(true|false)\\b"
         },
         {
           "name": "storage.type.beacon",
-          "match": "\\b(int|bool)\\b"
+          "match": "\\b(int|bool|string)\\b"
         },
         { "include": "#selector" },
         {

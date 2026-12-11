@@ -1,0 +1,77 @@
+# `const`: values that are worked out while building. Nothing of them is left
+# in the pack except the numbers they stand for.
+
+const int LIVES = 3
+const int TICKS_PER_SECOND = 20
+const int ROUND_TICKS = 90 * TICKS_PER_SECOND
+const int LAST = settings.SEGMENTS - 1
+const bool LONG_ROUND = ROUND_TICKS > 1200
+const bool QUIET = !settings.DEBUG && LIVES == 3
+# A constant may use one that is declared further down, or in another file.
+const int DOUBLE = TWICE * 2
+const int TWICE = 2
+
+# The starting value of a variable can be any calculation on constants.
+int lives = LIVES
+int ticks_left = ROUND_TICKS + 5 * TICKS_PER_SECOND
+bool long_round = LONG_ROUND
+entity int score
+
+int doubled(int x) {
+    return x * 2
+}
+
+# A constant in a command is written into it. No macro is needed.
+void pasted() {
+    /say lives: ${LIVES}
+    /say a round is ${ROUND_TICKS} ticks, which is ${ROUND_TICKS / TICKS_PER_SECOND} seconds
+    /say long: ${LONG_ROUND}, quiet: ${QUIET}
+    /say segments 0 to ${LAST}, half is ${settings.HALF}, double is ${DOUBLE}
+    /say ${LIVES} lives and ${lives} left
+}
+
+# In code that runs in the game a constant is the number it stands for.
+void in_game() {
+    int x = LIVES
+    x = LIVES * 2 + 1
+    x = x + LIVES
+    x += TICKS_PER_SECOND
+    x = doubled(LIVES)
+    @s.score = ROUND_TICKS
+    if (x > LIVES) {
+        /say more than the lives
+    }
+    if (lives == LIVES && long_round == LONG_ROUND) {
+        /say untouched
+    }
+    while (x < ROUND_TICKS / 2) {
+        x += 1
+    }
+}
+
+# A calculation that uses nothing from the game is done while building.
+void worked_out() {
+    int x = 1 + 2 * 3
+    x = -7 / 2
+    x = -7 % 2
+    x = (10 - 4) * (10 + 4)
+    bool b = 3 > 2 && !false
+    b = 1 == 2 || 2 != 2
+    /say ${6 * 7} and ${1 < 2}
+}
+
+# A constant inside a function lasts to the end of its block. It can have the
+# name of a top-level constant, which it then hides.
+void local() {
+    const int STEP = 4
+    const int LIVES = STEP * 2
+    int x = LIVES
+    /say ${STEP} and ${LIVES}
+    if (x > 0) {
+        const int STEP_SQUARED = STEP * STEP
+        /say ${STEP_SQUARED}
+    }
+    for (int i = 0; i < STEP; i += 1) {
+        /say ${i} of ${STEP}
+    }
+}

@@ -32,10 +32,14 @@ from beaconmc.ir import (
     Slot,
     StoreCondition,
     StoreMacroArgument,
+    Template,
+    arguments,
     check,
     dump,
+    is_macro,
     operands,
     show,
+    texts,
     variables_objective,
     walk,
 )
@@ -343,3 +347,99 @@ def test_the_parts_of_a_program_must_fit_together() -> None:
     assert check(Program("demo", (elsewhere,), (), ())) == [
         "other:main/go: is not in the namespace of the program"
     ]
+
+
+# --- text with values from the game in it ------------------------------------
+
+TAGGED = Template(("@e[tag=t", 0, ",limit=1]"))
+LIVES = EntityScore(TAGGED, "demo.main.cooldown")
+
+
+@pytest.mark.parametrize(
+    ("instruction", "shown"),
+    [
+        (Set(LIVES, 3), "set @e[tag=t<0>,limit=1].demo.main.cooldown 3"),
+        (Operation(X, "=", LIVES), "#main:x = @e[tag=t<0>,limit=1].demo.main.cooldown"),
+        (
+            StoreCondition(
+                X, Condition(False, MinecraftTest(Template(("entity @e[distance=..", 0, "]"))))
+            ),
+            "#main:x = if test entity @e[distance=..<0>]",
+        ),
+        (
+            Execute(
+                (Modifiers(Template(("as @e[tag=t", 0, "] positioned ~ ~", 1, " ~"))),), Call(GO)
+            ),
+            "context as @e[tag=t<0>] positioned ~ ~<1> ~: call demo:main/go",
+        ),
+    ],
+)
+def test_text_with_inserted_values_is_shown_with_the_argument_numbers(
+    instruction: Instruction, shown: str
+) -> None:
+    assert show(instruction) == shown
+    assert is_macro(instruction)
+
+
+def test_the_text_and_the_arguments_of_an_instruction() -> None:
+    header = Template(("as @e[tag=t", 1, "]"))
+    test = Template(("entity @e[distance=..", 0, "]"))
+    nested = Execute(
+        (Modifiers(header), Condition(True, MinecraftTest("block ~ ~ ~ air")), POSITIVE),
+        Execute((Condition(False, MinecraftTest(test)),), Set(COOLDOWN, 1)),
+    )
+    # The text of the instruction itself, then the selectors it names.
+    assert list(texts(nested)) == [header, "block ~ ~ ~ air"]
+    assert list(texts(nested.run)) == [test]
+    assert list(texts(Set(COOLDOWN, 1))) == ["@s"]
+    assert list(texts(Operation(LIVES, "=", COOLDOWN))) == [TAGGED, "@s"]
+    assert list(texts(RawCommand("say hi"))) == ["say hi"]
+    assert list(texts(MacroCommand(("say ", 0)))) == [Template(("say ", 0))]
+    assert list(texts(StoreMacroArgument(0, COOLDOWN))) == ["@s"]
+    assert list(texts(Call(GO))) == []
+    # The arguments count what is inside an instruction too.
+    assert arguments(nested) == {0, 1}
+    assert arguments(Return(Set(LIVES, 1))) == {0}
+    assert arguments(Set(COOLDOWN, 1)) == set()
+    assert is_macro(nested) and is_macro(Return(Set(LIVES, 1)))
+    assert not is_macro(Set(COOLDOWN, 1))
+    assert is_macro(MacroCommand(("say ", 0)))
+
+
+def test_an_instruction_with_inserted_values_is_checked_like_a_macro_command() -> None:
+    line = Execute((Modifiers(Template(("as @e[tag=t", 0, "] at @e[tag=u", 1, "]"))),), Call(OTHER))
+    macro = function(MACRO, line)
+    other = function(OTHER)
+
+    assert (
+        check(
+            program(
+                StoreMacroArgument(0, X),
+                StoreMacroArgument(1, X),
+                MacroCall(MACRO),
+                extra=(macro, other),
+            )
+        )
+        == []
+    )
+    assert check(program(Call(MACRO), extra=(macro, other))) == [
+        "demo:main/go: `call demo:_beacon/main/go/macro-0`: "
+        "a macro function must be called as a macro"
+    ]
+    assert check(program(StoreMacroArgument(0, X), MacroCall(MACRO), extra=(macro, other))) == [
+        "demo:main/go: `call macro demo:_beacon/main/go/macro-0`: "
+        "argument 1 was not stored before the call"
+    ]
+    # Outside a function of its own, Minecraft would not fill the values in.
+    assert "demo:main/go: a macro command must be the only instruction" in check(
+        program(StoreMacroArgument(0, X), Set(LIVES, 1))
+    )
+    empty = Template(("as @a",))
+    assert check(program(Execute((Modifiers(empty),), Call(OTHER)), extra=(other,))) == [
+        "demo:main/go: `context as @a: call demo:main/other`: "
+        "text with nothing to insert must be plain text"
+    ]
+    blank = Template((" ",))
+    assert "demo:main/go: `context  : call demo:main/other`: the context is empty" in check(
+        program(Execute((Modifiers(blank),), Call(OTHER)), extra=(other,))
+    )

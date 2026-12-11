@@ -11,7 +11,66 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- Constants: `const int SEGMENTS = 6`, at the top level of a file or inside a
+  block. A constant is worked out while building, from numbers, `true`,
+  `false`, other constants and the operators. Wherever its name is used the
+  pack holds the value, so `${SEGMENTS}` in a command needs no macro.
+- `const for (int i = 0; i < SEGMENTS; i += 1) { ... }` writes its body into
+  the pack once for each step, with `i` as a number in each copy.
+- `const if (DEBUG) { ... } else { ... }` chooses a block while building and
+  leaves the other out of the pack. Both blocks are checked for mistakes.
+- Text constants: `const string TAG = "tail"`. Text is written in double
+  quotes, and `${...}` inside the quotes pastes in a constant or a
+  calculation: `"${TAG}_${i}"`. `${TAG}` in a command writes the text into
+  it. Two pieces of text can be compared with `==` and `!=` in a `const if`.
+  Text exists only while the pack is built, so only a constant can be a
+  `string`.
+- `import game.players` lets a file write `players.reset()` for
+  `game.players.reset()`, and `import game.players as p` chooses the short
+  name. The full path keeps working, and the pack is the same either way.
+  A path that leaves the folders out now gets a hint that names the import
+  to add.
+- JSON files in a source file: `json predicate is_sneaking { ... }` at the
+  top level writes the predicate `<namespace>:<source file>/is_sneaking` into
+  the pack. The word after `json` is the datapack folder for that kind of
+  file, such as `loot_table` or `tags/block`, or a folder a mod reads, such
+  as `powers`. `${...}` pastes a constant or a calculation into the file, and
+  the build checks that the result is JSON. A folder name from before
+  Minecraft 1.21, such as `predicates`, gets a warning. `json` is not a
+  reserved word, so a name called `json` still works.
+- `${...}` outside commands: in the header of a block, in a Minecraft test,
+  in the selector of a per-entity value and in the move of a loop, as in
+  `as @e[tag=${TAG}_${i}] at @s { ... }`. A number, a constant or text is
+  written in while building. A value from the game is filled in when the
+  line runs: Beacon builds the line as a macro function and calls it with
+  the value.
+- The starting value of a top-level variable can be a calculation on numbers
+  and constants: `int ticks_left = 90 * TICKS_PER_SECOND`.
+- The `tail` example builds. It is a chain of block displays that follows a
+  player, written with everything in this list.
+
+### Changed
+
+- A calculation that uses nothing from the game is worked out while building:
+  `x = 1 + 2 * 3` is one command that stores 7. The pack does what it did
+  before, with fewer commands.
+- **Breaking:** such a calculation is a build error when it divides by zero,
+  or when its result does not fit in an `int`. `x = 10 / 0` and
+  `x = 2147483647 + 1` built with 0.1.0 and do not build now. Correct the
+  calculation, or write the number that was meant.
+- **Breaking:** `string` is a reserved word. A variable, function, file or
+  folder called `string` has to be renamed.
+- **Breaking:** `${` in the header of a block, in a test, in a selector or in
+  the move of a loop now starts an insertion. 0.1.0 passed it to Minecraft as
+  it was written. For the plain characters, write `\${`.
+- Minecraft's own `$(name)` in one of those four places now gets the warning
+  it gets in a command. The pack is the same.
+- Text in quotes outside a command is now a value. `int x = "hello"` used to
+  be reported as "expected a value", and is now reported as a `string` stored
+  in an `int`.
+- The same message at the same place is shown once.
 
 ## 0.1.0 - 2026-12-11
 

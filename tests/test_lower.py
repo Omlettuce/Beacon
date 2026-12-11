@@ -285,7 +285,11 @@ def test_numbers_that_do_not_fit_in_add_or_remove() -> None:
     assert body_of("x -= 2147483647") == ["add #main:x -2147483647"]
     # Adding the smallest number would be `remove 2147483648`, which is too big.
     assert body_of("x += -2147483648") == ["#main:x += -2147483648"]
-    assert body_of("x = -(-2147483648)") == ["set #main:x -2147483648", "#main:x *= -1"]
+    # The smallest number cannot be turned round, so that is done in the game.
+    assert body_of("x = -2147483648\nx = -x") == [
+        "set #main:x -2147483648",
+        "#main:x *= -1",
+    ]
 
 
 # --- conditions --------------------------------------------------------------
@@ -443,3 +447,312 @@ def test_every_built_project_is_put_together_right(project: Path) -> None:
                 moved = any(isinstance(part, Modifiers) for part in instruction.parts)
                 # A `return` after `as @a` would only leave for the first entity.
                 assert not (leaves and moved), f"{function.id}: {show(instruction)}"
+
+
+# --- JSON files --------------------------------------------------------------
+
+
+def test_json_files_go_through_lowering_as_they_are() -> None:
+    program = lower_sources(
+        {
+            "main": 'const int N = 2\njson predicate a { "n": ${N} }\n',
+            "game/rules": 'json tags/block b {\n  "values": []\n}\n',
+        }
+    )
+    assert [(file.kind, file.path, file.text) for file in program.json_files] == [
+        ("tags/block", "game/rules/b", '{\n  "values": []\n}'),
+        ("predicate", "main/a", '{ "n": 2 }'),
+    ]
+    first = program.json_files[0]
+    assert first.span is not None
+    assert first.kind_span is not None
+    assert (first.span.file.name, first.span.line, first.span.column) == (
+        "src/game/rules.bcon",
+        1,
+        17,
+    )
+    assert (first.kind_span.line, first.kind_span.column) == (1, 6)
+    assert program.functions == ()
+    assert check(program) == []
+
+
+def test_json_files_are_listed_at_the_end_of_the_dump() -> None:
+    program = lower_sources(
+        {"main": 'json predicate a {\n  "n": 2\n}\njson powers glide {}\nvoid f() {\n}\n'}
+    )
+    assert dump(program).endswith(
+        "tag tick\n"
+        "  (nothing)\n"
+        "\n"
+        "json predicate demo:main/a\n"
+        "  {\n"
+        '    "n": 2\n'
+        "  }\n"
+        "\n"
+        "json powers demo:main/glide\n"
+        "  {}\n"
+    )
+
+
+def test_a_program_without_json_files_has_none() -> None:
+    program = lower_sources({"main": "void f() {\n}\n"})
+    assert program.json_files == ()
+    assert "json" not in dump(program)
+
+
+# --- values from the game in a header, a move, a test and a selector --------------
+#
+# The pack of `tests/cases/projects/insertion_outside_commands` shows the
+# commands. These are the rules behind it.
+
+
+def test_a_header_with_a_value_from_the_game_is_called_as_a_macro() -> None:
+    bodies = bodies_of("as @e[tag=t${x},nbt={a:${y + 1}}] at @s {\n    /say one\n    /say two\n}")
+    assert bodies["demo:main/f"] == [
+        "#main:f.tmp-0 = #main:y",
+        "add #main:f.tmp-0 1",
+        "argument 0 = #main:x",
+        "argument 1 = #main:f.tmp-0",
+        "call macro demo:_beacon/main/f/macro-0",
+    ]
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "context as @e[tag=t<0>,nbt={a:<1>}] at @s: call demo:_beacon/main/f/execute-0"
+    ]
+    assert bodies["demo:_beacon/main/f/execute-0"] == ["raw say one", "raw say two"]
+
+
+def test_the_one_command_of_a_block_stays_on_the_macro_line() -> None:
+    bodies = bodies_of("as @e[tag=t${x}] {\n    if (entity @s[tag=a]) {\n        /say hi\n    }\n}")
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "context as @e[tag=t<0>], if test entity @s[tag=a]: raw say hi"
+    ]
+    assert "demo:_beacon/main/f/execute-0" not in bodies
+
+
+@pytest.mark.parametrize(
+    "inner",
+    [
+        "/say ${MARK}",
+        'if (entity @s[name="${MARK}"]) {\n        /say hi\n    }',
+        '@e[name="${MARK}"].cooldown = 1',
+    ],
+)
+def test_text_with_a_macro_mark_is_kept_off_the_macro_line(inner: str) -> None:
+    # Minecraft would try to fill in the `$(` as well, so that text gets a function of its own.
+    top = TOP + 'const string MARK = "$(name)"\n'
+    source = f"{top}void f() {{\n    as @e[tag=t${{x}}] {{\n        {inner}\n    }}\n}}\n"
+    program = lower_sources({"main": source})
+    bodies = {
+        str(function.id): [show(instruction) for instruction in function.body]
+        for function in program.functions
+    }
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "context as @e[tag=t<0>]: call demo:_beacon/main/f/execute-0"
+    ]
+    (line,) = bodies["demo:_beacon/main/f/execute-0"]
+    assert "$(name)" in line
+
+
+def test_a_header_whose_values_are_known_while_building_needs_no_macro() -> None:
+    source = (
+        'const string TAG = "tail"\nconst int N = 2\n\n'
+        "void f() {\n    as @e[tag=${TAG}_${N + 1}] {\n        /say hi\n    }\n}\n"
+    )
+    program = lower_sources({"main": source})
+    (function,) = program.functions
+    assert [show(instruction) for instruction in function.body] == [
+        "context as @e[tag=tail_3]: raw say hi"
+    ]
+
+
+def test_a_test_with_a_value_from_the_game_keeps_its_answer_in_a_score() -> None:
+    bodies = bodies_of("if (!entity @e[distance=..${x}]) {\n    /say far\n}")
+    assert bodies["demo:main/f"] == [
+        "argument 0 = #main:x",
+        "call macro demo:_beacon/main/f/macro-0",
+        "if #main:f.tmp-0 in 0: raw say far",
+    ]
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "#main:f.tmp-0 = if test entity @e[distance=..<0>]"
+    ]
+
+
+def test_leaving_from_a_test_with_a_value_from_the_game_leaves_the_right_function() -> None:
+    # The `return` is on a line of `f`, not on the macro line, which would only leave the macro.
+    bodies = bodies_of("if (entity @e[distance=..${x}]) {\n    return\n}\n/say after")
+    assert bodies["demo:main/f"] == [
+        "argument 0 = #main:x",
+        "call macro demo:_beacon/main/f/macro-0",
+        "if #main:f.tmp-0 in 1: return",
+        "raw say after",
+    ]
+    for name, body in bodies.items():
+        if "macro" in name:
+            assert not any("return" in line for line in body)
+
+
+def test_reading_through_a_selector_with_a_value_from_the_game() -> None:
+    bodies = bodies_of("y = @e[tag=t${x},limit=1].cooldown + 1")
+    # An entity that has no score, or a selector that finds none, reads as 0.
+    assert bodies["demo:main/f"] == [
+        "set #main:f.tmp-0 0",
+        "argument 0 = #main:x",
+        "call macro demo:_beacon/main/f/macro-0",
+        "#main:y = #main:f.tmp-0",
+        "add #main:y 1",
+    ]
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "#main:f.tmp-0 = @e[tag=t<0>,limit=1].demo.main.cooldown"
+    ]
+
+
+def test_storing_through_a_selector_with_a_value_from_the_game_is_one_macro_line() -> None:
+    bodies = bodies_of("@e[tag=t${x}].cooldown = y * 2 + 1")
+    assert bodies["demo:main/f"] == [
+        "#main:f.tmp-0 = #main:y",
+        "#main:f.tmp-0 *= 2",
+        "add #main:f.tmp-0 1",
+        "argument 0 = #main:x",
+        "call macro demo:_beacon/main/f/macro-0",
+    ]
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "@e[tag=t<0>].demo.main.cooldown = #main:f.tmp-0"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("statement", "line"),
+    [
+        ("@e[tag=t${x}].cooldown = 5", "set @e[tag=t<0>].demo.main.cooldown 5"),
+        ("@e[tag=t${x}].cooldown += 5", "add @e[tag=t<0>].demo.main.cooldown 5"),
+        ("@e[tag=t${x}].cooldown -= 5", "add @e[tag=t<0>].demo.main.cooldown -5"),
+        ("@e[tag=t${x}].cooldown *= 5", "@e[tag=t<0>].demo.main.cooldown *= 5"),
+        ("@e[tag=t${x}].cooldown = y", "@e[tag=t<0>].demo.main.cooldown = #main:y"),
+        ("@e[tag=t${x}].cooldown %= y", "@e[tag=t<0>].demo.main.cooldown %= #main:y"),
+        (
+            "@e[tag=t${x}].cooldown = @s.cooldown",
+            "@e[tag=t<0>].demo.main.cooldown = @s.demo.main.cooldown",
+        ),
+        (
+            "@e[tag=t${x},limit=1].cooldown += @s.cooldown",
+            "@e[tag=t<0>,limit=1].demo.main.cooldown += @s.demo.main.cooldown",
+        ),
+    ],
+)
+def test_what_the_macro_line_of_an_assignment_is(statement: str, line: str) -> None:
+    bodies = bodies_of(statement)
+    assert bodies["demo:main/f"] == [
+        "argument 0 = #main:x",
+        "call macro demo:_beacon/main/f/macro-0",
+    ]
+    assert bodies["demo:_beacon/main/f/macro-0"] == [line]
+
+
+def test_adding_nothing_through_a_selector_makes_no_macro() -> None:
+    bodies = bodies_of("@e[tag=t${x}].cooldown += 0")
+    assert bodies["demo:main/f"] == []
+    assert not any("macro" in name for name in bodies)
+
+
+def test_an_entity_that_is_read_may_be_one_of_those_written_through_a_macro() -> None:
+    # Without the copy, the entities after it would get its new value.
+    bodies = bodies_of("@e[tag=t${x}].cooldown += @s.cooldown")
+    assert bodies["demo:main/f"] == [
+        "#main:f.tmp-0 = @s.demo.main.cooldown",
+        "argument 0 = #main:x",
+        "call macro demo:_beacon/main/f/macro-0",
+    ]
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "@e[tag=t<0>].demo.main.cooldown += #main:f.tmp-0"
+    ]
+
+
+def test_the_values_of_a_selector_are_worked_out_before_the_value_that_is_stored() -> None:
+    bodies = bodies_of("@e[tag=t${x},limit=1].cooldown = double(x)")
+    # `double` could change `x`, so the selector's value is kept safe first.
+    assert bodies["demo:main/f"] == [
+        "#main:f.tmp-0 = #main:x",
+        "#main:double.n = #main:x",
+        "call demo:main/double",
+        "argument 0 = #main:f.tmp-0",
+        "call macro demo:_beacon/main/f/macro-0",
+    ]
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "@e[tag=t<0>,limit=1].demo.main.cooldown = #return"
+    ]
+
+
+def test_the_old_value_is_read_through_the_selector_before_a_call() -> None:
+    bodies = bodies_of("@e[tag=t${x},limit=1].cooldown += double(x)")
+    assert bodies["demo:main/f"] == [
+        "#main:f.tmp-0 = #main:x",
+        "set #main:f.tmp-1 0",
+        "argument 0 = #main:f.tmp-0",
+        "call macro demo:_beacon/main/f/macro-0",
+        "#main:double.n = #main:x",
+        "call demo:main/double",
+        "#main:f.tmp-1 += #return",
+        "argument 0 = #main:f.tmp-0",
+        "call macro demo:_beacon/main/f/macro-1",
+    ]
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "#main:f.tmp-1 = @e[tag=t<0>,limit=1].demo.main.cooldown"
+    ]
+    assert bodies["demo:_beacon/main/f/macro-1"] == [
+        "@e[tag=t<0>,limit=1].demo.main.cooldown = #main:f.tmp-1"
+    ]
+
+
+def test_a_move_with_a_value_from_the_game_repeats_the_loop_through_a_macro() -> None:
+    bodies = bodies_of(
+        "while (x < 9; x += 1, positioned ^ ^ ^${x}, rotated ~${y} 0) {\n    /say hi\n}"
+    )
+    assert bodies["demo:_beacon/main/f/while-0"] == [
+        "raw say hi",
+        "add #main:x 1",
+        # The values are read after the assignments of the header, just before the move.
+        "argument 0 = #main:x",
+        "argument 1 = #main:y",
+        "call macro demo:_beacon/main/f/macro-0",
+    ]
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "context positioned ^ ^ ^<0> rotated ~<1> 0, if #main:x in ..8: "
+        "call demo:_beacon/main/f/while-0"
+    ]
+
+
+def test_what_the_condition_needs_is_worked_out_after_a_move_through_a_macro() -> None:
+    bodies = bodies_of("while (double(x) < 9; positioned ^ ^ ^${x}) {\n    /say hi\n}")
+    assert bodies["demo:_beacon/main/f/macro-0"] == [
+        "context positioned ^ ^ ^<0>: call demo:_beacon/main/f/repeat-0"
+    ]
+    assert bodies["demo:_beacon/main/f/repeat-0"][-1] == (
+        "if #return in ..8: call demo:_beacon/main/f/while-0"
+    )
+
+
+def test_a_value_that_text_for_minecraft_inserts_counts_as_read() -> None:
+    # The right side reads `done`, so the left side must not be stored in `done` first.
+    body = body_of("done = (x > 0 || entity @e[tag=t${done}])")
+    writes = [
+        index
+        for index, line in enumerate(body)
+        if line.startswith(("#main:done =", "set #main:done"))
+    ]
+    reads = [index for index, line in enumerate(body) if line.endswith("= #main:done")]
+    assert len(writes) == 1 and len(reads) == 1
+    assert reads[0] < writes[0]
+    assert writes[0] == len(body) - 1
+
+
+def test_a_selector_inside_an_inserted_value_gets_its_own_macro_first() -> None:
+    bodies = bodies_of("/say ${@e[tag=t${x},limit=1].cooldown}")
+    assert bodies["demo:main/f"] == [
+        "set #main:f.tmp-0 0",
+        "argument 0 = #main:x",
+        "call macro demo:_beacon/main/f/macro-0",
+        # Only now is the value for the command stored, so the two calls do not mix.
+        "argument 0 = #main:f.tmp-0",
+        "call macro demo:_beacon/main/f/macro-1",
+    ]
+    assert bodies["demo:_beacon/main/f/macro-1"] == ["macro say <0>"]

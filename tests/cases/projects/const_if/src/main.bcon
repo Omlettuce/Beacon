@@ -1,0 +1,111 @@
+# `const if`: one block is chosen while building. The other is checked for
+# mistakes and then left out of the pack.
+
+const bool DEBUG = false
+const int LEVEL = 2
+const int SEGMENTS = 0
+int counter = 0
+
+void chosen() {
+    const if (DEBUG) {
+        /say debug is on
+    }
+    const if (!DEBUG) {
+        /say debug is off
+    }
+    const if (DEBUG) {
+        /say counter is ${counter}
+    } else {
+        /say quiet
+    }
+}
+
+void chain() {
+    const if (LEVEL == 1) {
+        /say level one
+    } else const if (LEVEL == 2) {
+        /say level two
+    } else {
+        /say another level
+    }
+}
+
+# After `else`, an `if` without `const` is tested in the game.
+void then_in_game() {
+    const if (LEVEL > 5) {
+        /say a high level
+    } else if (counter > 10) {
+        /say a low level and a high counter
+    } else {
+        /say a low level and a low counter
+    }
+    if (counter > 100) {
+        /say very high
+    } else const if (DEBUG) {
+        /say not very high, with debug
+    } else {
+        /say not very high
+    }
+}
+
+# The block that is left out may hold a calculation that cannot be done with
+# the constants as they are. Nothing is said about it.
+void guarded() {
+    const if (SEGMENTS != 0) {
+        counter = 100 / SEGMENTS
+    } else {
+        counter = 0
+    }
+}
+
+# The chosen block is a block of its own for names, and runs where it stands.
+void names() {
+    const if (LEVEL >= 2) {
+        int bonus = counter * LEVEL
+        const int HALF = LEVEL / 2
+        counter += bonus + HALF
+    }
+    int bonus = 1
+    counter += bonus
+}
+
+# `return` in the chosen block leaves the function.
+int level_or_counter() {
+    const if (LEVEL > 0) {
+        return LEVEL
+    } else {
+        return counter
+    }
+}
+
+void stops_early() {
+    /say always
+    const if (!DEBUG) {
+        return
+    }
+    /say only with debug
+}
+
+# Inside a `const for`, each copy chooses for itself.
+void in_copies() {
+    const for (int i = 0; i < 4; i += 1) {
+        const if (i % 2 == 0) {
+            /say ${i} is even
+        } else {
+            /say ${i} is odd
+        }
+        const if (i == 3) {
+            /say ${i} is the last
+        }
+    }
+}
+
+# A `const for` in a block that is left out is not copied.
+void left_out_loop() {
+    const if (DEBUG) {
+        const for (int i = 0; i < 1000; i += 1) {
+            /say debug line ${i}
+        }
+    }
+    /say done
+}

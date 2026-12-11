@@ -1,0 +1,89 @@
+src/main.bcon:6:7: error: expected the path of a file after `import`, but the line ends here
+    6 | import
+      |       ^
+  hint: An `import` names a file by its path from `src/`: `import game.players` is `src/game/players.bcon`, and lets this file write `players.` for `game.players.`.
+
+src/main.bcon:7:8: error: expected the path of a file after `import`, not `5`
+    7 | import 5
+      |        ^
+  hint: An `import` names a file by its path from `src/`: `import game.players` is `src/game/players.bcon`, and lets this file write `players.` for `game.players.`.
+
+src/main.bcon:8:13: error: expected a name after `.`, but the line ends here
+    8 | import game.
+      |             ^
+  hint: A path is names joined by dots, as in `game.round.number`.
+
+src/main.bcon:9:23: error: expected the name of the imported file after `as`, but the line ends here
+    9 | import game.players as
+      |                       ^
+  hint: The name this file uses for the other file comes after `as`: `import game.players as p`.
+
+src/main.bcon:10:24: error: `if` is a reserved word and cannot be the name of the imported file
+   10 | import game.players as if
+      |                        ^^
+  hint: `if` starts an `if` statement. Choose another name.
+
+src/main.bcon:11:8: error: `if` is a reserved word and cannot be part of a path
+   11 | import if.players
+      |        ^^
+  hint: `if` starts an `if` statement.
+
+src/main.bcon:12:22: error: expected the end of the line, not `word`
+   12 | import main as spare word
+      |                      ^^^^
+  hint: Each statement has a line to itself.
+
+src/main.bcon:13:8: error: expected the path of a file after `import`, not `"game/players"`
+   13 | import "game/players"
+      |        ^^^^^^^^^^^^^^
+  hint: An `import` names a file by its path from `src/`: `import game.players` is `src/game/players.bcon`, and lets this file write `players.` for `game.players.`.
+
+src/main.bcon:16:8: error: there is no file `src/game/players.bcon`
+   16 | import game.players
+      |        ^^^^^^^^^^^^
+  hint: An `import` names a file by its path from `src/`: `import game.players` is `src/game/players.bcon`.
+
+src/main.bcon:17:8: error: there is no file `src/mian.bcon`
+   17 | import mian
+      |        ^^^^
+  hint: Did you mean `import main`?
+
+src/main.bcon:20:1: warning: `import main` changes nothing
+   20 | import main
+      | ^^^^^^^^^^^
+  hint: `src/main.bcon` is written `main` already. An `import` gives a short name to a file in a folder, as in `import game.players`, or another name, as in `import main as other`.
+
+src/main.bcon:24:1: error: `main` is already imported as `m`
+   24 | import main as m
+      | ^^^^^^^^^^^^^^^^
+  hint: The first one is on line 23. Remove this line.
+
+src/main.bcon:30:5: error: there is no file `src/main/other.bcon`
+   30 |     m.other.steps = 1
+      |     ^^^^^^^^^^^^^
+  hint: `m` is the file `src/main.bcon` in this file, because it is imported. A name in that file is written `m.steps`.
+
+src/main.bcon:32:5: error: `src/main.bcon` has no variable called `missing`
+   32 |     m.missing = 2
+      |     ^^^^^^^^^
+  hint: Check the spelling, or declare it in `src/main.bcon`.
+
+src/main.bcon:33:5: error: `src/main.bcon` has no function called `absent`
+   33 |     m.absent()
+      |     ^^^^^^^^
+  hint: Check the spelling, or declare it in `src/main.bcon`.
+
+src/main.bcon:34:5: error: `src/main.bcon` has no per-entity value called `nothing`
+   34 |     @s.m.nothing = 1
+      |     ^^^^^^^^^^^^
+  hint: Check the spelling, or declare it in `src/main.bcon`.
+
+src/main.bcon:35:13: error: `src/main.bcon` has no variable called `stpes`
+   35 |     steps = m.stpes
+      |             ^^^^^^^
+  hint: Did you mean `m.steps`?
+
+src/main.bcon:37:5: error: `import` must be at the top level of a file
+   37 |     import main as inside
+      |     ^^^^^^
+  hint: Move this line out of the block, to the top of the file. An `import` holds for the whole file.

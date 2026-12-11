@@ -10,7 +10,7 @@ import tomllib
 from dataclasses import dataclass
 from importlib.resources import files
 from importlib.resources.abc import Traversable
-from typing import Any
+from typing import Any, cast
 
 DEFAULT_TARGET = "1.21.1"
 
@@ -25,6 +25,19 @@ class Target:
     pack_format: int
     function_folder: str
     function_tag_folder: str
+    json_folders: tuple[tuple[str, str], ...] = ()
+    """Kinds of JSON file whose folder has another name in this version: the
+    name a `json` declaration uses, then the folder."""
+    old_folders: tuple[tuple[str, str], ...] = ()
+    """Folder names this version no longer reads, each with the name it has now."""
+
+    def json_folder(self, kind: str) -> str:
+        """The folder under `data/<namespace>/` for a kind of JSON file."""
+        return dict(self.json_folders).get(kind, kind)
+
+    def renamed_folder(self, folder: str) -> str | None:
+        """What a folder is called now, when this version no longer reads it under that name."""
+        return dict(self.old_folders).get(folder)
 
 
 class TargetError(Exception):
@@ -47,11 +60,16 @@ def load_target(version: str = DEFAULT_TARGET) -> Target:
         known = ", ".join(available_targets())
         raise TargetError(f"no data for Minecraft {version}; the known versions are: {known}")
     file = _folder() / (version + _SUFFIX)
+    return read_target(file.read_text(encoding="utf-8"), file.name, version)
+
+
+def read_target(text: str, name: str, version: str) -> Target:
+    """Read the text of a data file. `name` is the file's name, for a message about it."""
     try:
-        data = tomllib.loads(file.read_text(encoding="utf-8"))
+        data = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
-        raise TargetError(f"{file.name}: {error}") from error
-    return _parse(data, file.name, version)
+        raise TargetError(f"{name}: {error}") from error
+    return _parse(data, name, version)
 
 
 def _parse(data: dict[str, Any], name: str, version: str) -> Target:
@@ -63,9 +81,29 @@ def _parse(data: dict[str, Any], name: str, version: str) -> Target:
         } if not isinstance(pack_format, bool):
             if stated != version:
                 raise TargetError(f"{name}: says version {stated!r}, but is named {version!r}")
-            return Target(stated, pack_format, function, function_tag)
+            return Target(
+                stated,
+                pack_format,
+                function,
+                function_tag,
+                _names(data, "json_folders", name),
+                _names(data, "old_folders", name),
+            )
         case _:
             raise TargetError(
                 f"{name}: needs `version`, `pack_format`, "
                 "and `function` and `function_tag` under `[folders]`"
             )
+
+
+def _names(data: dict[str, Any], table: str, name: str) -> tuple[tuple[str, str], ...]:
+    """An optional table of folder names in a data file, as pairs in alphabetical order."""
+    found: Any = data.get(table, {})
+    if not isinstance(found, dict):
+        raise TargetError(f"{name}: `[{table}]` must be a table of folder names")
+    pairs: list[tuple[str, str]] = []
+    for key, value in cast(dict[Any, Any], found).items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            raise TargetError(f"{name}: every entry under `[{table}]` must be text")
+        pairs.append((key, value))
+    return tuple(sorted(pairs))

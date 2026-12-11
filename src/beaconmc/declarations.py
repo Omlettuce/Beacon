@@ -1,18 +1,28 @@
 """Collecting what a project declares, across all its files.
 
-The result is one table of every top-level name: functions, variables and
-per-entity values, each under its full path. `game.round.number` is the name
+The result is one table of every top-level name: functions, variables,
+constants and per-entity values, each under its full path. `game.round.number` is the name
 `number` in `src/game/round.bcon`.
+
+Beside it are the short names each file gives to other files with `import`.
 """
 
 from __future__ import annotations
 
+import difflib
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from beaconmc.diagnostics import Diagnostics
-from beaconmc.project import Module
-from beaconmc.syntax import EntityDecl, File, FunctionDecl, VariableDecl
+from beaconmc.project import SOURCE_FOLDER, SOURCE_SUFFIX, Module
+from beaconmc.syntax import (
+    ConstantDecl,
+    EntityDecl,
+    File,
+    FunctionDecl,
+    ImportDecl,
+    VariableDecl,
+)
 
 
 @dataclass(frozen=True)
@@ -57,7 +67,19 @@ class EntitySymbol:
         return (*self.module.path, self.decl.name)
 
 
-type Symbol = FunctionSymbol | VariableSymbol | EntitySymbol
+@dataclass(frozen=True)
+class ConstantSymbol:
+    """A top-level constant and the file that declares it."""
+
+    module: Module
+    decl: ConstantDecl
+
+    @property
+    def path(self) -> tuple[str, ...]:
+        return (*self.module.path, self.decl.name)
+
+
+type Symbol = FunctionSymbol | VariableSymbol | EntitySymbol | ConstantSymbol
 
 
 def kind_of(symbol: Symbol) -> str:
@@ -69,6 +91,8 @@ def kind_of(symbol: Symbol) -> str:
             return "a variable"
         case EntitySymbol():
             return "a per-entity value"
+        case ConstantSymbol():
+            return "a constant"
 
 
 @dataclass(frozen=True)
@@ -77,6 +101,30 @@ class Declarations:
     """Every top-level name of the project, by its full path."""
     modules: Mapping[tuple[str, ...], Module]
     """Every source file, by its path."""
+    imports: Mapping[tuple[str, ...], Mapping[str, tuple[str, ...] | None]] = field(
+        default_factory=dict[tuple[str, ...], Mapping[str, tuple[str, ...] | None]]
+    )
+    """For each source file, the short names it gives to files with `import`:
+    the name, then the path of the file it stands for. `None` is an import
+    whose file was not found, which was reported."""
+
+    def imported(self, module: Module, name: str) -> tuple[str, ...] | None:
+        """The path of the file a short name stands for in a file.
+
+        `()` is an import that was reported, and `None` is a name that is not
+        an import at all.
+        """
+        names = self.imports.get(module.path, {})
+        if name not in names:
+            return None
+        return names[name] or ()
+
+    def short_name(self, module: Module, path: tuple[str, ...]) -> str | None:
+        """The name a file has given to another file with `import`, when it has."""
+        for name, found in self.imports.get(module.path, {}).items():
+            if found == path:
+                return name
+        return None
 
     @property
     def functions(self) -> Mapping[tuple[str, ...], FunctionSymbol]:
@@ -108,6 +156,8 @@ def collect(files: Sequence[tuple[Module, File]], diagnostics: Diagnostics) -> D
                     symbol = VariableSymbol(module, item)
                 case EntityDecl():
                     symbol = EntitySymbol(module, item)
+                case ConstantDecl():
+                    symbol = ConstantSymbol(module, item)
                 case _:
                     continue
             first = symbols.get(symbol.path)
@@ -120,4 +170,125 @@ def collect(files: Sequence[tuple[Module, File]], diagnostics: Diagnostics) -> D
                 f"The first one is on line {first.decl.name_span.line}. "
                 "Give one of them another name.",
             )
-    return Declarations(symbols, {module.path: module for module, _ in files})
+    modules = {module.path: module for module, _ in files}
+    imports = {module.path: _imports(module, file, modules, diagnostics) for module, file in files}
+    return Declarations(symbols, modules, imports)
+
+
+def _source_name(path: tuple[str, ...]) -> str:
+    return f"{SOURCE_FOLDER}/{'/'.join(path)}{SOURCE_SUFFIX}"
+
+
+def _another_name(item: ImportDecl) -> str:
+    """An `import` line with a name that is unlikely to be taken, for a hint."""
+    name = "_".join(item.parts[-2:]) if len(item.parts) > 1 else f"{item.dotted}_file"
+    return f"`import {item.dotted} as {name}`"
+
+
+def _imports(
+    module: Module,
+    file: File,
+    modules: Mapping[tuple[str, ...], Module],
+    diagnostics: Diagnostics,
+) -> dict[str, tuple[str, ...] | None]:
+    """The short names one file gives to other files, with every mistake reported."""
+    found: dict[str, tuple[str, ...] | None] = {}
+    lines: dict[str, int] = {}
+    for item in file.items:
+        if not isinstance(item, ImportDecl):
+            continue
+        name = item.name
+        if item.parts not in modules:
+            _report_missing(item, modules, diagnostics)
+            # The name is kept, so that a path that starts with it is not
+            # reported as well. A name that means something without the
+            # import keeps that meaning.
+            if name not in found and _top_level(name, modules) is None:
+                found[name] = None
+            continue
+        if item.parts == (name,):
+            diagnostics.warning(
+                f"`import {item.dotted}` changes nothing",
+                item.span,
+                f"`{_source_name(item.parts)}` is written `{name}` already. An `import` "
+                "gives a short name to a file in a folder, as in `import game.players`, "
+                f"or another name, as in `import {item.dotted} as other`.",
+            )
+            continue
+
+        first = found.get(name)
+        if first == item.parts:
+            diagnostics.error(
+                f"`{item.dotted}` is already imported as `{name}`",
+                item.span,
+                f"The first one is on line {lines[name]}. Remove this line.",
+            )
+            continue
+        if first is not None:
+            diagnostics.error(
+                f"`{name}` is already the name of an imported file",
+                item.name_span,
+                f"`{name}` stands for `{_source_name(first)}`, imported on line {lines[name]}. "
+                + (
+                    "Choose another name after `as`."
+                    if item.renamed
+                    else f"Give this one another name, as in {_another_name(item)}."
+                ),
+            )
+            continue
+        taken = _top_level(name, modules)
+        if taken is not None:
+            diagnostics.error(
+                f"`{name}` already stands for {taken}",
+                item.name_span,
+                f"A path that starts with `{name}` can only mean one thing. "
+                + (
+                    "Choose another name after `as`."
+                    if item.renamed
+                    else f"Give the import another name, as in {_another_name(item)}."
+                ),
+            )
+            continue
+        found[name] = item.parts
+        lines[name] = item.span.line
+    return found
+
+
+def _top_level(name: str, modules: Mapping[tuple[str, ...], Module]) -> str | None:
+    """What a name stands for at the start of a path: a file or a folder directly in `src/`."""
+    if (name,) in modules:
+        return f"the file `{_source_name((name,))}`"
+    if any(path[0] == name for path in modules):
+        return f"the folder `{SOURCE_FOLDER}/{name}/`"
+    return None
+
+
+def _report_missing(
+    item: ImportDecl, modules: Mapping[tuple[str, ...], Module], diagnostics: Diagnostics
+) -> None:
+    parts = item.parts
+    inside = sorted(path for path in modules if path[: len(parts)] == parts)
+    if inside:
+        folder = f"{SOURCE_FOLDER}/{'/'.join(parts)}/"
+        diagnostics.error(
+            f"`{folder}` is a folder, and `import` takes a file",
+            item.path_span,
+            f"Import a file that is in it, as in `import {'.'.join(inside[0])}`.",
+        )
+        return
+    hint = (
+        "An `import` names a file by its path from "
+        f"`{SOURCE_FOLDER}/`: `import game.players` is `{SOURCE_FOLDER}/game/players.bcon`."
+    )
+    ending = [path for path in sorted(modules) if path[-len(parts) :] == parts]
+    dotted = {".".join(path) for path in modules}
+    close = difflib.get_close_matches(item.dotted, sorted(dotted), n=1, cutoff=0.75)
+    renamed = f" as {item.name}" if item.renamed else ""
+    if len(ending) == 1:
+        hint = (
+            f"A path starts at `{SOURCE_FOLDER}/`, so this is written "
+            f"`import {'.'.join(ending[0])}{renamed}`."
+        )
+    elif close:
+        hint = f"Did you mean `import {close[0]}{renamed}`?"
+    diagnostics.error(f"there is no file `{_source_name(parts)}`", item.path_span, hint)

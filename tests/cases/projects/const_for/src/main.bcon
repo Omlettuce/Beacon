@@ -1,0 +1,116 @@
+# `const for`: the body is copied into the pack once for each step, with the
+# constant of the header written out as a number.
+
+const int SEGMENTS = 4
+int total = 0
+entity int cooldown
+
+void copies() {
+    const for (int i = 0; i < SEGMENTS; i += 1) {
+        /say segment ${i} of ${SEGMENTS}
+    }
+}
+
+# Counting down, in bigger steps, by multiplying, and with two changes.
+void other_steps() {
+    const for (int i = 3; i > 0; i -= 1) {
+        /say ${i}...
+    }
+    const for (int i = 0; i <= 10; i += 5) {
+        /say at ${i}
+    }
+    const for (int i = 1; i <= 16; i *= 2) {
+        /say power ${i}
+    }
+    const for (int i = 0; i < 6; i += 1, i += 1) {
+        /say even ${i}
+    }
+    const for (bool once = true; once; once = false) {
+        /say once
+    }
+}
+
+# The constant is a number in everything the body does.
+void calculations() {
+    const for (int i = 1; i <= 3; i += 1) {
+        total += i * 10
+        @s.cooldown = i * 20
+        /say ${i - 1} then ${i} then ${i + 1}
+        if (total > i * 100) {
+            /say past ${i * 100}
+            total = 0
+        }
+    }
+}
+
+# Each copy is a block of its own, so the body can declare variables and constants.
+void own_names() {
+    const for (int i = 0; i < 2; i += 1) {
+        int twice = total * 2
+        const int NEXT = i + 1
+        /say copy ${i} has ${twice}, next is ${NEXT}
+    }
+}
+
+# One inside another: the inner one is copied for each step of the outer one.
+void grid() {
+    const for (int x = 0; x < 2; x += 1) {
+        const for (int z = 0; z < 3; z += 1) {
+            /setblock ~${x} ~ ~${z} minecraft:stone
+        }
+    }
+}
+
+# Blocks, loops that run in the game and calls inside the body.
+void around_other_blocks() {
+    const for (int i = 0; i < 2; i += 1) {
+        as @a[tag=runner] at @s {
+            /say I am a runner, in copy ${i}
+            copies()
+        }
+        for (int n = 0; n < 3; n += 1) {
+            if (n == i) {
+                continue
+            }
+            /say n is ${n} in copy ${i}
+        }
+    }
+}
+
+# Inside a loop of the game, `break` and `continue` act on that loop.
+void inside_a_loop() {
+    int n = 0
+    while (n < 10) {
+        n += 1
+        const for (int i = 1; i <= 2; i += 1) {
+            if (n == i * 4) {
+                break
+            }
+        }
+        /say n is ${n}
+    }
+}
+
+# `return` leaves the function, so the copies after it do not run.
+int first_free() {
+    const for (int i = 0; i < 3; i += 1) {
+        if (total == i) {
+            return i
+        }
+    }
+    return -1
+}
+
+# A loop whose condition is false from the start leaves nothing in the pack.
+void nothing() {
+    const for (int i = 0; i < 0; i += 1) {
+        /say never
+    }
+    /say after
+}
+
+on tick {
+    const for (int i = 0; i < SEGMENTS; i += 1) {
+        /execute as @e[tag=segment_${i},limit=1] at @s run particle minecraft:flame ~ ~ ~
+    }
+}

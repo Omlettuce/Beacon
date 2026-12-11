@@ -1,0 +1,83 @@
+# Mistakes in constants.
+
+int steps = 0
+entity int cooldown
+const int SEGMENTS = 6
+
+int double(int x) {
+    return x * 2
+}
+
+# How a constant is written.
+const SEGMENTS = 6
+const int = 6
+const int if = 6
+const int _hidden = 6
+const int EMPTY
+const int HALF 3
+const void NOTHING = 0
+
+# A constant can only use what is known while building.
+const int FROM_VARIABLE = steps + 1
+const int FROM_CALL = double(2)
+const int FROM_ENTITY = @s.cooldown
+const bool FROM_TEST = (entity @e[type=zombie])
+const int FROM_FUNCTION = double
+const int FROM_ENTITY_NAME = cooldown
+const int MISSING = SEGMENT + 1
+const int ELSEWHERE = other.SEGMENTS
+
+# Types.
+const int WRONG = true
+const bool ALSO_WRONG = 1
+const int MIXED = 1 + true
+const bool COMPARED = 1 == true
+
+# Calculations that cannot be done.
+const int BY_ZERO = 10 / 0
+const int REST_BY_ZERO = 10 % (SEGMENTS - 6)
+const int TOO_BIG = 2147483647 + 1
+const int TOO_SMALL = -2147483647 - 2
+const int NEGATED = -(-2147483648)
+const int PRODUCT = 65536 * 65536
+
+# Constants that need each other.
+const int SELF = SELF + 1
+const int FIRST = SECOND
+const int SECOND = THIRD * 2
+const int THIRD = FIRST
+
+# The same name twice.
+const int SEGMENTS = 8
+
+# Starting values are worked out while building too.
+int start = steps
+int from_call = double(1)
+int lives = 10 / 0
+bool wrong = SEGMENTS
+
+void uses() {
+    # A constant keeps its value.
+    SEGMENTS = 7
+    SEGMENTS += 1
+    const int LOCAL = 2
+    LOCAL = 3
+
+    # A constant inside a function follows the same rules.
+    int x = 5
+    const int FROM_LOCAL = x
+    const int LOCAL = 4
+    const int x = 1
+    int LOCAL = 9
+    const bool FLAG = 3
+
+    # A calculation in the game on numbers alone is worked out while building.
+    x = 1 / 0
+    x = 2147483647 * 2
+    /say ${5 / 0}
+}
+
+void parameter(int amount) {
+    const int COPY = amount
+    const int amount = 1
+}

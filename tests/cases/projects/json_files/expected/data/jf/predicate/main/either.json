@@ -1,0 +1,4 @@
+{
+  "condition": "minecraft:any_of",
+  "terms": [{ "condition": "minecraft:random_chance", "chance": 1.5e-1 }, { "condition": "minecraft:weather_check", "thundering": true }]
+}

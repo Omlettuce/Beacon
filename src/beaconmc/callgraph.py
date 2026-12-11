@@ -29,6 +29,8 @@ def call_graph(program: checked.Program) -> Graph:
         calls = graph.setdefault(body.unit, {})
         for unit, span in _calls_in_block(body.block):
             calls.setdefault(unit, span)
+        for unit, span in body.left_out_calls:
+            calls.setdefault(unit, span)
     return graph
 
 
@@ -71,7 +73,9 @@ def _circle(graph: Graph, start: checked.Unit) -> list[checked.Unit] | None:
 def _calls_in_block(block: checked.Block) -> Iterator[tuple[checked.Unit, Span]]:
     for statement in block.statements:
         match statement:
-            case checked.Assign(value=value):
+            case checked.Assign(target=target, value=value):
+                if isinstance(target, checked.EntityTarget):
+                    yield from _calls_in_text(target.selector)
                 yield from _calls_in(value)
             case checked.CallStatement(unit=unit, arguments=arguments, span=span):
                 for argument in arguments:
@@ -82,17 +86,23 @@ def _calls_in_block(block: checked.Block) -> Iterator[tuple[checked.Unit, Span]]
                 yield from _calls_in_block(then)
                 if otherwise is not None:
                     yield from _calls_in_block(otherwise)
-            case checked.Loop(start=start, condition=condition, changes=changes, body=body):
+            case checked.Loop(
+                start=start, condition=condition, changes=changes, moves=moves, body=body
+            ):
                 if start is not None:
-                    yield from _calls_in(start.value)
+                    yield from _calls_in_block(checked.Block((start,)))
                 yield from _calls_in(condition)
                 yield from _calls_in_block(body)
-                for change in changes:
-                    yield from _calls_in(change.value)
+                yield from _calls_in_block(checked.Block(changes))
+                for move in moves:
+                    yield from _calls_in_text(move)
             case checked.Return(value=value):
                 if value is not None:
                     yield from _calls_in(value)
-            case checked.Context(body=body):
+            case checked.Context(body=body, modifiers=modifiers):
+                yield from _calls_in_text(modifiers)
+                yield from _calls_in_block(body)
+            case checked.Inline(block=body):
                 yield from _calls_in_block(body)
             case checked.Command(parts=parts):
                 for part in parts:
@@ -117,13 +127,18 @@ def _calls_in(expression: checked.Expression) -> Iterator[tuple[checked.Unit, Sp
         ):
             yield from _calls_in(left)
             yield from _calls_in(right)
-        case (
-            checked.Literal()
-            | checked.VariableRead()
-            | checked.EntityRead()
-            | checked.MinecraftTest()
-        ):
+        case checked.EntityRead(selector=text) | checked.MinecraftTest(text=text):
+            yield from _calls_in_text(text)
+        case checked.Literal() | checked.VariableRead():
             pass
+
+
+def _calls_in_text(text: checked.MinecraftText) -> Iterator[tuple[checked.Unit, Span]]:
+    """The calls in the `${...}` parts of text for Minecraft."""
+    if isinstance(text, checked.Template):
+        for part in text.parts:
+            if not isinstance(part, str):
+                yield from _calls_in(part)
 
 
 def has_call(expression: checked.Expression) -> bool:

@@ -1,0 +1,2 @@
+namespace = "consts"
+description = "Constants and calculations that are done while building"

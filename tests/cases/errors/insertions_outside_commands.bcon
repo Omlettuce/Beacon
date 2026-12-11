@@ -1,0 +1,82 @@
+const string MACRO = "$(x)"
+const string TAG = "tail"
+int steps = 2
+entity int lives
+
+# A `${` that is never closed: one message each, and the rest is still checked.
+void unclosed() {
+    as @e[tag=${TAG] at @s {
+        /say header
+    }
+    if (entity @e[tag=${TAG]) {
+        /say test
+    }
+    for (int i = 0; i < 3; i += 1, positioned ^ ^ ^${i) {
+        /say move
+    }
+    @e[tag=${TAG,limit=1].lives = 3
+    /say still checked ${missing}
+}
+
+# Minecraft's own `$(` gets a warning alone and is a mistake next to a `${...}`.
+void macros() {
+    as @e[tag=$(tag)] {
+        /say warned
+    }
+    as @e[tag=$(tag)_${steps}] {
+        /say header
+    }
+    if (entity @e[tag=$(tag)_${TAG}]) {
+        /say test
+    }
+    while (steps < 3; positioned ^ ^ ^$(x)${steps}) {
+        steps += 1
+    }
+    @e[tag=$(tag)_${steps},limit=1].lives = 1
+}
+
+# Pasted text that holds `$(` cannot stand beside a value from the game.
+void pasted_macros() {
+    as @e[tag=${MACRO}_${steps}] {
+        /say header
+    }
+    if (entity @e[tag=${MACRO}_${steps}]) {
+        /say test
+    }
+    while (steps < 3; positioned ^ ^ ^${steps}${MACRO}) {
+        steps += 1
+    }
+    @e[tag=${MACRO}_${steps},limit=1].lives = 1
+    as @e[tag=${MACRO}] {
+        /say with nothing from the game it is passed on
+    }
+}
+
+void values() {
+    as @e[tag=${}] {
+        /say empty
+    }
+    as @e[tag=${missing}] {
+        /say the body is checked too: ${gone}
+    }
+    if (entity @e[tag=${steps + }]) {
+        /say half
+    }
+    while (steps < 3; positioned ^ ^ ^${steps steps}) {
+        steps += 1
+    }
+    as @e[tag=${steps + true}] {
+        /say types
+    }
+    @e[tag=${nothing}].lives = 2
+    @e[tag=${TAG}].nothing = 2
+}
+
+# Whether a selector matches one entity is decided after the constants are pasted in.
+void single() {
+    steps = @e[tag=${TAG}].lives
+    steps = @e[limit=${steps}].lives
+    steps = @e[tag=${TAG},limit=${1}].lives
+}
+
+const int BAD = @e[tag=${TAG},limit=1].lives

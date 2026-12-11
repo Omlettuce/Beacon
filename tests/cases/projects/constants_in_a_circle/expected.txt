@@ -1,0 +1,4 @@
+src/sizes.bcon:1:20: error: `main.WIDTH` is worked out from `sizes.HEIGHT`, which is worked out from `main.WIDTH` again
+    1 | const int HEIGHT = main.WIDTH + 1
+      |                    ^^^^^^^^^^
+  hint: One of them has to be given a value that does not use the others.
