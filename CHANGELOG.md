@@ -11,8 +11,12 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
-This will be version 0.1.0, the first release. It builds datapacks for
-Minecraft Java Edition 1.21.1 (data pack format 48).
+Nothing yet.
+
+## 0.1.0 - 2026-12-11
+
+The first release. It builds datapacks for Minecraft Java Edition 1.21.1
+(data pack format 48).
 
 ### Added
 
@@ -68,7 +72,9 @@ The built pack:
 
 Editor support:
 
-- Syntax highlighting for Visual Studio Code, in `editors/vscode/`.
+- Syntax highlighting for Visual Studio Code. The extension is on the
+  Marketplace as "Beacon Datapack Language", and its source is in
+  `editors/vscode/`.
 
 Documentation, in `docs/`:
 

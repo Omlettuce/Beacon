@@ -272,10 +272,10 @@ Goal: every v0.1 example from 1.2 compiles and behaves correctly in game.
   - [x] 4.8.1 Package metadata: description, licence, links, supported Python versions
   - [x] 4.8.2 Build the package and install it into a clean environment on Windows
   - [x] 4.8.3 Trial upload to TestPyPI (owner account)
-- [ ] **4.9 Release check** (needs 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8)
+- [x] **4.9 Release check** (needs 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7, 4.8)
   - [x] 4.9.1 From a clean install, build every example
-  - [ ] 4.9.2 Load them in Minecraft 1.21.1 (owner)
-  - [ ] 4.9.3 Fix anything blocking
+  - [x] 4.9.2 Load them in Minecraft 1.21.1 (owner)
+  - [x] 4.9.3 Fix anything blocking
 - [ ] **4.10 Publish v0.1** (owner) (needs 4.9)
   - [ ] 4.10.1 Publish `beaconmc` to PyPI
   - [ ] 4.10.2 Tag the release on GitHub with the changelog entry

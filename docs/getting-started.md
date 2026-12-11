@@ -16,14 +16,6 @@ changes it. It takes about ten minutes.
 pip install beaconmc
 ```
 
-> Version 0.1 is not on PyPI yet, so the command above does not find it.
-> Until it is published, install it from a copy of the repository:
->
-> ```
-> git clone https://github.com/WHYBRUHHH/Beacon.git
-> pip install ./Beacon
-> ```
-
 `beaconmc --version` prints the version when the install worked.
 
 ## Start a project
