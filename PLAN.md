@@ -530,9 +530,12 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     people when a new version of the extension is uploaded, which is the
     owner's.
   - Run in Minecraft by the owner on 2026-12-11: the `tail` pack, which
-    worked as expected, and the function `tests` of the project
-    `insertion_outside_commands`, whose log was what its source says. Not
-    run: the macro lines for a header, a move and a selector, and JSON files
+    worked as expected, and four functions of the project
+    `insertion_outside_commands`: `tests`, `headers`, `moves` and
+    `selectors`. Each log was what its source says. They show the macro
+    lines of a test, a header and a move at work. The log of `selectors` is
+    the same whether its lines work or not, because no entity had the tags.
+    Not run: the functions `order` and `beside_a_macro_mark`, and JSON files
     other than a predicate. Section 7 of `docs/output.md` has the details.
   - `${...}` outside commands is built (5.9): in the header of a block, in
     a Minecraft test, in the move of a loop and in the selector of a
@@ -610,16 +613,41 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     the source archive, so the two files of 0.2.0 were built again from that
     tree and every check above was run again on them, with the same
     results.
-- Not done in milestone 5 yet (5.10, the owner's):
-  - Upload the two new files in `dist/` to PyPI. The first try, on
-    2026-12-11, was refused with "403 Forbidden", which is PyPI turning the
-    login down, before it looks at any file. Nothing was uploaded.
-  - Tag the commit the files were built from as `v0.2.0`, and publish a
-    GitHub release for it with the changelog entry. No tag is on GitHub
-    yet, `v0.1.0` included.
+- The release of milestone 5 (5.10) is done, which ends milestone 5. The
+  owner said on 2026-12-11 that version 0.2.0 is uploaded to PyPI, and the
+  box of 5.10 was ticked on that word. It was not checked from this machine.
+  - The first tries were refused with "403 Forbidden: Invalid or
+    non-existent authentication information". The token came from
+    test.pypi.org, where the trial upload of 4.8.3 went. That is a separate
+    site from pypi.org, with accounts and tokens of its own. A token for
+    pypi.org starts with `pypi-AgEI` and one for test.pypi.org with
+    `pypi-AgEN`, which tells them apart without showing the token.
+  - On this machine a token cannot be pasted at twine's prompt. What works
+    is `$env:TWINE_PASSWORD = (Get-Clipboard -Raw).Trim()` with the token on
+    the clipboard, then `twine upload`, then
+    `Remove-Item Env:TWINE_PASSWORD`.
+- On 2026-12-11, after the upload, commit `2589d7e` was tagged `v0.2.0`,
+  and `main` and the tag were pushed to GitHub. Before the tag was made,
+  every file in the two packages in `dist/` was compared with that commit:
+  the 766 files of the source archive other than `PKG-INFO`, which the build
+  writes, and the 25 of the wheel are the same as in the commit.
+- After the release the owner ran three more functions of
+  `tests/cases/projects/insertion_outside_commands` in the game, and section
+  7 of `docs/output.md` says what each log showed. Those lines are newer
+  than the tag, so they are not in the files of 0.2.0.
+- Left after the release of 0.2.0, all of it the owner's:
+  - Publish a GitHub release for the tag `v0.2.0`, with the changelog
+    entry. There is no tag `v0.1.0`. The files of 0.1.0 were built from
+    `f8a0f5de`.
   - Upload version 0.2.0 of the extension to the Marketplace. Its grammar
     learned `string`, `import`, `json` and text in quotes in milestone 5,
     and its page there still links to the repository's old address.
-  - The functions of `tests/cases/projects/insertion_outside_commands`
-    other than `tests` have not been run in the game: `headers`, `moves`,
-    `selectors`, `order` and `beside_a_macro_mark`.
+  - In the game: a selector with a value from the game that finds an
+    entity, and the functions `order` and `beside_a_macro_mark`. A check
+    with a number to look for: attach the tail of the `tail` pack, run
+    `/reload`, then `/function outside:main/selectors`. By the commands in
+    the pack, the segment tagged `tail_2` should then have 10 in
+    `outside.main.lives`.
+  - Whether 0.1.0 is on pypi.org was never checked from here. If it was
+    uploaded with a token from test.pypi.org, it is on TestPyPI only. Its
+    two files are still in `dist/`.

@@ -676,15 +676,37 @@ The owner ran two packs with it on 2026-12-11:
   starts with `$execute store success score`: on its own, under `!`, in
   `&&` with an `else`, and in front of a `return`. The function returns
   there, so its last two lines did not run.
+- Three more functions of that project, run by a player one after the
+  other: `headers`, `moves` and `selectors`.
+  - `headers` showed `two values` once, said by the player. That is the
+    header `positioned ~ ~${steps} ~ as @a[distance=..${steps + 1}]`: a
+    macro line that starts with `$execute`, takes two values and ends in
+    `run`. The four other headers find entities by a tag and said nothing.
+    That is right when no entity has the tag, and the log cannot tell that
+    apart from a line that did nothing.
+  - `moves` showed `move` three times and `two moves, one line` eighteen
+    times. Three is what the `for` loop says, and every repeat goes through
+    the macro line of its move. Eighteen is what the `while` loop with two
+    moves on one line gives when `steps` is 3: it goes 0.3 blocks forward
+    and turns 3 degrees, until it is more than 5 blocks from the player.
+    That was worked out by hand. Without the turn it is 17, and with `steps`
+    at 2 it is 26 or 27. `steps` starts at 2, and the call `next()` in the
+    last header of `headers` had made it 3. The third loop says nothing, so
+    the log does not show what it did.
+  - `selectors` showed `0`, from its last line. That is the answer when no
+    entity has the tag: the function ran to its end, and the value was put
+    into the `say`. It is 0 too if the lines before it did nothing, so this
+    run does not show a selector with a value finding an entity.
 
 Not run in the game:
 
-- `${...}` on a value from the game in a header, a move or a selector
-  (milestone 5). These are macro lines that start with `$execute` and end in
-  `run`, or start with `$scoreboard`, where the packs that were run only had
-  macro lines for plain commands and for tests. The other functions of
-  `tests/cases/projects/insertion_outside_commands` have every form. Their
-  pack has been read, but they were not run.
+- `${...}` on a value from the game in a selector, where an entity has the
+  tag (milestone 5). These are macro lines that start with `$scoreboard`.
+  The run of `selectors` above had no entity for them to find. The same
+  goes for a header that finds an entity by a tag with a value in it. The
+  functions `order` and `beside_a_macro_mark` of
+  `tests/cases/projects/insertion_outside_commands` were not run at all.
+  Their pack has been read.
 - JSON files other than a predicate (milestone 5). The compiler checks that
   each one is JSON and the tests fix where it is written. The names of the
   folders, and the list of the thirteen that Minecraft 1.21 renamed, come

@@ -316,7 +316,7 @@ in `PLAN.md`.
 - [x] **5.9 `${...}` in block headers, tests, selectors and loop moves, as agreed in 5.1.5** (needs 5.2, 3.16)
   - [x] 5.9.1 Paste constants in while building
   - [x] 5.9.2 Build the `execute` line as a macro for an in-game value
-- [ ] **5.10 Release of milestone 5** (owner for the upload) (needs 5.8, 5.9)
+- [x] **5.10 Release of milestone 5** (owner for the upload) (needs 5.8, 5.9)
 
 ## Milestone 6: Origins module
 
