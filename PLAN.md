@@ -317,7 +317,16 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
 - On GitHub: the work of milestones 3 and 4 was merged into `main` on
   2026-12-08 (commit `a6e885dc`). The workflow passed for it: the four checks
   on Windows and Linux with Python 3.12, 3.13 and 3.14, and the job that tests
-  and packages the VS Code extension, which ran there for the first time.
+  and packages the VS Code extension, which ran there for the first time. It
+  also passed for the commit that set version 0.1.0 (`8f87827b`).
+- The repository is at `https://github.com/Omlettuce/Beacon`. It was at
+  `WHYBRUHHH/Beacon` until 2026-12-11. GitHub sends the old address on to the
+  new one, but that stops if someone else takes the old account name, so
+  every link in the pages, in `pyproject.toml` and in the extension's
+  `package.json` names the new address. The owner also changed the name the
+  project is published under: the author in `pyproject.toml` and the
+  copyright line in the two `LICENSE` files say `Omlettuce`, where they said
+  `WHYBRUHH`.
 - Not verified: the owner reports that the name `beaconmc` is free on PyPI;
   it was not checked from here. The parts of the language that no example
   uses (`continue`, and a `return`, `break` or `continue` that has more than
@@ -400,9 +409,13 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     `docs/getting-started.md`. If the upload happens on another day, change
     the date in the changelog.
   - `dist/` holds `beaconmc-0.1.0-py3-none-any.whl` and
-    `beaconmc-0.1.0.tar.gz` and nothing else. Both pass `twine check`. The
-    modules in the wheel are the same, byte for byte, as in the wheel on
-    TestPyPI and as in `src/`.
+    `beaconmc-0.1.0.tar.gz` and nothing else. They were built again twice
+    on 2026-12-11: once after the links changed to the repository's new
+    address, and once after the author and the licence name changed to
+    `Omlettuce`. Nothing had been uploaded to PyPI in between. Both pass
+    `twine check`. The modules in the wheel are the same, byte for byte, as
+    in the wheel on TestPyPI and as in `src/`, and no file in either archive
+    names the old address or the old name.
   - The check of 4.9.1 was run again on that wheel, with Python 3.12 and
     3.14: every example built into its `expected/` pack. The tests in the
     unpacked source archive pass against its own copy of the compiler (801
@@ -412,9 +425,14 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   - Upload the two files in `dist/` to PyPI, with a token from an account
     on pypi.org. A file built after any later change is another file: run
     the check again before uploading it.
-  - Tag the commit that holds version `0.1.0` as `v0.1.0` and publish a
-    GitHub release for it with the changelog entry.
+  - Tag the commit the files in `dist/` were built from as `v0.1.0` and
+    publish a GitHub release for it with the changelog entry. That is the
+    commit with the links to the new address, not `8f87827b`.
 - For after the release:
+  - The extension's page on the Marketplace was uploaded before the
+    repository moved, so its links name the old address. They change when a
+    new version of the extension is uploaded; the same version number cannot
+    be uploaded twice.
   - `CONTRIBUTING.md` is headed "Before version 0.1: issues and discussion
     only" and says pull requests open once 0.1 is published. The owner
     decides what it says from then on.

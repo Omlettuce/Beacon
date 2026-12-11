@@ -25,7 +25,7 @@ What helps most right now:
 
 ## Reporting a bug
 
-[Open an issue](https://github.com/WHYBRUHHH/Beacon/issues/new/choose) and
+[Open an issue](https://github.com/Omlettuce/Beacon/issues/new/choose) and
 include:
 
 1. The smallest `.bcon` source that shows the problem, and your `beacon.toml`.

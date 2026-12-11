@@ -92,29 +92,29 @@ folder of a world, run `/reload`, and then `/function my_pack:main/hello`.
 | `beaconmc build` | builds the project into a datapack |
 | `beaconmc watch` | builds, then builds again each time a file of the project changes |
 
-[Getting started](https://github.com/WHYBRUHHH/Beacon/blob/main/docs/getting-started.md)
+[Getting started](https://github.com/Omlettuce/Beacon/blob/main/docs/getting-started.md)
 goes through this step by step, including how to build straight into a
 world.
 
 ## Documentation
 
-- [Getting started](https://github.com/WHYBRUHHH/Beacon/blob/main/docs/getting-started.md):
+- [Getting started](https://github.com/Omlettuce/Beacon/blob/main/docs/getting-started.md):
   from nothing to a pack running in your world
-- [The language guide](https://github.com/WHYBRUHHH/Beacon/blob/main/docs/guide.md):
+- [The language guide](https://github.com/Omlettuce/Beacon/blob/main/docs/guide.md):
   the language one part at a time, with the commands each part builds
-- [Commands and settings](https://github.com/WHYBRUHHH/Beacon/blob/main/docs/commands.md):
+- [Commands and settings](https://github.com/Omlettuce/Beacon/blob/main/docs/commands.md):
   `beaconmc`, `beacon.toml`, the folders of a project
-- [Known limits](https://github.com/WHYBRUHHH/Beacon/blob/main/docs/limits.md):
+- [Known limits](https://github.com/Omlettuce/Beacon/blob/main/docs/limits.md):
   what version 0.1 cannot do
-- [Language reference](https://github.com/WHYBRUHHH/Beacon/blob/main/docs/language.md)
-  and [what the built datapack looks like](https://github.com/WHYBRUHHH/Beacon/blob/main/docs/output.md):
+- [Language reference](https://github.com/Omlettuce/Beacon/blob/main/docs/language.md)
+  and [what the built datapack looks like](https://github.com/Omlettuce/Beacon/blob/main/docs/output.md):
   the exact rules
-- [Example projects](https://github.com/WHYBRUHHH/Beacon/blob/main/examples/README.md):
+- [Example projects](https://github.com/Omlettuce/Beacon/blob/main/examples/README.md):
   whole programs to read and build
-- [Changelog](https://github.com/WHYBRUHHH/Beacon/blob/main/CHANGELOG.md)
+- [Changelog](https://github.com/Omlettuce/Beacon/blob/main/CHANGELOG.md)
 
 There is an extension for Visual Studio Code that colours `.bcon` files, in
-[editors/vscode](https://github.com/WHYBRUHHH/Beacon/blob/main/editors/vscode/README.md).
+[editors/vscode](https://github.com/Omlettuce/Beacon/blob/main/editors/vscode/README.md).
 
 ## Limits, in short
 
@@ -127,14 +127,14 @@ There is an extension for Visual Studio Code that colours `.bcon` files, in
 ## Helping
 
 Bug reports and ideas are welcome as
-[issues](https://github.com/WHYBRUHHH/Beacon/issues). Pull requests open
+[issues](https://github.com/Omlettuce/Beacon/issues). Pull requests open
 after version 0.1 is published.
-[CONTRIBUTING.md](https://github.com/WHYBRUHHH/Beacon/blob/main/CONTRIBUTING.md)
+[CONTRIBUTING.md](https://github.com/Omlettuce/Beacon/blob/main/CONTRIBUTING.md)
 says what helps most, and how to set up the project to work on the compiler
 itself. The plan and the task list are in
-[PLAN.md](https://github.com/WHYBRUHHH/Beacon/blob/main/PLAN.md) and
-[TASKS.md](https://github.com/WHYBRUHHH/Beacon/blob/main/TASKS.md).
+[PLAN.md](https://github.com/Omlettuce/Beacon/blob/main/PLAN.md) and
+[TASKS.md](https://github.com/Omlettuce/Beacon/blob/main/TASKS.md).
 
 ## Licence
 
-MIT. See [LICENSE](https://github.com/WHYBRUHHH/Beacon/blob/main/LICENSE).
+MIT. See [LICENSE](https://github.com/Omlettuce/Beacon/blob/main/LICENSE).
