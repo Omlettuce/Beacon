@@ -34,8 +34,35 @@ effect give @s minecraft:speed 5 1 true
 tellraw @s {"text":"Go!","color":"green"}
 ```
 
-Beacon does not check commands. A misspelt one builds, and Minecraft reports
-it when the pack loads.
+**A command Minecraft would refuse stops the build.** Beacon reads each
+command against the list of commands of Minecraft 1.21.1, so a misspelt
+word is found before the pack reaches the game:
+
+```bcon error
+void welcome() {
+    /efect give @s minecraft:speed 5 1 true
+    /effect give @s minecraft:speed 5 300
+}
+```
+
+```messages
+src/main.bcon:2:6: error: Minecraft 1.21.1 has no command `efect`
+    2 |     /efect give @s minecraft:speed 5 1 true
+      |      ^^^^^
+  hint: Did you mean `effect`?
+
+src/main.bcon:3:39: error: `300` is too large for `<amplifier>`: the most is `255`
+    3 |     /effect give @s minecraft:speed 5 300
+      |                                       ^^^
+```
+
+The check covers the words of a command, the numbers, selectors, positions
+and NBT. It does not know whether the things you name exist, and it does not
+look inside JSON text or the states of a block.
+[Known limits](limits.md#commands) has the list. A command that a mod adds,
+such as `/power` of the Origins mod, is named in `beacon.toml` so the build
+lets it through: [Commands and settings](commands.md#beacontoml) shows the
+line.
 
 **A long command** carries on to the next line when its line ends with a
 backslash. The spaces at the start of the next line are dropped, and the

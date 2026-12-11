@@ -20,6 +20,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from beaconmc import checked, syntax
+from beaconmc.commandcheck import UNKNOWN, CommandChecker, shown
 from beaconmc.declarations import (
     ConstantSymbol,
     Declarations,
@@ -128,13 +129,39 @@ _CONST_IF_CONDITION = _BuildTime(
 )
 
 
+@dataclass(frozen=True)
+class Use:
+    """A place where a name is written, and what it stands for there.
+
+    An editor reads these to jump from a name to where it is declared, and
+    to say what a name is.
+    """
+
+    span: Span
+    """The name as it is written: `steps`, or the whole of `game.round.number`."""
+    declared: Span
+    """The name at the place that declares it."""
+    kind: str
+    """What it is, with its article: "a function", "a parameter" and so on."""
+    shown: str
+    """Its declaration in short, as Beacon code: `int clamp(int x, int low, int high)`."""
+
+
 def analyse(
     files: Sequence[tuple[Module, syntax.File]],
     declarations: Declarations,
     diagnostics: Diagnostics,
+    commands: CommandChecker | None = None,
+    uses: list[Use] | None = None,
 ) -> checked.Program:
-    """Check a whole project. `files` must be in alphabetical order of path."""
-    return _Analyser(files, declarations, diagnostics).run()
+    """Check a whole project. `files` must be in alphabetical order of path.
+
+    With `commands`, every raw command is read against Minecraft's list of
+    commands for the target version. Without it, raw commands are not checked.
+    With `uses`, every name that is found is added to that list, with what it
+    stands for.
+    """
+    return _Analyser(files, declarations, diagnostics, commands, uses).run()
 
 
 def _a(type_: Type | None) -> str:
@@ -278,6 +305,24 @@ def _shown(value: checked.Literal) -> str:
     return str(value.value)
 
 
+def constant_shown(type_: Type | None, name: str, value: _Constant | None) -> str:
+    """A constant as its declaration reads, with the value it was worked out to."""
+    if type_ is None and value is not None:
+        type_ = Type.STRING if isinstance(value, checked.Text) else value.type
+    start = f"const {type_.value} {name}" if type_ is not None else f"const {name}"
+    if value is None:
+        return start
+    if isinstance(value, checked.Text):
+        return f'{start} = "{value.value}"'
+    return f"{start} = {_shown(value)}"
+
+
+def entity_shown(decl: syntax.EntityDecl) -> str:
+    """A per-entity value as its declaration reads."""
+    tracks = f" tracks {decl.criterion}" if decl.criterion is not None else ""
+    return f"entity {decl.type.value} {decl.name}{tracks}"
+
+
 def _pasted(value: _Constant) -> str:
     """A value as `${...}` writes it into text: a `bool` is `1` or `0`, as in a command."""
     return value.value if isinstance(value, checked.Text) else str(value.value)
@@ -327,10 +372,14 @@ class _Analyser:
         files: Sequence[tuple[Module, syntax.File]],
         declarations: Declarations,
         diagnostics: Diagnostics,
+        commands: CommandChecker | None = None,
+        uses: list[Use] | None = None,
     ) -> None:
         self.files = files
         self.declarations = declarations
         self.diagnostics = diagnostics
+        self.commands = commands
+        self.uses = uses
         self.variables: dict[tuple[str, ...], checked.Variable] = {}
         self.entity_values: dict[tuple[str, ...], checked.EntityValue] = {}
         self.units: dict[tuple[str, ...], checked.Unit] = {}
@@ -491,7 +540,7 @@ class _Checker:
         self._module = module
         self._scopes: list[dict[str, _Declared]] = [{}]
         self._building: _BuildTime | None = None  # set while a value is worked out for the build
-        self._dead = 0  # how many blocks that are left out of the pack are around this
+        self._dead: int = 0  # how many blocks that are left out of the pack are around this
         # The constants of the `const for` loops being copied, with their values now.
         self._steps: list[tuple[str, checked.Literal]] = []
         # The first call of each function from a block that is left out of the pack.
@@ -499,6 +548,11 @@ class _Checker:
 
     def _error(self, message: str, span: Span, hint: str | None = None) -> None:
         self._diagnostics.error(message, span, hint)
+
+    def _use(self, span: Span, declared: Span, kind: str, shown: str) -> None:
+        """Note what a name stands for, when someone has asked for that."""
+        if self._analyser.uses is not None:
+            self._analyser.uses.append(Use(span, declared, kind, shown))
 
     # --- names ---------------------------------------------------------------
 
@@ -613,6 +667,11 @@ class _Checker:
                 declared = scope.get(name.parts[0])
                 if declared is None:
                     continue
+                if isinstance(declared.what, checked.Variable):
+                    shown = f"{declared.what.type.value} {declared.what.name}"
+                else:
+                    shown = constant_shown(None, name.parts[0], declared.what)
+                self._use(name.span, declared.span, declared.kind, shown)
                 if isinstance(declared.what, checked.Variable) and self._refuse(
                     f"`{name.dotted}` is {declared.kind}", name.span
                 ):
@@ -624,12 +683,20 @@ class _Checker:
 
         building = self._building is not None
         match self._declarations.symbols.get(path):
-            case VariableSymbol():
+            case VariableSymbol(decl=decl):
+                self._use(name.span, decl.name_span, "a variable", f"{decl.type.value} {decl.name}")
                 if self._refuse(f"`{name.dotted}` is a variable", name.span):
                     return None
                 return self._analyser.variables.get(path)
-            case ConstantSymbol() as symbol:
-                return self._analyser.constant(symbol, name.span)
+            case ConstantSymbol(decl=decl) as symbol:
+                value = self._analyser.constant(symbol, name.span)
+                self._use(
+                    name.span,
+                    decl.name_span,
+                    "a constant",
+                    constant_shown(decl.type, decl.name, value),
+                )
+                return value
             case FunctionSymbol():
                 self._error(
                     f"`{name.dotted}` is a function, not a "
@@ -684,10 +751,14 @@ class _Checker:
         if path is None:
             return None
         value = self._analyser.entity_values.get(path)
+        symbol = self._declarations.symbols.get(path)
         if value is not None:
+            if isinstance(symbol, EntitySymbol):
+                self._use(
+                    ref.span, symbol.decl.name_span, "a per-entity value", entity_shown(symbol.decl)
+                )
             return value
 
-        symbol = self._declarations.symbols.get(path)
         if symbol is not None:
             self._error(
                 f"`{ref.dotted}` is {kind_of(symbol)}, not a per-entity value",
@@ -754,6 +825,7 @@ class _Checker:
                 )
             return None
 
+        self._use(call.name_span, unit.name_span, "a function", unit.header)
         if self._dead:
             self._left_out_calls.setdefault(unit, call.name_span)
         if len(arguments) != len(unit.parameters):
@@ -1264,9 +1336,70 @@ class _BodyChecker(_Checker):
 
     def _command(self, statement: syntax.Command) -> checked.Command | None:
         parts = self._filled(statement.parts, "command")
-        if parts is None:
+        if parts is None or not self._check_command(statement, parts):
             return None
         return checked.Command(tuple(_joined(parts)), statement.span)
+
+    def _check_command(
+        self, statement: syntax.Command, parts: list[str | checked.Expression]
+    ) -> bool:
+        """Read a command against Minecraft's own list. The result says whether it fits.
+
+        The command is read as it goes into the pack, with what is known
+        while building pasted in. A value from the game is a whole number
+        there, and the piece of the command that holds it is not checked.
+        """
+        checker = self._analyser.commands
+        if checker is None or len(statement.origins) != len(statement.parts):
+            return True
+        pieces: list[str] = []
+        # For each character of the command: where it is in the file, or the
+        # `${...}` that it came out of.
+        places: list[int | Span] = []
+        for written, origins, part in zip(statement.parts, statement.origins, parts, strict=True):
+            if isinstance(written, str):
+                pieces.append(written)
+                places += origins
+                continue
+            if isinstance(part, str):
+                piece = part
+            elif isinstance(part, checked.Literal):
+                piece = str(part.value)
+            else:
+                piece = UNKNOWN
+            pieces.append(piece)
+            places += [written.span] * len(piece)
+        text = "".join(pieces)
+        problem = checker.check(text)
+        if problem is None:
+            return True
+
+        file = statement.span.file
+        hint = problem.hint
+        first = places[problem.start] if problem.start < len(places) else None
+        if first is None:
+            # The command stops too early: the place is just after its last character.
+            last = places[-1]
+            end = last.end if isinstance(last, Span) else last + 1
+            span = Span(file, end, end)
+        elif isinstance(first, Span):
+            span = first
+            reads = f"With its `${{...}}` parts filled in, the command reads `{shown(text)}`."
+            hint = reads if hint is None else f"{hint} {reads}"
+        else:
+            last = places[max(problem.start, min(problem.end, len(places)) - 1)]
+            end = last.end if isinstance(last, Span) else last + 1
+            span = Span(file, first, max(end, first))
+
+        pasted = any(isinstance(written, syntax.Insert) for written in statement.parts)
+        message = shown(problem.message)
+        hint = None if hint is None else shown(hint)
+        if pasted:
+            # What was pasted in may differ from one copy of a `const for` to the next.
+            self._value_error(message, span, hint)
+            return self._dead > 0
+        self._error(message, span, hint)
+        return False
 
     def _check_free(self, name: str, span: Span) -> None:
         """Report a new name that a parameter, variable or constant of this function still has."""

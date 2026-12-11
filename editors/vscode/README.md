@@ -1,10 +1,27 @@
 # Beacon for Visual Studio Code
 
-Syntax highlighting for [Beacon](https://github.com/Omlettuce/Beacon), a small
+Editor support for [Beacon](https://github.com/Omlettuce/Beacon), a small
 language that builds Minecraft Java Edition datapacks. It applies to files
-that end in `.bcon`.
+that end in `.bcon`, and to the `beacon.toml` of a project.
 
 ## What it does
+
+- Shows mistakes while you type, with the messages `beaconmc build` gives. A
+  misspelt name, a wrong type, a command Minecraft would refuse: each is
+  underlined where it is, in `.bcon` files and in `beacon.toml`. The file
+  does not have to be saved first.
+- Jumps to where a name is declared. "Go to Definition", `F12` or
+  `Ctrl`+click works on a function, a variable, a constant, a per-entity
+  value, and on an `import`, which opens the file it names.
+- Says what a name is when the pointer rests on it: its declaration, and
+  the file and line that has it.
+- Completes names: the variables and parameters that can be used at that
+  place, what the file declares, the files of the project, what a file holds
+  after `game.round.`, the per-entity values after `@s.`, and the words of
+  the language.
+
+Those four need Beacon itself, see "What it needs" below. The rest is
+colouring, which works on its own:
 
 - Colours Beacon code: types, names, numbers, `if`/`else`, loops, functions,
   `on load` and `on tick`, per-entity values such as `@s.cooldown`.
@@ -23,12 +40,55 @@ that end in `.bcon`.
 - `Ctrl+/` adds or removes a `#` comment. Brackets and quotes close
   themselves, and a line after `{` is indented.
 
+## What it needs
+
+The colours need nothing. For the rest the extension runs the command
+`beaconmc lsp` in the background, so Beacon has to be installed, in a
+version newer than 0.2.0:
+
+```
+pip install beaconmc
+```
+
+The extension looks for `beaconmc` on your `PATH`. When Beacon is installed
+somewhere else, such as a virtual environment, put the full path of the
+program in the setting `beacon.server.path`. When it is not found, or is too
+old, a message says so, with a button that turns the language server off.
+The colours work either way.
+
+| Setting | What it does |
+| --- | --- |
+| `beacon.server.enabled` | Turn this off to keep only the colours. Nothing is run then. |
+| `beacon.server.path` | The full path of the `beaconmc` program, such as `C:\Users\you\pack\.venv\Scripts\beaconmc.exe` or `/home/you/pack/.venv/bin/beaconmc`. Empty means the one on your `PATH`. |
+
+After installing or updating Beacon, run "Beacon: Restart Language Server"
+from the Command Palette, or reload the window.
+
+A file under `src/` of a folder with a `beacon.toml` is checked with its
+whole project, as a build would check it. Any other `.bcon` file is checked
+on its own: it cannot reach other files, and no command of a mod is known
+for it.
+
+In a folder you have not marked as trusted, a `beacon.server.path` in the
+folder's own settings does not count. The extension never runs a program
+because a folder says so. It also never looks for `beaconmc` in the folder
+that is open, only in the folders of your `PATH`.
+
 ## What it does not do
 
-- It only colours. It does not find mistakes, complete names or jump to a
-  function. `beaconmc build` reports mistakes.
-- It does not know Minecraft's commands. A misspelt command or a wrong
-  argument is coloured like a correct one.
+- It does not complete or explain Minecraft's commands. Inside a command it
+  completes only in a `${...}`. A command is checked as `beaconmc build`
+  checks it, which is not everything:
+  [the limits page](https://github.com/Omlettuce/Beacon/blob/main/docs/limits.md)
+  says what is left out.
+- It does not rename a name everywhere, list where a name is used, or
+  format a file.
+- The colours do not know Minecraft's commands. A misspelt command is
+  coloured like a correct one, and underlined as a mistake when Beacon is
+  installed.
+- It needs Visual Studio Code 1.91 or newer, on a computer. In a browser, as
+  on vscode.dev, no program can be run, so at most the colours work there.
+  That has not been tried.
 
 ## Installing it
 
@@ -56,12 +116,23 @@ view, choose "Install from VSIX..." from its `...` menu, and pick the file.
 
 | File | What it is |
 | --- | --- |
-| `package.json` | Tells Visual Studio Code about the language and its grammar. |
+| `package.json` | Tells Visual Studio Code about the language, its grammar, the settings and the command. |
 | `language-configuration.json` | Comments, brackets and indenting. |
 | `syntaxes/beacon.tmLanguage.json` | The grammar: the rules that give each piece of text its colour. |
+| `extension.js` | What runs when a Beacon file is opened. It starts the language server. |
+| `lib/program.js` | Finds the `beaconmc` program and asks it whether it has a language server. |
+| `lib/client.js` | Starts and stops the server, and holds the messages for when it cannot. |
+| `web.js` | What runs in a browser: nothing. |
 | `tests/*.bcon` | Beacon source with the colour each piece must get written under it. |
+| `tests/*.test.js` | Tests of `lib/`, with stand-ins for Visual Studio Code. |
 
-`npm test` runs the tests. In a test file, a line that starts with `#` and
+The extension is plain JavaScript with no build step. The language server
+itself is not here: it is part of Beacon, in `src/beaconmc/lsp.py` and
+`src/beaconmc/server.py`, and has its tests there. The extension talks to it
+through Microsoft's `vscode-languageclient` library, which is the one thing
+`npm install` adds to the package.
+
+`npm test` runs the tests. In a grammar test, a line that starts with `#` and
 then has `^` marks or a `<---` arrow says which scope the text above it must
 have:
 
@@ -82,4 +153,9 @@ reserved word is missing from it.
 
 To try a change, open this folder in Visual Studio Code and press `F5`. A
 second window opens with the extension loaded. "Developer: Inspect Editor
-Tokens and Scopes" in that window shows the scope under the cursor.
+Tokens and Scopes" in that window shows the scope under the cursor. What the
+language server logs is in the Output panel, under "Beacon".
+
+The tests do not start Visual Studio Code. After a change to `extension.js`
+or `lib/`, open a Beacon project in that second window and see that a
+mistake is underlined.

@@ -93,6 +93,16 @@ def _clean(text: str) -> tuple[str, bool]:
     return text.replace("\r\n", "\n").replace("\r", "\n"), has_bom
 
 
+def text_source(name: str, text: str, has_bom: bool = False) -> SourceFile:
+    """A `SourceFile` from text that is not read from disk, such as what an editor holds.
+
+    `has_bom` says that the file on disk starts with a byte-order mark, which
+    an editor does not show in the text.
+    """
+    cleaned, found = _clean(text)
+    return SourceFile(name, cleaned, has_bom or found)
+
+
 def decode_source(name: str, data: bytes) -> tuple[SourceFile, int | None]:
     """Turn the bytes of a file into a `SourceFile`.
 

@@ -1,0 +1,939 @@
+"""The language server: what an editor is told about the files open in it.
+
+The server is driven here the way the loop in `lsp.py` drives it: one message
+at a time, then `settle`. The last tests start the real command and talk to
+it through its standard input and output.
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from beaconmc import __version__
+from beaconmc.lsp import (
+    INVALID_REQUEST,
+    METHOD_NOT_FOUND,
+    SERVER_NOT_INITIALIZED,
+    Message,
+    read_message,
+    uri_of,
+)
+from beaconmc.server import Server
+from harness import write_project
+
+TOML = 'namespace = "demo"\n'
+
+MAIN = """\
+import game.round as r
+
+const int N = 3 * 2
+int total = 0
+entity int lives tracks deathCount
+
+int twice(int x) {
+    int doubled = x * 2
+    return doubled
+}
+
+on load {
+    total = twice(N)
+    @s.lives = game.round.number
+    r.start(total)
+    /say ${total} of ${N}
+}
+"""
+
+ROUND = """\
+int number = 1
+
+void start(int count) {
+    number = count
+}
+"""
+
+FILES = {"beacon.toml": TOML, "src/main.bcon": MAIN, "src/game/round.bcon": ROUND}
+
+
+def position(text: str, needle: str, nth: int = 1, into: int = 0) -> dict[str, int]:
+    """Where the nth `needle` is in some text, as the editor writes a position."""
+    start = -1
+    for _ in range(nth):
+        start = text.index(needle, start + 1)
+    offset = start + into
+    return {
+        "line": text.count("\n", 0, offset),
+        "character": offset - (text.rfind("\n", 0, offset) + 1),
+    }
+
+
+def span(text: str, needle: str, nth: int = 1) -> dict[str, dict[str, int]]:
+    """The range of the nth `needle` in some text."""
+    return {
+        "start": position(text, needle, nth),
+        "end": position(text, needle, nth, len(needle)),
+    }
+
+
+class RefusedError(Exception):
+    def __init__(self, error: Message) -> None:
+        super().__init__(error["message"])
+        self.code: int = error["code"]
+
+
+class Editor:
+    """What an editor does with the server, in a project folder."""
+
+    def __init__(self, root: Path, encodings: list[str] | None = None, start: bool = True) -> None:
+        self.root = root.resolve()  # as the server names files that are not open
+        self.server = Server()
+        self.texts: dict[str, str] = {}
+        self._asked = 0
+        self._ahead: list[Message] = []
+        self.capabilities: Message = {}
+        if start:
+            general = {"positionEncodings": encodings} if encodings is not None else {}
+            self.capabilities = self.ask("initialize", {"capabilities": {"general": general}})
+
+    def uri(self, name: str) -> str:
+        return name if ":" in name else uri_of(self.root / name)
+
+    def ask(self, method: str, params: Any = None) -> Any:
+        self._asked += 1
+        message = {"jsonrpc": "2.0", "id": self._asked, "method": method, "params": params}
+        *ahead, reply = self.server.handle(message)
+        self._ahead += ahead
+        assert reply["id"] == self._asked
+        if "error" in reply:
+            raise RefusedError(reply["error"])
+        return reply["result"]
+
+    def tell(self, method: str, params: Any = None) -> None:
+        assert self.server.handle({"jsonrpc": "2.0", "method": method, "params": params}) == []
+
+    def open(self, name: str, text: str | None = None, version: int = 1) -> None:
+        if text is None:
+            text = (self.root / name).read_text(encoding="utf-8")
+        self.texts[name] = text
+        document = {"uri": self.uri(name), "languageId": "beacon", "version": version, "text": text}
+        self.tell("textDocument/didOpen", {"textDocument": document})
+
+    def change(self, name: str, text: str, version: int = 2) -> None:
+        self.texts[name] = text
+        self.tell(
+            "textDocument/didChange",
+            {
+                "textDocument": {"uri": self.uri(name), "version": version},
+                "contentChanges": [{"text": text}],
+            },
+        )
+
+    def close(self, name: str) -> None:
+        del self.texts[name]
+        self.tell("textDocument/didClose", {"textDocument": {"uri": self.uri(name)}})
+
+    def settle(self) -> dict[str, list[Message]]:
+        """Let the server check what changed. The result is the messages of each file it names."""
+        sent = [*self._ahead, *self.server.settle()]
+        self._ahead = []
+        found: dict[str, list[Message]] = {}
+        for message in sent:
+            assert message["method"] == "textDocument/publishDiagnostics"
+            found[message["params"]["uri"]] = message["params"]["diagnostics"]
+        return found
+
+    def at(self, name: str, needle: str, nth: int = 1, into: int = 0) -> Message:
+        """A place in an open file, as a request names it."""
+        return {
+            "textDocument": {"uri": self.uri(name)},
+            "position": position(self.texts[name], needle, nth, into),
+        }
+
+    def labels(self, name: str, needle: str, nth: int = 1, into: int = 0) -> list[str]:
+        """What is offered at a place."""
+        items = self.ask("textDocument/completion", self.at(name, needle, nth, into))
+        return [item["label"] for item in items]
+
+
+@pytest.fixture
+def editor(tmp_path: Path) -> Editor:
+    return Editor(write_project(tmp_path, FILES))
+
+
+def first_lines(diagnostics: list[Message]) -> list[str]:
+    return [item["message"].split("\n")[0] for item in diagnostics]
+
+
+# --- starting and stopping ---------------------------------------------------
+
+
+def test_the_server_says_what_it_can_do(editor: Editor) -> None:
+    assert editor.capabilities == {
+        "capabilities": {
+            "positionEncoding": "utf-16",
+            "textDocumentSync": {"openClose": True, "change": 1, "save": True},
+            "definitionProvider": True,
+            "hoverProvider": True,
+            "completionProvider": {"triggerCharacters": ["."]},
+        },
+        "serverInfo": {"name": "beaconmc", "version": __version__},
+    }
+
+
+def test_nothing_is_answered_before_initialize(tmp_path: Path) -> None:
+    editor = Editor(tmp_path, start=False)
+    with pytest.raises(RefusedError) as refused:
+        editor.ask("textDocument/hover", {})
+    assert refused.value.code == SERVER_NOT_INITIALIZED
+    assert editor.server.settle() == []
+
+
+def test_a_request_the_server_does_not_know_is_refused(editor: Editor) -> None:
+    with pytest.raises(
+        RefusedError, match="beaconmc does not answer `textDocument/rename`"
+    ) as refused:
+        editor.ask("textDocument/rename", {})
+    assert refused.value.code == METHOD_NOT_FOUND
+
+
+def test_a_notification_the_server_does_not_know_is_ignored(editor: Editor) -> None:
+    editor.tell("initialized", {})
+    editor.tell("$/setTrace", {"value": "off"})
+    editor.tell("workspace/didChangeConfiguration", {"settings": None})
+    assert editor.server.handle({"jsonrpc": "2.0", "id": 9, "result": None}) == []
+    assert editor.server.exit_code is None
+
+
+def test_shutdown_then_exit_ends_with_0(editor: Editor) -> None:
+    assert editor.ask("shutdown") is None
+    with pytest.raises(RefusedError) as refused:
+        editor.ask("textDocument/hover", {})
+    assert refused.value.code == INVALID_REQUEST
+    editor.tell("exit")
+    assert editor.server.exit_code == 0
+
+
+def test_exit_without_shutdown_ends_with_1(editor: Editor) -> None:
+    editor.tell("exit")
+    assert editor.server.exit_code == 1
+
+
+# --- errors and warnings -----------------------------------------------------
+
+
+def test_a_file_without_mistakes_is_told_so(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    assert editor.settle() == {editor.uri("src/main.bcon"): []}
+    assert editor.settle() == {}  # nothing changed, so nothing is checked again
+
+
+def test_a_mistake_is_reported_where_it_is(editor: Editor) -> None:
+    text = MAIN.replace("twice(N)", "twise(N)")
+    editor.open("src/main.bcon", text, version=4)
+    message = {
+        "jsonrpc": "2.0",
+        "method": "textDocument/publishDiagnostics",
+        "params": {
+            "uri": editor.uri("src/main.bcon"),
+            "version": 4,
+            "diagnostics": [
+                {
+                    "range": span(text, "twise"),
+                    "severity": 1,
+                    "source": "beacon",
+                    "message": (
+                        "there is no function called `twise` here\nDid you mean `twise()`?"
+                    ).replace("`twise()`?", "`twice()`?"),
+                }
+            ],
+        },
+    }
+    assert editor.server.settle() == [message]
+
+
+def test_the_text_in_the_editor_counts_not_the_file_on_disk(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    editor.settle()
+    editor.change("src/main.bcon", MAIN.replace("twice(N)", "twise(N)"))
+    found = editor.settle()
+    assert first_lines(found[editor.uri("src/main.bcon")]) == [
+        "there is no function called `twise` here"
+    ]
+    assert (editor.root / "src/main.bcon").read_text(encoding="utf-8") == MAIN
+    editor.change("src/main.bcon", MAIN, version=3)
+    assert editor.settle() == {editor.uri("src/main.bcon"): []}
+
+
+def test_a_command_is_checked_as_a_build_checks_it(editor: Editor) -> None:
+    text = MAIN.replace("/say ${total}", "/sey ${total}")
+    editor.open("src/main.bcon", text)
+    (diagnostic,) = editor.settle()[editor.uri("src/main.bcon")]
+    assert diagnostic["message"].startswith("Minecraft 1.21.1 has no command `sey`\n")
+    assert diagnostic["range"] == span(text, "sey")
+
+
+def test_a_change_in_one_file_shows_in_another_that_is_not_open(editor: Editor) -> None:
+    editor.open("src/game/round.bcon")
+    assert editor.settle() == {editor.uri("src/game/round.bcon"): []}
+
+    editor.change("src/game/round.bcon", ROUND.replace("void start", "void begin"))
+    found = editor.settle()
+    assert found[editor.uri("src/game/round.bcon")] == []
+    (diagnostic,) = found[editor.uri("src/main.bcon")]
+    assert diagnostic["message"].startswith("`src/game/round.bcon` has no function called `start`")
+    assert diagnostic["range"] == span(MAIN, "r.start")
+
+    # Put right again, the other file is told that its message is gone.
+    editor.change("src/game/round.bcon", ROUND, version=3)
+    assert editor.settle() == {
+        editor.uri("src/game/round.bcon"): [],
+        editor.uri("src/main.bcon"): [],
+    }
+
+
+def test_a_warning_is_a_warning(editor: Editor) -> None:
+    text = MAIN.replace("    return doubled\n", "    return doubled\n    total = 1\n")
+    editor.open("src/main.bcon", text)
+    (diagnostic,) = editor.settle()[editor.uri("src/main.bcon")]
+    assert diagnostic["severity"] == 2
+    assert diagnostic["range"]["start"] == position(text, "total = 1")
+
+
+def test_a_mistake_in_beacon_toml_is_reported_there(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    editor.open("beacon.toml", TOML + "outptu = 3\n")
+    found = editor.settle()
+    assert first_lines(found[editor.uri("beacon.toml")]) == [
+        "`outptu` is not a setting Beacon knows"
+    ]
+    assert found[editor.uri("src/main.bcon")] == []
+
+
+def test_mod_commands_in_the_editor_count_at_once(editor: Editor) -> None:
+    text = MAIN.replace("/say ${total} of ${N}", "/power grant @s demo:tail")
+    editor.open("src/main.bcon", text)
+    assert first_lines(editor.settle()[editor.uri("src/main.bcon")]) == [
+        "Minecraft 1.21.1 has no command `power`"
+    ]
+    editor.open("beacon.toml", TOML + 'mod_commands = ["power"]\n')
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+
+
+def test_a_message_about_the_end_of_a_command_has_an_empty_range(editor: Editor) -> None:
+    """The editor then marks the word next to that place."""
+    text = MAIN.replace("/say ${total} of ${N}", "/scoreboard players set @s demo.vars")
+    editor.open("src/main.bcon", text)
+    (diagnostic,) = editor.settle()[editor.uri("src/main.bcon")]
+    assert diagnostic["message"].startswith("this command is not finished\n")
+    at_end = position(text, "demo.vars", into=len("demo.vars"))
+    assert diagnostic["range"] == {"start": at_end, "end": at_end}
+
+
+def test_characters_before_a_mistake_are_counted_as_the_editor_counts(tmp_path: Path) -> None:
+    text = MAIN.replace("/say ${total} of ${N}", "/say 😀 ${missing}")
+    start = position(text, "missing")
+    for encodings, extra in ((None, 1), (["utf-32", "utf-16"], 0)):
+        editor = Editor(write_project(tmp_path / str(extra), FILES), encodings)
+        editor.open("src/main.bcon", text)
+        (diagnostic,) = editor.settle()[editor.uri("src/main.bcon")]
+        assert diagnostic["range"]["start"] == {
+            "line": start["line"],
+            "character": start["character"] + extra,
+        }
+
+
+def test_a_file_that_is_half_typed_is_checked_without_trouble(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    for cut in range(0, len(MAIN), 7):
+        editor.change("src/main.bcon", MAIN[:cut], version=cut + 2)
+        editor.settle()
+    editor.change("src/main.bcon", MAIN, version=len(MAIN) + 9)
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+
+
+def test_windows_line_ends_do_not_move_a_message(editor: Editor) -> None:
+    text = MAIN.replace("twice(N)", "twise(N)")
+    editor.open("src/main.bcon", text.replace("\n", "\r\n"))
+    (diagnostic,) = editor.settle()[editor.uri("src/main.bcon")]
+    assert diagnostic["range"] == span(text, "twise")
+
+
+# --- which files belong together ---------------------------------------------
+
+
+def test_a_file_in_no_project_is_checked_on_its_own(tmp_path: Path) -> None:
+    editor = Editor(tmp_path)
+    text = "void f() {\n    /sey hi\n    g()\n}\n"
+    (tmp_path / "alone.bcon").write_text(text, encoding="utf-8")
+    editor.open("alone.bcon")
+    assert first_lines(editor.settle()[editor.uri("alone.bcon")]) == [
+        "Minecraft 1.21.1 has no command `sey`",
+        "there is no function called `g` here",
+    ]
+
+
+def test_a_document_that_is_not_a_file_is_checked_on_its_own(tmp_path: Path) -> None:
+    editor = Editor(tmp_path)
+    editor.open("untitled:Untitled-1", "void f() {\n    g()\n}\n")
+    assert first_lines(editor.settle()["untitled:Untitled-1"]) == [
+        "there is no function called `g` here"
+    ]
+    request = editor.at("untitled:Untitled-1", "g()")
+    assert editor.ask("textDocument/definition", request) is None
+
+
+def test_a_source_file_outside_src_is_not_part_of_its_project(editor: Editor) -> None:
+    (editor.root / "notes.bcon").write_text("void f() {\n    game.round.start(1)\n}\n", "utf-8")
+    editor.open("notes.bcon")
+    assert first_lines(editor.settle()[editor.uri("notes.bcon")]) == [
+        "there is no file `src/game/round.bcon`"
+    ]
+
+
+def test_closing_a_file_takes_its_messages_back(tmp_path: Path) -> None:
+    editor = Editor(tmp_path)
+    editor.open("untitled:Untitled-1", "void f() {\n    g()\n}\n")
+    assert len(editor.settle()["untitled:Untitled-1"]) == 1
+    editor.close("untitled:Untitled-1")
+    assert editor.settle() == {"untitled:Untitled-1": []}
+    assert editor.settle() == {}
+
+
+def test_closing_the_last_file_of_a_project_takes_all_its_messages_back(editor: Editor) -> None:
+    editor.open("src/game/round.bcon", ROUND.replace("void start", "void begin"))
+    assert len(editor.settle()[editor.uri("src/main.bcon")]) == 1
+    editor.close("src/game/round.bcon")
+    assert editor.settle() == {editor.uri("src/main.bcon"): []}
+
+
+def test_a_closed_file_keeps_its_messages_under_the_address_of_its_path(editor: Editor) -> None:
+    """While it was open the editor named it its own way. Both names are one file to the
+    editor, so the old name is emptied before the new one is filled."""
+    theirs = editor.uri("src/main.bcon").replace("/src/", "/./src/")
+    (editor.root / "src/main.bcon").write_text(MAIN.replace("twice(N)", "twise(N)"), "utf-8")
+    editor.open(theirs, MAIN.replace("twice(N)", "twise(N)"))
+    editor.open("src/game/round.bcon")
+    assert len(editor.settle()[theirs]) == 1
+
+    editor.close(theirs)
+    sent = [
+        (message["params"]["uri"], len(message["params"]["diagnostics"]))
+        for message in editor.server.settle()
+    ]
+    assert sent == [
+        (theirs, 0),
+        (editor.uri("src/game/round.bcon"), 0),
+        (editor.uri("src/main.bcon"), 1),
+    ]
+
+
+def test_what_is_known_of_a_project_is_dropped_when_its_last_file_closes(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    assert editor.settle() == {editor.uri("src/main.bcon"): []}
+    editor.close("src/main.bcon")
+    assert editor.settle() == {}
+    request = {
+        "textDocument": {"uri": editor.uri("src/main.bcon")},
+        "position": position(MAIN, "twice(N)"),
+    }
+    assert editor.ask("textDocument/definition", request) is None
+
+
+def test_a_file_that_changes_on_disk_is_read_again(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    assert editor.settle() == {editor.uri("src/main.bcon"): []}
+    path = editor.root / "src/game/round.bcon"
+    path.write_text(ROUND.replace("void start", "void begin"), encoding="utf-8")
+    assert editor.settle() == {}  # nobody said so yet
+    changes = [{"uri": editor.uri("src/game/round.bcon"), "type": 2}]
+    editor.tell("workspace/didChangeWatchedFiles", {"changes": changes})
+    assert len(editor.settle()[editor.uri("src/main.bcon")]) == 1
+
+
+def test_a_project_whose_beacon_toml_goes_away_is_no_project(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    editor.settle()
+    (editor.root / "beacon.toml").unlink()
+    editor.tell("workspace/didChangeWatchedFiles", {"changes": []})
+    # On its own, the file cannot reach the other file any more.
+    assert first_lines(editor.settle()[editor.uri("src/main.bcon")]) == [
+        "there is no file `src/game/round.bcon`",  # the `import`
+        "there is no file `src/game/round.bcon`",  # `game.round.number`
+    ]
+
+
+def test_a_new_file_that_is_only_in_the_editor_is_part_of_the_project(editor: Editor) -> None:
+    editor.open("src/main.bcon", MAIN.replace("r.start(total)", "extra.more()"))
+    assert len(editor.settle()[editor.uri("src/main.bcon")]) == 1
+    editor.open("src/extra.bcon", "void more() {\n    /say more\n}\n")
+    assert editor.settle() == {editor.uri("src/main.bcon"): [], editor.uri("src/extra.bcon"): []}
+
+
+# --- go to definition --------------------------------------------------------
+
+
+def definition(editor: Editor, name: str, needle: str, nth: int = 1, into: int = 0) -> Any:
+    return editor.ask("textDocument/definition", editor.at(name, needle, nth, into))
+
+
+def test_definition_of_a_function_in_the_same_file(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    assert definition(editor, "src/main.bcon", "twice(N)") == {
+        "uri": editor.uri("src/main.bcon"),
+        "range": span(MAIN, "twice"),
+    }
+
+
+def test_definition_at_the_end_of_a_name_counts(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    found = definition(editor, "src/main.bcon", "twice(N)", into=len("twice"))
+    assert found["range"] == span(MAIN, "twice")
+
+
+@pytest.mark.parametrize(
+    ("needle", "nth", "declared", "declared_nth"),
+    [
+        ("N)", 1, "N", 1),  # a constant
+        ("total = twice", 1, "total", 1),  # a top-level variable
+        ("x * 2", 1, "x", 1),  # a parameter
+        ("doubled", 2, "doubled", 1),  # a variable of the function
+        ("@s.lives", 1, "lives", 1),  # a per-entity value
+        ("total}", 1, "total", 1),  # inside a `${...}` of a command
+    ],
+)
+def test_definition_of_each_kind_of_name(
+    editor: Editor, needle: str, nth: int, declared: str, declared_nth: int
+) -> None:
+    editor.open("src/main.bcon")
+    found = definition(editor, "src/main.bcon", needle, nth)
+    assert found == {
+        "uri": editor.uri("src/main.bcon"),
+        "range": span(MAIN, declared, declared_nth),
+    }
+
+
+@pytest.mark.parametrize("needle", ["game.round.number", "r.start"])
+def test_definition_in_another_file(editor: Editor, needle: str) -> None:
+    editor.open("src/main.bcon")
+    name = needle.rsplit(".", 1)[1]
+    for into in (0, len(needle) - 1):
+        assert definition(editor, "src/main.bcon", needle, into=into) == {
+            "uri": editor.uri("src/game/round.bcon"),
+            "range": span(ROUND, name),
+        }
+
+
+def test_definition_names_an_open_file_as_the_editor_named_it(editor: Editor) -> None:
+    """The editor may write a file's address in a way of its own. It gets that one back."""
+    theirs = editor.uri("src/game/round.bcon").replace("/src/", "/./src/")
+    editor.open("src/main.bcon")
+    editor.open(theirs, ROUND)
+    assert definition(editor, "src/main.bcon", "r.start")["uri"] == theirs
+
+
+def test_definition_of_an_import_is_the_file(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    start = {"line": 0, "character": 0}
+    for needle in ("game.round as r", "r\n"):
+        assert definition(editor, "src/main.bcon", needle) == {
+            "uri": editor.uri("src/game/round.bcon"),
+            "range": {"start": start, "end": start},
+        }
+
+
+@pytest.mark.parametrize("needle", ["const int", "on load", "= 0", "/say", "of $"])
+def test_definition_of_what_is_not_a_name(editor: Editor, needle: str) -> None:
+    editor.open("src/main.bcon")
+    assert definition(editor, "src/main.bcon", needle) is None
+
+
+def test_definition_in_a_file_that_is_not_open(editor: Editor) -> None:
+    request = {
+        "textDocument": {"uri": editor.uri("src/main.bcon")},
+        "position": {"line": 0, "character": 0},
+    }
+    assert editor.ask("textDocument/definition", request) is None
+    assert editor.ask("textDocument/hover", request) is None
+    assert editor.ask("textDocument/completion", request) == []
+    editor.open("src/main.bcon")
+    request["position"] = {"line": "x"}  # type: ignore[dict-item]
+    assert editor.ask("textDocument/definition", request) is None
+
+
+def test_an_answer_is_about_the_text_as_it_is_now(editor: Editor) -> None:
+    """A question that comes straight after a change is answered for the changed text."""
+    editor.open("src/main.bcon")
+    editor.settle()
+    text = "\n\n" + MAIN
+    editor.change("src/main.bcon", text)
+    assert definition(editor, "src/main.bcon", "twice(N)")["range"] == span(text, "twice")
+    assert editor.settle() == {editor.uri("src/main.bcon"): []}  # sent ahead of the answer
+
+
+# --- what a name is ----------------------------------------------------------
+
+
+def hover(editor: Editor, name: str, needle: str, nth: int = 1, into: int = 0) -> Any:
+    return editor.ask("textDocument/hover", editor.at(name, needle, nth, into))
+
+
+def shown(result: Any) -> str:
+    assert result["contents"]["kind"] == "markdown"
+    text: str = result["contents"]["value"]
+    return text
+
+
+@pytest.mark.parametrize(
+    ("needle", "nth", "text"),
+    [
+        ("twice(N)", 1, "```beacon\nint twice(int x)\n```\nA function, declared on line 7."),
+        ("N)", 1, "```beacon\nconst int N = 6\n```\nA constant, declared on line 3."),
+        ("total = twice", 1, "```beacon\nint total\n```\nA variable, declared on line 4."),
+        ("x * 2", 1, "```beacon\nint x\n```\nA parameter, declared on line 7."),
+        ("doubled", 2, "```beacon\nint doubled\n```\nA variable, declared on line 8."),
+        (
+            "@s.lives",
+            1,
+            "```beacon\nentity int lives tracks deathCount\n```\n"
+            "A per-entity value, declared on line 5.",
+        ),
+        (
+            "game.round.number",
+            1,
+            "```beacon\nint number\n```\nA variable, declared in `src/game/round.bcon`, on line 1.",
+        ),
+        (
+            "r.start",
+            1,
+            "```beacon\nvoid start(int count)\n```\n"
+            "A function, declared in `src/game/round.bcon`, on line 3.",
+        ),
+    ],
+)
+def test_hover_on_a_name_that_is_used(editor: Editor, needle: str, nth: int, text: str) -> None:
+    editor.open("src/main.bcon")
+    assert shown(hover(editor, "src/main.bcon", needle, nth)) == text
+
+
+def test_hover_marks_the_whole_name(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    found = hover(editor, "src/main.bcon", "game.round.number", into=6)
+    assert found["range"] == span(MAIN, "game.round.number")
+
+
+@pytest.mark.parametrize(
+    ("needle", "text"),
+    [
+        ("N = 3", "```beacon\nconst int N = 3 * 2\n```\nA constant."),
+        ("total = 0", "```beacon\nint total\n```\nA variable."),
+        ("lives tracks", "```beacon\nentity int lives tracks deathCount\n```\nA per-entity value."),
+        ("twice(int", "```beacon\nint twice(int x)\n```\nA function."),
+        ("x)", "```beacon\nint x\n```\nA parameter."),
+        ("doubled =", "```beacon\nint doubled\n```\nA variable."),
+    ],
+)
+def test_hover_on_a_name_where_it_is_declared(editor: Editor, needle: str, text: str) -> None:
+    editor.open("src/main.bcon")
+    assert shown(hover(editor, "src/main.bcon", needle)) == text
+
+
+def test_hover_on_an_import(editor: Editor) -> None:
+    editor.open("src/main.bcon")
+    assert shown(hover(editor, "src/main.bcon", "game.round as r")) == (
+        "```beacon\nimport game.round\n```\n"
+        "The file `src/game/round.bcon`, which this file calls `r`."
+    )
+    editor.change("src/main.bcon", MAIN.replace(" as r", "").replace("r.start", "round.start"))
+    assert shown(hover(editor, "src/main.bcon", "game.round\n")) == (
+        "```beacon\nimport game.round\n```\nThe file `src/game/round.bcon`."
+    )
+
+
+def test_hover_on_a_constant_of_a_const_for(editor: Editor) -> None:
+    """The body is built once for each value, so no one value is shown for it."""
+    text = MAIN.replace(
+        "    r.start(total)\n",
+        "    const for (int i = 0; i < N; i += 1) {\n"
+        "        const int twice_i = i * 2\n"
+        "        const int same = N + 1\n"
+        "        /say step ${i} ${twice_i} ${same}\n"
+        "    }\n",
+    )
+    editor.open("src/main.bcon", text)
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+    assert shown(hover(editor, "src/main.bcon", "i = 0")) == (
+        "```beacon\nconst int i\n```\nA constant."
+    )
+    assert shown(hover(editor, "src/main.bcon", "${i}", into=2)) == (
+        "```beacon\nconst int i\n```\nA constant, declared on line 15."
+    )
+    assert shown(hover(editor, "src/main.bcon", "${twice_i}", into=2)) == (
+        "```beacon\nconst int twice_i = i * 2\n```\nA constant, declared on line 16."
+    )
+    assert shown(hover(editor, "src/main.bcon", "${same}", into=2)) == (
+        "```beacon\nconst int same = 7\n```\nA constant, declared on line 17."
+    )
+    found = definition(editor, "src/main.bcon", "${i}", into=2)
+    assert found["range"]["start"] == position(text, "i = 0")
+
+
+@pytest.mark.parametrize("needle", ["const int", "on load", "= 0", "/say", "of $"])
+def test_hover_on_what_is_not_a_name(editor: Editor, needle: str) -> None:
+    editor.open("src/main.bcon")
+    assert hover(editor, "src/main.bcon", needle) is None
+
+
+# --- completion --------------------------------------------------------------
+
+COMPLETE = """\
+import game.round as r
+
+const int N = 3
+int total = 0
+entity int lives
+
+int twice(int x) {
+    int doubled = x * 2
+    if (doubled > 4) {
+        int inner = 1
+        total = inner
+    }
+    for (int i = 0; i < 3; i += 1) {
+        total += i
+    }
+    CURSOR
+    int later = 0
+    return doubled
+}
+
+void other(int y) {
+    total = y
+}
+"""
+
+
+def offered(editor: Editor, text: str, back: int = 0) -> list[str]:
+    """What is offered in `COMPLETE` with some text in place of `CURSOR`.
+
+    The cursor is at the end of that text, or `back` characters before it.
+    """
+    written = COMPLETE.replace("CURSOR", text)
+    if "src/main.bcon" in editor.texts:
+        editor.change("src/main.bcon", written)
+    else:
+        editor.open("src/main.bcon", written)
+    offset = COMPLETE.index("CURSOR") + len(text) - back
+    place = {
+        "textDocument": {"uri": editor.uri("src/main.bcon")},
+        "position": {
+            "line": written.count("\n", 0, offset),
+            "character": offset - (written.rfind("\n", 0, offset) + 1),
+        },
+    }
+    return [item["label"] for item in editor.ask("textDocument/completion", place)]
+
+
+def test_completion_offers_what_can_be_named_at_the_place(editor: Editor) -> None:
+    labels = offered(editor, "tot")
+    # Nearest first: the function's own names, then the file's, then other files, then words.
+    assert labels[:9] == ["doubled", "x", "N", "total", "twice", "other", "r", "game", "main"]
+    assert labels[9:] == sorted(labels[9:])
+    assert {"if", "while", "const", "int", "return", "as", "at", "entity"} <= set(labels[9:])
+    assert "recursive" not in labels
+
+
+def test_completion_leaves_out_what_cannot_be_named_there(editor: Editor) -> None:
+    labels = offered(editor, "tot")
+    assert "inner" not in labels  # its block has ended
+    assert "i" not in labels  # the loop has ended
+    assert "later" not in labels  # declared further down
+    assert "y" not in labels  # a parameter of another function
+    assert "lives" not in labels  # a per-entity value needs a selector
+
+
+def test_completion_inside_a_block_and_a_loop(editor: Editor) -> None:
+    offered(editor, "tot")
+    in_block = editor.labels("src/main.bcon", "total = inner", into=len("total = "))
+    assert in_block[:3] == ["inner", "doubled", "x"]
+    in_loop = editor.labels("src/main.bcon", "total += i", into=len("total += "))
+    assert in_loop[:3] == ["i", "doubled", "x"]
+    assert "i" in editor.labels("src/main.bcon", "i < 3")
+    # Where a variable is being declared, it is not there yet.
+    assert "inner" not in editor.labels("src/main.bcon", "inner = 1")
+    assert "i" not in editor.labels("src/main.bcon", "int i = 0")
+
+
+def test_completion_in_another_function(editor: Editor) -> None:
+    offered(editor, "tot")
+    labels = editor.labels("src/main.bcon", "total = y", into=len("total = "))
+    assert labels[:2] == ["y", "N"]
+    assert "x" not in labels and "doubled" not in labels
+
+
+def test_completion_in_a_block_that_is_not_closed_yet(editor: Editor) -> None:
+    """The usual state of the function someone is typing."""
+    text = COMPLETE.replace("CURSOR", "total = 1") + "\nvoid third(int z) {\n    int w = 1\n    "
+    editor.open("src/main.bcon", text)
+    place = {
+        "textDocument": {"uri": editor.uri("src/main.bcon")},
+        "position": {"line": text.count("\n"), "character": 4},
+    }
+    labels = [item["label"] for item in editor.ask("textDocument/completion", place)]
+    assert labels[:3] == ["w", "z", "N"]
+    assert "y" not in labels
+
+
+def test_completion_names_each_thing_with_its_declaration(editor: Editor) -> None:
+    offered(editor, "tot")
+    request = editor.at("src/main.bcon", "    tot\n", into=7)
+    found = {
+        item["label"]: (item["kind"], item.get("detail"))
+        for item in editor.ask("textDocument/completion", request)
+    }
+    assert found["doubled"] == (6, "int doubled")
+    assert found["x"] == (6, "int x")
+    assert found["N"] == (21, "const int N = 3")
+    assert found["total"] == (6, "int total")
+    assert found["twice"] == (3, "int twice(int x)")
+    assert found["r"] == (9, "src/game/round.bcon")
+    assert found["game"] == (9, "src/game")
+    assert found["main"] == (9, "src/main")
+    assert found["while"] == (14, None)
+
+
+def test_completion_after_a_path(editor: Editor) -> None:
+    assert offered(editor, "total = game.") == ["round"]
+    assert offered(editor, "total = game.round.") == ["number", "start"]
+    assert offered(editor, "total = game.round.nu") == ["number", "start"]
+    assert offered(editor, "r.") == ["number", "start"]
+    assert offered(editor, "nowhere.") == []
+
+
+def test_completion_after_a_selector(editor: Editor) -> None:
+    assert offered(editor, "@s.") == ["lives", "r", "game", "main"]
+    assert offered(editor, "@e[tag=a,limit=1].li") == ["lives", "r", "game", "main"]
+    assert offered(editor, "@s.main.") == ["lives"]
+    assert offered(editor, "@s.game.round.") == []
+
+
+def test_completion_in_a_command_is_only_inside_an_insertion(editor: Editor) -> None:
+    assert offered(editor, "/say hello tot") == []
+    assert offered(editor, "/say hello \\\n        tot") == []
+    assert "total" in offered(editor, "/say ${tot} left", back=len("} left"))
+    assert offered(editor, "/say ${total} left") == []
+    assert "total" in offered(editor, "/say a \\\n        ${tot")
+    assert offered(editor, "/say ${total} \\\n        left") == []
+
+
+def test_completion_in_a_comment_offers_nothing(editor: Editor) -> None:
+    assert offered(editor, "# tot") == []
+
+
+def test_completion_at_the_top_of_a_file(editor: Editor) -> None:
+    offered(editor, "tot")
+    labels = editor.labels("src/main.bcon", "import", into=0)
+    assert labels[:4] == ["N", "total", "twice", "other"]
+    assert "doubled" not in labels and "x" not in labels
+
+
+def test_completion_in_a_file_with_a_mistake_still_offers_names(editor: Editor) -> None:
+    labels = offered(editor, "total = twice(")
+    assert labels[:5] == ["doubled", "x", "N", "total", "twice"]
+
+
+def test_completion_in_a_file_on_its_own(tmp_path: Path) -> None:
+    editor = Editor(tmp_path)
+    editor.open("untitled:Untitled-1", "int total = 0\n\nvoid f(int a) {\n    \n}\n")
+    place = {
+        "textDocument": {"uri": "untitled:Untitled-1"},
+        "position": {"line": 3, "character": 4},
+    }
+    labels = [item["label"] for item in editor.ask("textDocument/completion", place)]
+    assert labels[:4] == ["a", "total", "f", "main"]
+
+
+# --- the real command --------------------------------------------------------
+
+
+class Process:
+    """`beaconmc lsp`, started as an editor starts it."""
+
+    def __init__(self) -> None:
+        self._process = subprocess.Popen(
+            [sys.executable, "-m", "beaconmc", "lsp"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        assert self._process.stdin is not None
+        assert self._process.stdout is not None
+        assert self._process.stderr is not None
+        self._stdin = self._process.stdin
+        self._stdout = self._process.stdout
+        self._stderr = self._process.stderr
+
+    def send(self, message: Message) -> None:
+        body = json.dumps(message).encode("utf-8")
+        self._stdin.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
+        self._stdin.flush()
+
+    def read(self) -> Message:
+        message = read_message(self._stdout)
+        assert message is not None
+        return message
+
+    def end(self, *, hang_up: bool = False) -> tuple[int, str]:
+        """Wait for the process to end. The result is its exit code and what it logged."""
+        if hang_up:
+            self._stdin.close()
+        try:
+            code = self._process.wait(timeout=30)
+        finally:
+            self._process.kill()
+        logged = self._stderr.read().decode("utf-8", errors="replace")
+        for stream in (self._stdin, self._stdout, self._stderr):
+            stream.close()
+        return code, logged
+
+
+def test_the_command_serves_an_editor(tmp_path: Path) -> None:
+    root = write_project(tmp_path, FILES)
+    uri = uri_of(root / "src/main.bcon")
+    text = MAIN.replace("twice(N)", "twise(N)")
+    process = Process()
+    process.send({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    assert process.read()["result"]["serverInfo"] == {"name": "beaconmc", "version": __version__}
+    process.send({"jsonrpc": "2.0", "method": "initialized", "params": {}})
+    document = {"uri": uri, "languageId": "beacon", "version": 1, "text": text}
+    process.send(
+        {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {"textDocument": document}}
+    )
+    published = process.read()
+    assert published["method"] == "textDocument/publishDiagnostics"
+    assert published["params"]["uri"] == uri
+    assert first_lines(published["params"]["diagnostics"]) == [
+        "there is no function called `twise` here"
+    ]
+    request = {"textDocument": {"uri": uri}, "position": position(text, "N)")}
+    process.send({"jsonrpc": "2.0", "id": 2, "method": "textDocument/hover", "params": request})
+    assert "const int N = 6" in process.read()["result"]["contents"]["value"]
+    process.send({"jsonrpc": "2.0", "id": 3, "method": "shutdown"})
+    assert process.read() == {"jsonrpc": "2.0", "id": 3, "result": None}
+    process.send({"jsonrpc": "2.0", "method": "exit"})
+    assert process.end() == (0, "")
+
+
+def test_the_command_ends_with_1_when_the_editor_just_goes_away() -> None:
+    process = Process()
+    process.send({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+    process.read()
+    assert process.end(hang_up=True) == (1, "")
+
+
+def test_the_command_ends_with_1_on_exit_without_shutdown() -> None:
+    process = Process()
+    process.send({"jsonrpc": "2.0", "method": "exit"})
+    assert process.end() == (1, "")

@@ -1,0 +1,13 @@
+# `mod_commands` in beacon.toml is not a list, so the build does not know
+# which commands a mod adds. It reports that, and leaves the raw commands
+# unread until the setting is put right: neither line below is reported.
+
+void grant() {
+    /power grant @s modbad:tail
+    /scorebord players set @s kills 0
+}
+
+# Everything else is still checked.
+void other() {
+    missing()
+}

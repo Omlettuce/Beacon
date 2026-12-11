@@ -256,14 +256,24 @@ One build reports every mistake it can find, not only the first. When there
 is an error nothing is written, so the pack from the last good build stays as
 it was. `beaconmc watch` keeps running and builds again when you save.
 
-Beacon does not check the Minecraft commands themselves. A misspelt command
-on a `/` line builds, and Minecraft reports it when the pack loads: look in
-the game's log, `logs/latest.log`, for the function it could not load.
+The Minecraft commands on `/` lines are checked too, against the list of
+commands of Minecraft 1.21.1. A misspelt command, a word in the wrong place
+or a number that is too large stops the build like any other mistake. The
+check does not reach everything: whether an item or a function you name
+exists, and what is inside JSON text, is still Minecraft's to report when
+the pack loads. For those, look in the game's log, `logs/latest.log`, for
+the function it could not load.
 
-## Colours in the editor
+A command that a mod adds is not on Minecraft's list. Name it in
+`beacon.toml`, as in `mod_commands = ["power"]`, and the build lets it
+through.
 
-The repository has an extension for Visual Studio Code that colours `.bcon`
-files. [Its page](../editors/vscode/README.md) says how to install it.
+## In the editor
+
+There is an extension for Visual Studio Code. It colours `.bcon` files, and
+with Beacon installed it shows mistakes while you type, jumps to where a
+name is declared and completes names.
+[Its page](../editors/vscode/README.md) says how to install it.
 
 ## Where next
 

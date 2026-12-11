@@ -1,0 +1,97 @@
+# Raw commands that Minecraft 1.21.1 would refuse, one for each message.
+
+const int LEVEL = 300
+const string WHO = "@x"
+
+void names() {
+    /scorebord players set @s kills 0
+    /Say hello
+    /frobnicate now
+    //say hi
+    /execute as @a run /say hi
+}
+
+void shape() {
+    /execute as @a run
+    /execute as @a
+    /scoreboard players set @s kills
+    /scoreboard players sett @s kills 0
+    /execute as @a whenever @s run say hi
+    /scoreboard players set @s kills 0 extra words
+    /seed 5
+    /scoreboard  players set @s kills 0
+    /tellraw @a {"text":"unclosed}
+    /kill @e[type=cow
+    /data merge entity @s {a:[1,2}
+}
+
+void numbers() {
+    /effect give @s speed 10 1 yes
+    /scoreboard players set @s kills ten
+    /scoreboard players set @s kills 1.5
+    /scoreboard players set @s kills 99999999999
+    /effect give @s speed 10 300
+    /effect give @s speed -5
+    /playsound minecraft:block.note_block.pling master @s ~ ~ ~ loud
+    /weather clear soon
+    /time add 5x
+    /weather clear 0
+    /execute if score @s kills matches 1...5 run say x
+}
+
+void words() {
+    /tag @s add tail#1
+    /gamemode survivl
+    /gamemode hardcore @a
+    /time set nooon
+    /function Test:Main/Names
+}
+
+void places() {
+    /tp @s ~ ~
+    /tp @s ~ ~ x
+    /tp @s ^ ~ ~
+    /tp @s ~  ~ ~
+    /setblock ~ ~ 0.5 stone
+    /teleport @s ~ ~ ~ ~
+    /teleport @s ~ ~ ~ ~ up
+    /forceload add ~
+}
+
+void nbt() {
+    /data merge entity @s NoAI:1b
+    /data merge entity @s {NoAI 1b}
+    /data merge entity @s {NoAI:}
+    /data merge entity @s {:1b}
+    /data merge entity @s {id:minecraft:stone}
+    /data merge entity @s {a:1 b:2}
+    /data merge entity @s {a:1}}
+    /data modify storage test:data list set value [1 2]
+}
+
+void selectors() {
+    /kill @x
+    /kill @e[type=cow]x
+    /kill @e[type]
+    /kill @e[typ=cow]
+    /kill @e[family=monster]
+    /tp @s @e[type=cow]
+    /gamemode creative @e
+    /kill my#name
+}
+
+void pasted(int amount) {
+    /effect give @s speed 10 ${LEVEL}
+    /kill ${WHO}
+    /effect give @s speed ${amount} 300
+    /scoreboard players set @s kills ${amount} more
+    /effect give @s speed 10 1 \
+        yes
+    const for (int i = 254; i < 258; i += 1) {
+        /effect give @s speed 10 ${i}
+    }
+    const if (LEVEL > 1000) {
+        /effect give @s speed 10 ${LEVEL}
+        /scorebord players set @s kills 0
+    }
+}

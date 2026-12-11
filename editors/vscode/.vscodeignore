@@ -1,6 +1,6 @@
-# Left out of the packaged extension.
+# Left out of the packaged extension. The libraries the extension needs at run time
+# stay in: `vsce` packs what `dependencies` lists and leaves `devDependencies` out.
 tests/**
-node_modules/**
 package-lock.json
 .vscodeignore
 *.vsix

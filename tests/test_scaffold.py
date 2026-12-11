@@ -40,6 +40,26 @@ def test_the_gitignore_names_the_output_folder(tmp_path: Path) -> None:
     assert "build/" in (tmp_path / "mypack" / ".gitignore").read_text(encoding="utf-8").split()
 
 
+def test_the_settings_file_shows_how_to_name_the_commands_of_mods(tmp_path: Path) -> None:
+    """The line is a comment at first. With its `#` removed it is a setting that works."""
+    root = tmp_path / "mypack"
+    create_project(root)
+    config = root / "beacon.toml"
+    text = config.read_text(encoding="utf-8")
+    line = '# mod_commands = ["power", "origin"]\n'
+    assert line in text
+    (root / "src" / "main.bcon").write_bytes(
+        b"void grant() {\n    /power grant @s mypack:tail\n}\n"
+    )
+    refused = build_project(root)
+    assert refused.pack is None
+    assert "Minecraft 1.21.1 has no command `power`" in render_all(refused.diagnostics)
+    config.write_bytes(text.replace(line, line.removeprefix("# ")).encode("utf-8"))
+    built = build_project(root)
+    assert built.pack is not None, render_all(built.diagnostics)
+    assert built.diagnostics == ()
+
+
 def test_the_namespace_can_be_given(tmp_path: Path) -> None:
     project = create_project(tmp_path / "Some Folder", "sky_wars")
     assert project.namespace == "sky_wars"

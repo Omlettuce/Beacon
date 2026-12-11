@@ -10,6 +10,7 @@ of a project, and where each thing you write ends up in the datapack.
 | `beaconmc init [path]` | Starts a project. |
 | `beaconmc build [path]` | Builds a project into a datapack. |
 | `beaconmc watch [path]` | Builds, then builds again each time a file changes. |
+| `beaconmc lsp` | Starts the language server. An editor runs this, not you. |
 | `beaconmc --version` | Prints the version. |
 | `beaconmc --help` | Lists the commands. `beaconmc build --help` and so on explain one. |
 
@@ -48,7 +49,9 @@ beaconmc build my_pack
 ```
 
 reads `beacon.toml`, every `.bcon` file under `src/` and the `data/` folder,
-and writes the datapack into the output folder. It ends with one line:
+and writes the datapack into the output folder. On the way it reads every
+Minecraft command in the source against the list of commands of Minecraft
+1.21.1, and reports one the game would refuse. It ends with one line:
 
 ```
 Built `my_pack` into build: 11 files (2 written, 9 unchanged).
@@ -69,6 +72,24 @@ that fails does not stop it. `Ctrl+C` does.
 
 Minecraft does not reload by itself: run `/reload` in the game after a
 build.
+
+### `beaconmc lsp`
+
+This is not a command to type. An editor runs it and talks to it, to show
+mistakes while a file is typed, to jump to where a name is declared, to say
+what a name is, and to complete names. It speaks the Language Server
+Protocol over standard input and output, and it writes nothing to disk.
+
+The extension for Visual Studio Code starts it by itself:
+[its page](../editors/vscode/README.md) says what it needs. Another editor
+that has a Language Server Protocol client can be told to run `beaconmc lsp`
+for `.bcon` files. Only Visual Studio Code has been tried.
+
+What it reports is what `beaconmc build` reports, for the text as it is in
+the editor, saved or not. A file under `src/` of a folder with a
+`beacon.toml` is checked with its whole project. Any other `.bcon` file is
+checked on its own: it cannot reach other files, and no command of a mod is
+known for it.
 
 ### Messages
 
@@ -102,6 +123,9 @@ For scripts that run `beaconmc`:
 | 1 | The build failed. |
 | 2 | The command was used wrongly, the folder has no `beacon.toml`, or `init` refused. |
 
+`beaconmc lsp` ends with 0 when the editor shut it down in order, and with 1
+when the editor went away without doing so.
+
 ## The folders of a project
 
 ```
@@ -125,9 +149,10 @@ output = "build"
 | `namespace` | yes | The first part of every function name: `my_pack:main/hello`. It uses `a-z`, `0-9` and `_`, and starts with a letter. `minecraft` is refused. |
 | `description` | no | The text Minecraft shows for the pack. Empty when left out. |
 | `output` | no | The folder the datapack is written to. `build` when left out. |
+| `mod_commands` | no | The commands that mods add, which the build lets through without reading them. None when left out. |
 
-Each value is text in quotes. A setting Beacon does not know is an error, so
-a misspelt name does not go unnoticed.
+The first three are text in quotes, and `mod_commands` is a list. A setting
+Beacon does not know is an error, so a misspelt name does not go unnoticed.
 
 **`output`** is a path from the project folder, or a full path. To build
 straight into a world, point it at a folder of its own inside the world's
@@ -140,6 +165,21 @@ output = "C:/Users/you/AppData/Roaming/.minecraft/saves/My World/datapacks/my_pa
 Write the path with forward slashes, also on Windows. The output folder
 cannot be the project folder, a folder around it, or a folder inside `src/`
 or `data/`.
+
+**`mod_commands`** is for packs that run on a modded game. The build knows
+the commands of Minecraft 1.21.1 and stops at any other, because Minecraft
+would not load the function. A mod's commands are named here by their first
+word, without the slash:
+
+```toml
+mod_commands = ["power", "origin", "resource"]
+```
+
+With that line, `/power grant @s my_pack:tail` and
+`/execute as @a run power grant @s my_pack:tail` build. Beacon does not know
+what follows the word `power`, so it writes the rest of such a command into
+the pack as it stands. The message for a command the build does not know
+shows the line to add.
 
 ## `src/`
 

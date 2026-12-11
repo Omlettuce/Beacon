@@ -24,6 +24,10 @@ description = "{namespace}, built with Beacon"
 # the path of a folder inside its `datapacks` folder instead, for example
 # "C:/Users/you/AppData/Roaming/.minecraft/saves/My World/datapacks/{namespace}".
 output = "{output}"
+
+# Commands that mods add. The build stops at a command Minecraft itself does
+# not have, unless its first word is listed here. Remove the `#` to use it.
+# mod_commands = ["power", "origin"]
 """
 
 _MAIN = """\

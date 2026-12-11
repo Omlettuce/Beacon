@@ -1,0 +1,6 @@
+namespace = "modcmd"
+description = "Commands that a mod adds, named in mod_commands"
+
+# `power`, `origin` and `resource` are commands of the Origins mod. `give` is
+# Minecraft's own, listed here as a mod would change it.
+mod_commands = ["power", "origin", "resource", "give"]

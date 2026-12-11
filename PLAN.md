@@ -53,22 +53,22 @@ Defaults chosen without asking; change any of them freely:
 | Decision | Choice |
 |---|---|
 | Project config file | `beacon.toml` |
-| `beacon.toml` keys | `namespace` (required), `description` (default: empty) and `output` (the build folder; default `build`). `output` is relative to the project or an absolute path, so it can point into a world's `datapacks` folder. Any other key is an error |
+| `beacon.toml` keys | `namespace` (required), `description` (default: empty), `output` (the build folder; default `build`) and `mod_commands` (a list of the commands mods add; default: none). `output` is relative to the project or an absolute path, so it can point into a world's `datapacks` folder. Any other key is an error |
 | Where the examples build | Each example sets `output = "build/<namespace>"` (owner, 2026-12-08), so the folder that goes into a world's `datapacks` folder already has a name of its own. The default, and what `beaconmc init` writes, is still `build` |
 | Namespace | Follows the rule for file names (`a-z`, `0-9`, `_`, starts with a letter). `minecraft` is refused |
 | Output folder | Cannot be the project folder, a folder around it, or inside `src/` or `data/` |
 | Stale files | The build writes `.beacon-manifest.json` into the output folder, listing its files. The next build removes the listed files it no longer makes. A file in the way that is not on the list and has different content stops the build; Beacon never overwrites or deletes a file it did not write |
 | Features planned for later | `recursive` is a build error that says it is kept for later. `const` and `import` were too, until milestone 5 built them. Nothing the compiler does not build yet is passed through as text |
 | No source files | A project without `.bcon` files builds (its `data/` folder is copied) with a warning |
-| Commands | `beaconmc build [path]`, `beaconmc watch [path]` and `beaconmc init [path] [--namespace NAME]`. Without a path each works on the current folder |
-| `beaconmc init` | Writes `beacon.toml`, `src/main.bcon` and a `.gitignore` that leaves out `build/`. The namespace is made from the folder's name (`My Pack` gives `my_pack`) unless `--namespace` gives one. It refuses a folder that already has a `beacon.toml`, never changes a file that is already there, and writes no `src/main.bcon` when `src/` already holds `.bcon` files |
+| Commands | `beaconmc build [path]`, `beaconmc watch [path]` and `beaconmc init [path] [--namespace NAME]`. Without a path each works on the current folder. `beaconmc lsp` is the language server, which an editor starts |
+| `beaconmc init` | Writes `beacon.toml`, `src/main.bcon` and a `.gitignore` that leaves out `build/`. The `beacon.toml` shows `mod_commands` as a comment. The namespace is made from the folder's name (`My Pack` gives `my_pack`) unless `--namespace` gives one. It refuses a folder that already has a `beacon.toml`, never changes a file that is already there, and writes no `src/main.bcon` when `src/` already holds `.bcon` files |
 | `beaconmc watch` | Builds, then looks at `beacon.toml`, `src/` and `data/` four times a second and builds again when a file was changed, added or removed. It waits until the files have stopped changing, keeps running after a build that failed, and stops on Ctrl+C. It is written with the standard library alone, so there is still no runtime dependency |
-| Exit codes | 0 built, `init` finished or `watch` stopped; 1 the build failed; 2 wrong usage, no `beacon.toml`, or `init` refused |
+| Exit codes | 0 built, `init` finished or `watch` stopped; 1 the build failed; 2 wrong usage, no `beacon.toml`, or `init` refused. `beaconmc lsp` ends with 0 after the editor's `shutdown` and `exit`, and with 1 when the editor went away without them |
 | What one build reports | Every mistake it can find in `beacon.toml` and the source files. The hand-written `data/` folder is only read, and the output folder only written, once those have no errors, so a problem there is reported by a later build |
 | A file that cannot be read or written | A build error like any other, at line 1 of the file, with the reason the system gave. For the output folder it points at `output` in `beacon.toml` and says that part of the pack may have been written |
 | Message format | `file:line:column: error: message`, then the source line with a marker under the problem, then an optional hint. Paths are relative to the project folder |
 | Packaging | Hatchling build backend; version `0.2.0` (`0.1.0` was the first release); no runtime dependencies. The source archive carries `src/`, `tests/`, `examples/` and `docs/`. `pip install -e ".[release]"` adds `build` and `twine`, which make and check the files for PyPI |
-| Editor support, as built | `editors/vscode/`: a TextMate grammar with tests of its own (`npm test` there). It is not part of the Python package. `tests/test_vscode.py` fails when a reserved word is missing from the grammar |
+| Editor support, as built | The language server is part of the compiler: `beaconmc lsp` reports what a build reports for the text in the editor, and answers go to definition, hover and completion. `editors/vscode/` is the Visual Studio Code extension: a TextMate grammar, and a few files of plain JavaScript that find `beaconmc` and start the server through Microsoft's `vscode-languageclient`. It has tests of its own (`npm test` there) and is not part of the Python package. `tests/test_vscode.py` fails when a reserved word is missing from the grammar, or when the extension's settings, command, files and page stop agreeing with each other |
 | Stability before 1.0 | Breaking changes allowed, each listed in a changelog |
 | Parser | Hand-written lexer and recursive descent |
 | Dependencies on Beet/Mecha | None in the core |
@@ -128,7 +128,7 @@ in `docs/language.md`. This section is the summary.
 | Reading through a selector | Needs a selector that matches one entity (`@s`, `@p`, `@r`, `@n`, or `limit=1`); anything else is a build error. Writing may go through any selector: `@a.rewards = 0` |
 | Values in other files | By folder path, like functions: `game.round.number`, and after the selector for per-entity values: `@s.game.players.lives` |
 | Names | Files, folders and functions use `a-z`, `0-9` and `_` and start with a letter. Variables, constants and per-entity values may also use capitals. None of them can be a reserved word |
-| Calling Beacon functions from commands | By the generated path, `/function <namespace>:<file path>/<name>`. The compiler does not check names inside raw commands |
+| Calling Beacon functions from commands | By the generated path, `/function <namespace>:<file path>/<name>`. The compiler does not check names inside raw commands, also now that it checks their shape |
 | `${...}` on in-game values | May hold any `int` or `bool` expression in v0.1. A `bool` is inserted as `1` or `0` |
 | Long commands | A command continues on the next line only after a backslash at the end of the line. An open `{` or `[` does not continue a command; that rule was agreed first and then dropped. A command line cannot end with a comment |
 | Plain text in commands | `\${` means the two characters `${`, not the start of an insertion |
@@ -157,8 +157,38 @@ of these from options that were shown with code.
 | `import` | `import game.players` lets a file write `players.` for `game.players.`, and `import game.players as p` gives the file a name of the writer's choosing. The full path keeps working |
 | `${...}` outside commands | Works in the header of a block, in a Minecraft test, in a selector and in the move of a loop. A constant is pasted in while building. An in-game value turns the `execute` line into a macro, the way a command with `${...}` is built today |
 
-The smaller points that had to be filled in to build these are items 27 and
-up in section 10 of `docs/language.md`.
+The smaller points that had to be filled in to build these are items 27 to
+82 in section 10 of `docs/language.md`.
+
+### Settled for tasks 8.1, 9.1 and 9.2 (2026-12-11)
+
+The owner chose each of these from options, before the work on the check of
+raw commands and on the language server began.
+
+| Decision | Choice |
+|---|---|
+| Where the list of commands comes from | The file `commands/data.min.json` of [misode/mcmeta](https://github.com/misode/mcmeta) at the tag `<version>-summary`. It is what Minecraft's own data generator writes. The file is kept in the package, unchanged, as `targets/<version>.commands.json` (125 KB for 1.21.1), so a build needs neither the network nor Java. The other options were to run the data generator on each machine, and to write the tree by hand |
+| Its licence | mcmeta has no `LICENSE` file and states no licence. Its README says the data was made with Mojang's data generator and public API. The owner was told this and chose to ship the file. Not read: the Minecraft EULA, whose page did not load on three tries. Mecha, which is MIT, ships a file of the same kind in its package. PrismarineJS/minecraft-data is MIT but has no command tree for 1.21.1 |
+| A raw command the game would refuse | A build error, not a warning: Minecraft does not load a function file with one such line in it |
+| Commands of mods | A project lists them in `beacon.toml`: `mod_commands = ["power", "origin", "resource"]`. A command that starts with a listed word, at the start of a line or after `run`, is not read. The other options were a warning for every unknown command, and a marker on each line |
+| Language server | Written with the standard library alone: the message loop is hand-written, and the server is started with `beaconmc lsp`. The other option was the library pygls, which would have been the first runtime dependency |
+
+The smaller points of the command check are items 83 to 93 in section 10 of
+`docs/language.md`.
+
+Chosen while the language server and the extension were built, and not put
+to the owner one by one. Each can be changed without touching the others.
+
+| Point | Choice |
+|---|---|
+| What is checked together | A file under `src/` of the nearest folder with a `beacon.toml` is checked with that whole project, exactly as a build checks it, with the editor's unsaved text in place of the files on disk. Any other `.bcon` file is checked on its own, as the only file of a project with no `beacon.toml`: it cannot reach other files and no command of a mod is known for it |
+| When it is checked | After a change, once no further message from the editor is waiting. The whole project is checked again each time; nothing is kept from the check before |
+| What the editor sends | The whole text of a file after each change, not the changed part. Places are counted in UTF-16 units, or in characters when the editor offers UTF-32 |
+| Where the messages go | To every file that has one, open or not, also `beacon.toml` and files under `data/`. The hint is the second line of the message |
+| Completion | Names that can be used at the place: variables and parameters in reach, what the file declares, short names from `import`, the files and folders of `src/`, what a file holds after a path such as `game.round.`, per-entity values after a selector and its dot, and the reserved words but `recursive`. Inside a raw command only within `${...}`. Nothing from Minecraft's command tree yet |
+| The client library | `vscode-languageclient` 12.0.0, MIT, from Microsoft. It needs Visual Studio Code 1.91, so the extension asks for that now (it was 1.75). The library and what it needs are packed into the `.vsix` as they are, with no bundler, which takes the package from 8 KB to about 850 KB |
+| Finding `beaconmc` | The setting `beacon.server.path` when it is filled in, else the folders of the `PATH`. The folder that is open is never searched, and a folder that is not trusted cannot set the path. Before the server is started, `beaconmc lsp --help` is run once: a version from before the language server ends that with a usage error, and the extension then says to update |
+| In a browser | The extension has an entry for the web that does nothing, so that the colours still load on vscode.dev. This was not tried |
 
 Illustration of the decisions above (full programs are in `examples/`):
 
@@ -229,20 +259,34 @@ is where a capability table will be consulted. The IR itself leans on two
 things older versions do not have, macro functions (1.20.2) and `return run`
 (1.20.3). Lowering will need another way to write those for older targets.
 
+Also for milestone 8, in the command check: what differs between versions is
+read from the target's data (the tree, the selector's letters and tests, the
+lists of words), but how each kind of value is measured is written in
+`commandcheck.py`, as 1.21.1 reads it. A particle is one piece there
+(`dust{color:[1,0,0],scale:1}`), which holds since 1.20.5. Before that its
+options were separate words. A version that reads a kind of value
+differently needs that put into its data file first.
+`scripts/refresh_targets.py <version>` fetches a version's tree and compares
+its pack format; the `.toml` file is still written by hand.
+
 | Module in `src/beaconmc/` | Stage |
 |---|---|
 | `source.py`, `diagnostics.py` | Source files, positions, errors and how they are printed |
 | `project.py`, `naming.py` | `beacon.toml`, finding `.bcon` files, the rules for names |
 | `lexer.py`, `syntax.py`, `parser.py` | Tokens, the syntax tree, the parser with error recovery. The lexer reads the text of a `json` file as one token, from its `{` to the matching `}`, and splits a command, a header, a test, a move and a selector into plain text and `${...}` parts |
 | `declarations.py` | The project-wide table of functions, top-level variables, constants and per-entity values; names declared twice; the short names each file gives with `import`, and the mistakes in those lines |
-| `analysis.py`, `checked.py` | Name lookup, scopes and types; everything that is worked out while building (constants, text, `const for`, `const if`, the text of JSON files); the checked tree, in which every name is resolved and every expression has a type |
+| `analysis.py`, `checked.py` | Name lookup, scopes and types; everything that is worked out while building (constants, text, `const for`, `const if`, the text of JSON files); the checked tree, in which every name is resolved and every expression has a type; when asked, a record of each name in the source with where it is declared, which the language server reads |
 | `jsontext.py` | The check that the text of a `json` file is JSON, written by hand so that a mistake is reported in plain words at its own character |
 | `callgraph.py` | Which function calls which; the recursion check |
 | `ir.py`, `lower.py` | The IR with its text dump and its checker; checked tree to IR. A line that inserts a value from the game is put into a macro function here |
 | `commands.py` | IR instructions to command text for 1.21.1 |
-| `target.py`, `targets/` | Per-version data: the pack format, the function folders, the folder of each kind of JSON file, and the folder names the version no longer reads |
+| `target.py`, `targets/` | Per-version data: the pack format, the function folders, the folder of each kind of JSON file, the folder names the version no longer reads, the letters and tests of a selector, the values that are one word from a fixed list, and, in a file of its own, the version's command tree |
+| `commandtree.py` | Reading a version's command tree, as Minecraft's data generator writes it, into nodes: fixed words and values, what reads each value, where a command may end, and where a node carries on elsewhere in the tree |
+| `commandcheck.py` | Reading one raw command against that tree the way the game does, and saying where it stops fitting. It knows what a number, a selector, a position, NBT, a name, a time and a range look like. Every other kind of value is only measured. The analysis stage calls it for each command, after the constants are pasted in |
 | `emit.py` | The pack in memory, with the JSON files the source declares; copying `data/`, merging tags, writing and cleaning the output folder |
-| `compiler.py`, `cli.py` | The whole pipeline; the `beaconmc` command |
+| `compiler.py`, `cli.py` | The whole pipeline; the `beaconmc` command. `check_project` and `check_source` run it for an editor: everything a build reports, with the editor's text laid over the files, nothing written, and a list of what each name in the source stands for |
+| `lsp.py` | The wire format of the Language Server Protocol, by hand: reading and writing messages, the loop that passes them to the server and lets it check once the editor is quiet, places counted as the protocol counts them, file addresses |
+| `server.py` | The language server: which files are checked together, the messages for each file, go to definition, what a name is, completion |
 | `scaffold.py`, `watch.py` | The files `beaconmc init` writes; noticing changed files for `beaconmc watch` |
 
 ## How constructs become commands
@@ -651,3 +695,113 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   - Whether 0.1.0 is on pypi.org was never checked from here. If it was
     uploaded with a token from test.pypi.org, it is on TestPyPI only. Its
     two files are still in `dist/`.
+- Version data for commands (8.1) and the check of raw commands (9.2) were
+  built on 2026-12-11 and 2026-12-12, out of milestone order and by the
+  owner's choice: 9.2 needs 8.1, so 8.1 was done first. The rest of
+  milestone 8 is not started. Nothing of this was committed when this was
+  written.
+  - 8.1: the tree of 1.21.1 is `targets/1.21.1.commands.json`, 125,209
+    bytes, with 83 commands. `python scripts/refresh_targets.py 1.21.1`
+    fetched it, read it with the compiler's own reader, and found the pack
+    format 48 of `1.21.1.toml` confirmed by mcmeta's list of versions. A
+    second download with another tool gave the same bytes. The wheel was
+    built once to see that the file is in it.
+  - 9.2: every raw command is read against the tree in the analysis stage,
+    after the constants and the text are pasted in. A mistake is reported at
+    its own word in the source, also on a continued line and after a `\${`;
+    one inside pasted text is reported at the `${...}`, with the finished
+    command in the hint. The lexer now keeps, for each character of a
+    command, where it is in the file.
+  - What the check knows the form of: whole and decimal numbers with the
+    limits the tree gives, `true` and `false`, selectors, positions and
+    rotations, NBT, names with a namespace, times, ranges of whole numbers,
+    words from a fixed list, and single words such as an objective. What it
+    only measures: JSON text, blocks and items with their states and
+    components, NBT paths, particles, item slots, scoreboard criteria and
+    display slots, and the values of a selector's tests. Adding those is
+    what is left of "added gradually" in task 9.2.2, which was ticked for
+    the three kinds it names.
+  - Not checked, and not planned in 9.2: headers, tests, moves and selectors
+    outside raw commands, which would be read against the `execute` part of
+    the same tree; whether a named thing exists; and which commands a
+    function may run, which the tree does not say.
+  - One change can stop a program that built with 0.2.0: a command the
+    check refuses. It is marked **Breaking** in the changelog. A project
+    for a modded game needs `mod_commands` from now on.
+  - Where the facts about Minecraft came from. From the tree: the commands,
+    their words, where a value stands, and the limits of numbers. From the
+    Minecraft Wiki, read on 2026-12-11: the six selector letters and the 21
+    selector tests of Java Edition, the game modes, that `^` cannot be mixed
+    with `~` or plain numbers, that a block position needs whole numbers,
+    the nine operations, `eyes` and `feet`, the heightmap words, the forms
+    of a range, and that a function file with a line the game cannot read
+    does not load. Written from memory and not looked up: the characters a
+    name with a namespace may have, the 16 colours and `reset`, the units of
+    a time, and the rule that a time has a least value. A wrong fact of the
+    last kind would show as a command that is refused here and accepted by
+    the game.
+  - How it was tried: all 314 raw commands in `examples/`,
+    `tests/cases/projects/`, `docs/` and the extension's test files were
+    read by the check, and none was refused. About 150 commands written by
+    hand for 1.21.1 are accepted and about 80 wrong ones are refused at
+    the expected word; both lists are in `tests/test_commandcheck.py`. No
+    command was run in Minecraft for this, so "the game accepts it" rests
+    on the tree and on the sources above.
+  - Tests: the error file `raw_commands` with one command for each message;
+    the projects `raw_commands`, `mod_commands` and
+    `mod_commands_with_mistakes`, whose packs were read against their
+    sources; unit tests for the tree reader, the check, the target data,
+    the setting, the lexer's positions and the refresh script; one tested
+    example in section 1 of `docs/guide.md`.
+- The language server (9.1) was built on 2026-12-12, with tasks 8.1 and 9.2
+  ticked the same day. It was not committed when this was written, and it is
+  not released: the version is still `0.2.0`.
+  - What it is: `beaconmc lsp` reads the editor's messages from standard
+    input and answers on standard output. `lsp.py` is the wire format and
+    the loop, `server.py` the answers. For it the compiler gained
+    `check_project` and `check_source`, which run everything a build reports
+    without writing; `load_project` takes the text an editor holds in place
+    of the files on disk; and the analysis stage records, when asked, each
+    name in the source with where it is declared. The extension's own code
+    is `extension.js`, `lib/` and `web.js` in `editors/vscode/`.
+  - The points that were chosen while building it are in the table under
+    "Settled for tasks 8.1, 9.1 and 9.2". The owner chose only that the
+    server uses the standard library alone.
+  - Tried in the real editor, on this machine: Visual Studio Code 1.150.0
+    was started with a separate, empty profile and the extension loaded from
+    `editors/vscode/`, with a script that drove it. A file with a misspelt
+    function showed the build's message under the right five characters.
+    Typing the correction, without saving, took the message away. Go to
+    definition found the function, the text at its name was its
+    declaration, and completion offered the file's names and the words of
+    the language. A setting typed wrongly into `beacon.toml` was reported
+    there. The restart command stopped the server and the messages came
+    back. With a `PATH` that has no `beaconmc`, the extension still started,
+    showed no messages, and the restart command did not fail. No server
+    process was left running afterwards.
+  - Not tried: the warning the extension shows when `beaconmc` is missing or
+    too old was not seen on screen, only its code was run with stand-ins.
+    A real `beaconmc` 0.2.0 was not put in front of the extension; what the
+    extension relies on, that an unknown command ends with exit code 2 and
+    `beaconmc lsp --help` with 0, is in `tests/test_cli.py`. The packaged
+    `.vsix` was built (414 files, 848 KB) but not installed. Visual Studio
+    Code older than 1.150, on Linux or macOS, or in a browser was not tried,
+    and neither was any other editor. CI has not run any of this.
+  - Tests: 1867 pass and 1 is skipped, under Python 3.12, 3.13 and 3.14 on
+    this machine, with Ruff and Pyright clean. `tests/test_lsp.py` covers
+    the wire format, the loop and how places are counted;
+    `tests/test_server.py` each thing the server answers, and three tests
+    that start the real command as a process; `tests/test_check.py` the two
+    check functions and what is recorded for each kind of name. In
+    `editors/vscode/`, `npm test` runs the six grammar files and 30 tests of
+    the code that finds and starts the server.
+  - Left for the owner at the next release: the version numbers, a new
+    version of the extension on the Marketplace, and a look at the
+    extension in their own editor. Until Beacon with `beaconmc lsp` is on
+    PyPI, a published extension would tell everyone who has 0.2.0 to update
+    to a version that does not exist yet, so the two belong in one release,
+    Beacon first.
+  - What could follow: completion inside raw commands from the command
+    tree; rename and "find all references", for which the record of names
+    is already there; one bundled file for the extension in place of 414;
+    a test that starts Visual Studio Code in CI.

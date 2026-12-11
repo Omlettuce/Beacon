@@ -355,9 +355,9 @@ in `PLAN.md`.
 
 ## Milestone 8: More versions
 
-- [ ] **8.1 Version data** (needs 2.10)
-  - [ ] 8.1.1 Choose the data source for pack formats and command trees, and check its licence
-  - [ ] 8.1.2 Script that refreshes the data files
+- [x] **8.1 Version data** (needs 2.10)
+  - [x] 8.1.1 Choose the data source for pack formats and command trees, and check its licence
+  - [x] 8.1.2 Script that refreshes the data files
 - [ ] **8.2 Capability table** (needs 8.1, 3.18)
   - [ ] 8.2.1 List every Minecraft feature the lowering relies on (macros, `return`, folder names, `pack.mcmeta` fields)
   - [ ] 8.2.2 Record which versions have each one
@@ -375,14 +375,14 @@ in `PLAN.md`.
 
 ## Milestone 9: Polish
 
-- [ ] **9.1 Language server** (needs 3.7, 4.5)
-  - [ ] 9.1.1 Server that reports errors as you type
-  - [ ] 9.1.2 Go to definition and hover
-  - [ ] 9.1.3 Completion for names and keywords
-  - [ ] 9.1.4 VS Code extension starts the server
-- [ ] **9.2 Checking raw commands against the target version** (needs 3.1, 8.1)
-  - [ ] 9.2.1 Command names and structure
-  - [ ] 9.2.2 Arguments such as selectors, positions and NBT, added gradually
+- [x] **9.1 Language server** (needs 3.7, 4.5)
+  - [x] 9.1.1 Server that reports errors as you type
+  - [x] 9.1.2 Go to definition and hover
+  - [x] 9.1.3 Completion for names and keywords
+  - [x] 9.1.4 VS Code extension starts the server
+- [x] **9.2 Checking raw commands against the target version** (needs 3.1, 8.1)
+  - [x] 9.2.1 Command names and structure
+  - [x] 9.2.2 Arguments such as selectors, positions and NBT, added gradually
 - [ ] **9.3 Optimiser** (needs 3.17)
   - [ ] 9.3.1 Inline generated functions that are used once
   - [ ] 9.3.2 Fold constant arithmetic
