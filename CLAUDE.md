@@ -33,9 +33,10 @@ one-line macro function. The `tail` example uses all of it but values from
 the game in a header (5.8). The version is `0.2.0`, and the owner said on
 2026-12-11 that it is uploaded to PyPI (5.10), which was not checked from
 here. Commit `2589d7e` is tagged `v0.2.0`, and `main` and the tag were
-pushed to GitHub on 2026-12-11. Left, all the owner's: a GitHub release for
-the tag, and version 0.2.0 of the extension on the Marketplace; `PLAN.md`
-has the list. In Minecraft the owner ran the `tail` pack and four functions
+pushed to GitHub on 2026-12-11. The owner said the same day that the
+GitHub release for the tag is published and that version 0.2.0 of the
+extension is on the Marketplace; neither was checked from here. In
+Minecraft the owner ran the `tail` pack and four functions
 of the test project `insertion_outside_commands` (`tests`, `headers`,
 `moves` and `selectors`), and each did what its source says. That shows the
 macro lines of a test, a header and a move at work. A selector with a value
