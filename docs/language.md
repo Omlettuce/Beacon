@@ -1,12 +1,13 @@
 # Beacon language reference (draft)
 
-This is the working definition of the Beacon language for v0.1, which targets
-Minecraft Java Edition 1.21.1. It records what was agreed in milestone 1.
+This is the working definition of the Beacon language as of version 0.2,
+which targets Minecraft Java Edition 1.21.1. It records what was agreed in
+milestones 1 and 5.
 
 To learn the language, start with [getting started](getting-started.md) and
 [the guide](guide.md). This page is the exact definition they are built on.
 
-The compiler builds all of it (milestone 3). Every part of the language has a
+The compiler builds all of it. Every part of the language has a
 small project under `tests/cases/projects/` with the pack it builds, and every
 error message has a test under `tests/cases/errors/`. What has and has not
 been run in Minecraft itself is listed in section 7 of `docs/output.md`.
@@ -15,9 +16,8 @@ Parts marked **(after v0.1)** describe features that are planned but are not
 in the first release. Using one is a build error that says so.
 
 Constants, `const for`, `const if`, text (the type `string`), `import`,
-JSON files (`json`) and `${...}` outside commands are newer than version
-0.1.0. The compiler builds them (milestone 5) and they are part of the next
-release. They are in sections 2.5, 2.8, 3.1, 3.3 and 6.
+JSON files (`json`) and `${...}` outside commands are new in version 0.2.0
+(milestone 5). They are in sections 2.5, 2.8, 3.1, 3.3 and 6.
 
 The last section, "Details this draft filled in", lists the points that follow
 from the agreed decisions but were not each confirmed by the owner. Review
@@ -1058,11 +1058,9 @@ parameters reads them from scores that the caller would have to set by hand
 
 ## 8. Planned after v0.1
 
-The build-time features were agreed on 2026-12-11 and are being built in
-milestone 5. Each one moves into the sections above when the compiler builds
-it. Until then, using it is a build error. Constants, `const for`,
-`const if`, text, `import`, JSON files and `${...}` outside commands have
-moved (sections 2.5, 2.8, 3.1, 3.3 and 6), which is all of them.
+The build-time features were agreed on 2026-12-11 and built in milestone 5.
+They are in the sections above (2.5, 2.8, 3.1, 3.3 and 6) and in version
+0.2.0. What is still planned:
 
 | Feature | Agreed form |
 |---|---|

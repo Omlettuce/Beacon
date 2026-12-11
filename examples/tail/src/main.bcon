@@ -2,7 +2,7 @@
 #
 # Everything that is fixed while the pack is built is used here: constants,
 # text, `const for`, `const if`, `import`, a JSON file, and `${...}` in the
-# header of a block. All of it is newer than version 0.1.0.
+# header of a block. All of it needs version 0.2.0 or newer.
 #
 # Give yourself a tail with: /function tail:main/attach
 # Remove it with:            /function tail:main/detach

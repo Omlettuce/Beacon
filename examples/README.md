@@ -12,8 +12,8 @@ beaconmc build examples/hello
 
 writes the datapack into `examples/hello/build/hello/`. Each example builds
 into a folder named for its namespace, inside its `build/` folder, so the
-folder can go into a world as it is. `tail/` needs a compiler newer than
-version 0.1.0.
+folder can go into a world as it is. `tail/` needs version 0.2.0 or
+newer.
 
 The language they are written in is defined in `docs/language.md`.
 

@@ -47,10 +47,10 @@ execute if score #main:dash.if-0 hello.vars matches 1 run function hello:_beacon
 execute if score #main:dash.if-0 hello.vars matches 0 run function hello:_beacon/main/dash/else-0
 ```
 
-**Status.** Version 0.1 is the first release. It builds packs for Minecraft
+**Status.** Version 0.2 is the current release. It builds packs for Minecraft
 Java Edition 1.21.1.
 
-## What is in version 0.1
+## What is in the language
 
 - `int` and `bool` variables, kept in scores, with ordinary sums and
   comparisons
@@ -68,7 +68,7 @@ Java Edition 1.21.1.
 
 ## Worked out while the pack is built
 
-These are newer than version 0.1.0 and are in the next release.
+These are new in version 0.2.
 
 - constants: `const int SEGMENTS = 6`, and text such as
   `const string TAG = "tail"`
@@ -141,7 +141,7 @@ world.
 - [Commands and settings](https://github.com/Omlettuce/Beacon/blob/main/docs/commands.md):
   `beaconmc`, `beacon.toml`, the folders of a project
 - [Known limits](https://github.com/Omlettuce/Beacon/blob/main/docs/limits.md):
-  what version 0.1 cannot do
+  what Beacon cannot do yet
 - [Language reference](https://github.com/Omlettuce/Beacon/blob/main/docs/language.md)
   and [what the built datapack looks like](https://github.com/Omlettuce/Beacon/blob/main/docs/output.md):
   the exact rules
@@ -164,8 +164,8 @@ There is an extension for Visual Studio Code that colours `.bcon` files, in
 ## Helping
 
 Bug reports and ideas are welcome as
-[issues](https://github.com/Omlettuce/Beacon/issues). Pull requests open
-after version 0.1 is published.
+[issues](https://github.com/Omlettuce/Beacon/issues), and so are pull
+requests. For a change to the language itself, open an issue first.
 [CONTRIBUTING.md](https://github.com/Omlettuce/Beacon/blob/main/CONTRIBUTING.md)
 says what helps most, and how to set up the project to work on the compiler
 itself. The plan and the task list are in

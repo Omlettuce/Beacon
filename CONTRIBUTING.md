@@ -1,17 +1,9 @@
 # Contributing to Beacon
 
-Thank you for looking. Beacon is before its first release, and for now help
-is taken in one form only.
+Thank you for looking. Beacon is young, and help is welcome as issues and
+as pull requests.
 
-## Before version 0.1: issues and discussion only
-
-**Pull requests are not accepted yet.** The language is still being designed
-against the example programs in `examples/`, and a change to the compiler
-often follows from a decision about the language that has to be made first.
-A pull request opened before version 0.1 will be closed with a pointer to this
-file, however good it is. Pull requests open after version 0.1 is published.
-
-What helps most right now:
+## What helps most
 
 - **Report something that went wrong.** A build that fails when it should not,
   a pack that does the wrong thing in the game, or a message that did not help
@@ -46,10 +38,25 @@ Show the `.mcfunction` commands you would write by hand today, and then how
 you would like to write it in Beacon. A suggestion that comes with a real use
 is much easier to decide on.
 
+## Pull requests
+
+Pull requests are open since version 0.1 was published.
+
+- **A fix can come straight as a pull request**: a bug in the compiler, a
+  message that could be clearer, a missing test, a mistake in the
+  documentation.
+- **A change to the language needs an issue first.** New syntax, a new
+  feature, or a change to what a program builds follows from a decision
+  about the language, and that decision is made before the code is written.
+  A pull request that brings its own syntax without one will be pointed
+  back to an issue, however good it is.
+- **The four checks below have to pass**, and a change someone using Beacon
+  would notice gets a line in `CHANGELOG.md` under "Unreleased". A new
+  feature or message gets a test, as every one so far has.
+
 ## Working on the code yourself
 
-You are free to fork the repository and experiment; the licence is MIT.
-`PLAN.md` describes how the compiler is put together.
+The licence is MIT. `PLAN.md` describes how the compiler is put together.
 
 Python 3.12 or newer is needed. On Windows (PowerShell):
 

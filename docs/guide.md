@@ -686,8 +686,8 @@ void start() {
 function mypack:game/round/start
 ```
 
-**`import`** gives a file a shorter name for another file. It is newer than
-version 0.1.0 and is in the next release.
+**`import`** gives a file a shorter name for another file. It is new in
+version 0.2.
 
 ```bcon
 # src/main.bcon
@@ -830,8 +830,7 @@ uses.
 
 ## 16. Constants, and what is done while building
 
-Constants, `const for`, `const if` and text are newer than version 0.1.0.
-They are in the next release.
+Constants, `const for`, `const if` and text are new in version 0.2.
 
 A **constant** is a name for a number, for `true` or `false`, or for a piece
 of text, that is fixed when the pack is built.
@@ -1109,7 +1108,7 @@ To show a value from the game, put it in the command: `/say steps: ${steps}`.
 
 ## 17. JSON files
 
-`json` is newer than version 0.1.0. It is in the next release.
+`json` is new in version 0.2.
 
 A datapack is more than functions. Predicates, tags, loot tables and
 advancements are JSON files. A small one can stand in the source file, next
@@ -1206,8 +1205,7 @@ as a tag under `minecraft`.
 
 ## 18. Values in headers, tests, selectors and moves
 
-`${...}` outside commands is newer than version 0.1.0. It is in the next
-release.
+`${...}` outside commands is new in version 0.2.
 
 A command is not the only text that goes to Minecraft. The header of a
 block, a test, the selector in front of a per-entity value and the move of a

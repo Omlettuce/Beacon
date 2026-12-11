@@ -2,7 +2,7 @@
   "name": "beacon-language",
   "displayName": "Beacon Datapack Language",
   "description": "Syntax highlighting for Beacon, a small language that builds Minecraft datapacks",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "Omlettuce",
   "license": "MIT",
   "repository": {

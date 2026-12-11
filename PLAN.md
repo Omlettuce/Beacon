@@ -45,7 +45,7 @@ Decided by the owner on 2026-12-07.
 | Source file extension | `.bcon` |
 | Documentation | Markdown in the repo: README plus a `docs/` folder |
 | Documentation pages | For people who write datapacks: `docs/getting-started.md`, `docs/guide.md`, `docs/commands.md` and `docs/limits.md`. The exact rules stay in `docs/language.md` and `docs/output.md`. An example on a page is a whole source file, marked so that `tests/test_docs.py` builds it and compares the output and messages the page shows with the compiler's |
-| Contributions before v0.1 | Issues and discussion only; pull requests open after v0.1 |
+| Contributions | Before v0.1: issues and discussion only. Since 0.1.0 was released, pull requests are open (owner, 2026-12-11): a fix can come straight as one, a change to the language needs an issue first |
 | Licence | MIT (already in the repo) |
 
 Defaults chosen without asking; change any of them freely:
@@ -67,7 +67,7 @@ Defaults chosen without asking; change any of them freely:
 | What one build reports | Every mistake it can find in `beacon.toml` and the source files. The hand-written `data/` folder is only read, and the output folder only written, once those have no errors, so a problem there is reported by a later build |
 | A file that cannot be read or written | A build error like any other, at line 1 of the file, with the reason the system gave. For the output folder it points at `output` in `beacon.toml` and says that part of the pack may have been written |
 | Message format | `file:line:column: error: message`, then the source line with a marker under the problem, then an optional hint. Paths are relative to the project folder |
-| Packaging | Hatchling build backend; version `0.1.0` (it was `0.1.0.dev0` until the first release was prepared); no runtime dependencies. The source archive carries `src/`, `tests/`, `examples/` and `docs/`. `pip install -e ".[release]"` adds `build` and `twine`, which make and check the files for PyPI |
+| Packaging | Hatchling build backend; version `0.2.0` (`0.1.0` was the first release); no runtime dependencies. The source archive carries `src/`, `tests/`, `examples/` and `docs/`. `pip install -e ".[release]"` adds `build` and `twine`, which make and check the files for PyPI |
 | Editor support, as built | `editors/vscode/`: a TextMate grammar with tests of its own (`npm test` there). It is not part of the Python package. `tests/test_vscode.py` fails when a reserved word is missing from the grammar |
 | Stability before 1.0 | Breaking changes allowed, each listed in a changelog |
 | Parser | Hand-written lexer and recursive descent |
@@ -457,14 +457,13 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     repository moved, so its links name the old address. They change when a
     new version of the extension is uploaded; the same version number cannot
     be uploaded twice.
-  - `CONTRIBUTING.md` is headed "Before version 0.1: issues and discussion
-    only" and says pull requests open once 0.1 is published. The owner
-    decides what it says from then on.
+  - `CONTRIBUTING.md` and `README.md` said pull requests open once 0.1 is
+    published. The owner opened them on 2026-12-11, and both pages say so
+    now: a fix can come straight as a pull request, a change to the language
+    needs an issue first.
   - `docs/language.md` and `docs/output.md` still say "draft" in their
     titles. Section 10 of the reference lists 82 details the owner has not
     confirmed one by one. Items 27 to 82 are from milestone 5.
-  - The development environment still reports `0.1.0.dev0` for
-    `beaconmc --version` until `pip install -e ".[dev]"` is run again.
 - Milestone 5 (build-time features) was started on 2026-12-11, before the
   release of 0.1.0 and by the owner's choice, on the branch `milestone-5`.
   `main` stays at the commit the release is tagged from.
@@ -572,6 +571,55 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     what is worked out while building, with a tested example, and the guide
     points to section 18 from the sections on tests, loops, blocks and
     per-entity values.
-  - Left in milestone 5: the release (5.10). The version number of that
-    release has not been chosen, which is the owner's. The pages say "newer
-    than version 0.1.0" and "in the next release" until it is.
+  - All of milestone 5 is committed on the branch `milestone-5`, in three
+    commits: the features, the note that 0.1.0 is released, and the
+    preparation of 0.2.0. None of them is pushed.
+- Prepared for the release of milestone 5 (5.10) on 2026-12-11. The owner
+  chose that day to prepare the files before trying the packs in Minecraft,
+  and to try them before the upload.
+  - The version is `0.2.0`: in `pyproject.toml`, and for the Visual Studio
+    Code extension in its `package.json` and `package-lock.json`. The
+    changelog entry is headed `0.2.0 - 2026-12-11` with an empty
+    "Unreleased" above it. If the upload happens on another day, change the
+    date. The pages say "new in version 0.2" where they said "newer than
+    version 0.1.0" and "in the next release".
+  - `dist/` holds `beaconmc-0.2.0-py3-none-any.whl` and
+    `beaconmc-0.2.0.tar.gz`, next to the two files of 0.1.0, which were left
+    where they were. Both new files pass `twine check`. Upload only the new
+    ones: `twine upload dist/beaconmc-0.2.0*`.
+  - The check of 4.9.1 was run on that wheel with Python 3.12, 3.13 and
+    3.14: installed into an empty environment, it built all nine examples
+    into exactly their `expected/` packs. The 25 files of the package in the
+    wheel are the same, byte for byte, as in `src/` and in the source
+    archive. The tests in the unpacked source archive pass against its own
+    copy of the compiler (1283 passed; the 54 skipped are the ones that need
+    files which are only in the repository).
+  - The four checks pass on the prepared tree, and the tests also pass
+    under Python 3.13 and 3.14 (1336 passed, 1 skipped). The extension's
+    six grammar test files pass, and `npm run package` makes
+    `editors/vscode/beacon-language-0.2.0.vsix`.
+  - CI has not run for any of this: the commits are not pushed.
+- Not done in milestone 5 yet (5.10, the owner's):
+  - Try the packs in Minecraft 1.21.1 before the upload. The table in
+    `examples/README.md` has three rows for the `tail` pack. For `${...}` on
+    a value from the game in a header, a test, a move or a selector, the
+    pack to load is `tests/cases/projects/insertion_outside_commands/expected`;
+    its source next to it says what each function does. A file built after
+    any later change is another file: run the check again before uploading
+    it.
+  - When that has been done, take the lines that say milestone 5 was not
+    run in the game out of `docs/limits.md` ("How far it has been tested"),
+    section 7 of `docs/output.md`, section 18 of `docs/guide.md`, the JSON
+    part of `docs/limits.md` and `examples/README.md`, or change them to
+    what was seen.
+  - Merge `milestone-5` into `main` and push it. The links on the PyPI page
+    point at the pages on `main`, so they show the old pages until then.
+  - Upload the two new files in `dist/` to PyPI, tag the commit they were
+    built from as `v0.2.0`, and publish a GitHub release for it with the
+    changelog entry.
+  - Upload version 0.2.0 of the extension to the Marketplace. Its grammar
+    learned `string`, `import`, `json` and text in quotes in milestone 5,
+    and its page there still links to the repository's old address.
+  - `origin` in this checkout still names `WHYBRUHHH/Beacon`.
+    `git remote set-url origin https://github.com/Omlettuce/Beacon.git`
+    points it at the new address.

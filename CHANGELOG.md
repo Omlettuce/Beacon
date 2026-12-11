@@ -11,6 +11,12 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-11
+
+What can be worked out while the pack is built: constants, text, loops and
+choices that leave only their result in the pack, shorter names across files,
+JSON files in the source, and `${...}` in more places.
+
 ### Added
 
 - Constants: `const int SEGMENTS = 6`, at the top level of a file or inside a

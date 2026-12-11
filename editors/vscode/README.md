@@ -46,7 +46,7 @@ newer is needed:
 cd editors/vscode
 npm install
 npm run package
-code --install-extension beacon-language-0.1.0.vsix
+code --install-extension beacon-language-0.2.0.vsix
 ```
 
 The last step can also be done inside Visual Studio Code: open the Extensions

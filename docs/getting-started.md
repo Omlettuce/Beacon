@@ -271,6 +271,6 @@ files. [Its page](../editors/vscode/README.md) says how to install it.
   time.
 - [Commands and settings](commands.md) covers `beaconmc`, `beacon.toml` and
   the folders of a project.
-- [Known limits](limits.md) lists what version 0.1 cannot do.
+- [Known limits](limits.md) lists what Beacon cannot do yet.
 - [The example projects](../examples/README.md) are whole programs to read
   and build.
