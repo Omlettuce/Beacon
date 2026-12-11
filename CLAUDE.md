@@ -17,9 +17,9 @@ version `0.1.0` (4.10). The owner said on 2026-12-11 that 0.1.0 is released;
 that was not checked from here. The "Status" section of `PLAN.md` says what
 was checked.
 
-Milestone 5 (build-time features) is under way on the branch `milestone-5`,
-which the owner chose to start before the release. `main` stays at the commit
-the release is tagged from. Done: the design round (5.1), constants,
+Milestone 5 (build-time features) is finished up to the release itself, on
+the branch `milestone-5`, which is not merged into `main` and not pushed.
+Done: the design round (5.1), constants,
 `const for` and `const if` (5.2 to 5.4), build-time text, the type `string`
 (5.5), `import` (5.6), JSON files declared with `json` (5.7), and `${...}`
 in block headers, tests, selectors and loop moves (5.9). The analysis stage
@@ -30,9 +30,12 @@ JSON. The emitter writes each JSON file into the folder the target's data
 gives for its kind. A header, test, selector or move that inserts a value
 from the game reaches lowering as a template, and lowering makes its line a
 one-line macro function. The `tail` example uses all of it but values from
-the game in a header (5.8). Left: the release (5.10), whose version number
-the owner has not chosen yet. `recursive` is still a build error that says it is kept for later.
-Nothing built in milestone 5 has been run in Minecraft.
+the game in a header (5.8). The version is `0.2.0` and its files for PyPI
+are built and checked in `dist/`, next to those of 0.1.0. Left: the release
+(5.10), which is the owner's: trying the packs in Minecraft, the merge into
+`main`, the upload to PyPI and the tag. Nothing built in milestone 5 has
+been run in Minecraft. `recursive` is still a build error that says it is
+kept for later. Pull requests are open since 0.1.0 was released.
 
 The agreed syntax is defined in `docs/language.md` and summarised under
 "Language decisions" in `PLAN.md`. Do not invent syntax beyond that in code or

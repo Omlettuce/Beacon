@@ -1,7 +1,7 @@
 # Known limits
 
-Version 0.1 is the first release, and it is small on purpose. This page lists
-what it cannot do, and what to do instead where there is something.
+Beacon is young, and small on purpose. This page lists what version 0.2
+cannot do, and what to do instead where there is something.
 
 ## Minecraft
 
