@@ -659,26 +659,37 @@ examples in Minecraft 1.21.1 and checked each against the table in
   (`examples/multifile`)
 - a hand-written tick tag merged with the generated one (`examples/mixed`)
 
+What is worked out while building (milestone 5) is newer than those runs.
+The owner ran two packs with it on 2026-12-11:
+
+- The pack of the `tail` example, which behaved as the table in
+  `examples/README.md` says. It holds constants, text, `const for`,
+  `const if`, `import`, a predicate declared with `json`, and `${...}` on
+  constants in the header of a block. Apart from the predicate file, these
+  add no new kind of command: what they write are the commands of the
+  statements inside them.
+- The function `tests` of the project
+  `tests/cases/projects/insertion_outside_commands`. The game's log showed
+  `test`, `and` and `Function outside:main/tests returned 0`, which is what
+  the source says for a player with an entity tagged `tail` within two
+  blocks. That is a test with a value from the game, on a macro line that
+  starts with `$execute store success score`: on its own, under `!`, in
+  `&&` with an `else`, and in front of a `return`. The function returns
+  there, so its last two lines did not run.
+
 Not run in the game:
 
-- constants, `const for`, `const if` and text, which were built after those
-  runs (milestone 5). They add no new kind of command: what they write are
-  the commands of the statements inside them. The `tail` example uses
-  all four, with `import`, a predicate declared with `json` and `${...}` on
-  constants in the header of a block. Its pack has been read against the
-  source but not loaded.
-- `${...}` in a header, a test, a move or a selector (milestone 5). With a
-  constant it writes the same lines as before with other text in them. With
-  a value from the game it writes macro lines that start with `$execute` or
-  `$scoreboard`, where the packs that were run only had macro lines for
-  plain commands. The project
-  `tests/cases/projects/insertion_outside_commands` has every form, and its
-  pack has been read but not loaded.
-- JSON files declared with `json` (milestone 5). The compiler checks that
-  each one is JSON and the tests fix where it is written, but no pack with
-  one has been loaded. The names of the folders, and the list of the
-  thirteen that Minecraft 1.21 renamed, come from the Minecraft Wiki's pages
-  for snapshots 24w19a and 24w21a, not from a run.
+- `${...}` on a value from the game in a header, a move or a selector
+  (milestone 5). These are macro lines that start with `$execute` and end in
+  `run`, or start with `$scoreboard`, where the packs that were run only had
+  macro lines for plain commands and for tests. The other functions of
+  `tests/cases/projects/insertion_outside_commands` have every form. Their
+  pack has been read, but they were not run.
+- JSON files other than a predicate (milestone 5). The compiler checks that
+  each one is JSON and the tests fix where it is written. The names of the
+  folders, and the list of the thirteen that Minecraft 1.21 renamed, come
+  from the Minecraft Wiki's pages for snapshots 24w19a and 24w21a. Only the
+  folder `predicate` has been confirmed by a run.
 - everything that no example uses: `continue`; a `return`, `break` or
   `continue` that needs a flag (section 6); a function call on the right-hand
   side of `&&` or `||`; a loop whose test is in a `repeat-<n>` function. These

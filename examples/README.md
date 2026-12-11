@@ -50,9 +50,8 @@ What has been run in Minecraft:
   Minecraft 1.21.1 by the owner and checked against the table below. That is
   task 3.18.2 in `TASKS.md`, ticked on 2026-12-08. The table includes the two
   lines added to the maths demo.
-- The `tail` pack has not been run in Minecraft yet. Its commands were read
-  against the source on 2026-12-11. The three rows for it in the table below
-  say what the commands should do, not what has been seen.
+- The owner ran the `tail` pack on 2026-12-11, and it behaved as the three
+  rows for it in the table below say.
 
 The naming rules the packs follow are in `docs/output.md`.
 
@@ -96,9 +95,9 @@ Each pack has its own namespace, so they can all be loaded at once.
 | multifile | Kill the zombie, or wait thirty seconds (in daylight it may burn first) | The title "Round 1 over"; any zombie left is removed |
 | multifile | `/function arena:main/begin` again | "Round 2" and two zombies. Round 12 would still have ten. |
 | multifile | `/kill @s` during a round | "Lives left: 2". The third time in the same round you become a spectator. |
-| tail (not run yet) | `/function tail:main/attach`, then walk and turn | Six small blocks in a chain behind your back: five lime, and a white one at the tip. The chain follows you and bends as you turn. |
-| tail (not run yet) | Sneak | The chain starts lower on your back while you sneak |
-| tail (not run yet) | `/function tail:main/detach` | The blocks are gone |
+| tail | `/function tail:main/attach`, then walk and turn | Six small blocks in a chain behind your back: five lime, and a white one at the tip. The chain follows you and bends as you turn. |
+| tail | Sneak | The chain starts lower on your back while you sneak |
+| tail | `/function tail:main/detach` | The blocks are gone |
 
 If a command does nothing or shows red text, the game log (`logs/latest.log`)
 names the function and the line that failed to load.

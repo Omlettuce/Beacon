@@ -1342,7 +1342,9 @@ $execute positioned ^ ^ ^$(v0) if score #main:ray.n mypack.vars matches ..7 run 
   that comes from the game does not.
 - The rest of the text still goes to Minecraft as you wrote it.
 
-None of this has been run in Minecraft yet. The tests fix the commands.
+In Minecraft, the lines with constants and the macro line of a test have
+been run. The macro lines of a header, a selector and a move have not been
+run yet. The tests fix their commands.
 
 ## What is not here
 
