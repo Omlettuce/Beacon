@@ -152,7 +152,7 @@ world.
 There is an extension for Visual Studio Code, in
 [editors/vscode](https://github.com/Omlettuce/Beacon/blob/main/editors/vscode/README.md).
 It colours `.bcon` files, shows mistakes while you type, jumps to where a
-name is declared and completes names.
+name is declared and completes names and Minecraft commands.
 
 ## Limits, in short
 

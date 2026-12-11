@@ -1,0 +1,7 @@
+# While `beacon.toml` has a mistake, the source is still checked: the name
+# below is reported too. Raw commands are not read until the file is right.
+
+on load {
+    /say built for nothing yet
+    cuont = 1
+}

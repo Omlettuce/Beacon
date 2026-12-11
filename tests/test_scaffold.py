@@ -5,8 +5,10 @@ from pathlib import Path
 import pytest
 
 from beaconmc.compiler import build_project
-from beaconmc.diagnostics import render_all
+from beaconmc.diagnostics import Diagnostics, render_all
+from beaconmc.project import load_project
 from beaconmc.scaffold import InitError, create_project, default_namespace
+from beaconmc.target import DEFAULT_TARGET
 from harness import read_tree, write_project
 
 
@@ -38,6 +40,21 @@ def test_the_files_are_utf8_without_bom_and_with_lf(tmp_path: Path) -> None:
 def test_the_gitignore_names_the_output_folder(tmp_path: Path) -> None:
     create_project(tmp_path / "mypack")
     assert "build/" in (tmp_path / "mypack" / ".gitignore").read_text(encoding="utf-8").split()
+
+
+def test_the_settings_file_names_the_minecraft_version(tmp_path: Path) -> None:
+    """A new project says which version it is for, so it keeps it when Beacon learns others."""
+    root = tmp_path / "mypack"
+    create_project(root)
+    text = (root / "beacon.toml").read_text(encoding="utf-8")
+    assert f'\ntarget = "{DEFAULT_TARGET}"\n' in text
+    diagnostics = Diagnostics()
+    config = load_project(root, diagnostics).config
+    assert len(diagnostics) == 0
+    assert config is not None
+    assert config.target == DEFAULT_TARGET
+    # The line is the setting itself, not a default that was filled in.
+    assert config.target_span is not None
 
 
 def test_the_settings_file_shows_how_to_name_the_commands_of_mods(tmp_path: Path) -> None:

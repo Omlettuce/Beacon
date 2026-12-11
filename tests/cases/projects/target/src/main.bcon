@@ -1,0 +1,16 @@
+# Everything here is in Minecraft 1.21.1: the commands, and what the built
+# functions need from the game (`return`, and a macro for the `${...}`).
+
+int count = 3
+
+on load {
+    /say built for 1.21.1
+}
+
+void report() {
+    if (count > 2) {
+        /say there are ${count}
+        return
+    }
+    /say there are few
+}

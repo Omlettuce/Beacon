@@ -26,18 +26,33 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   `mod_commands = ["power", "origin"]`. A command that starts with one of
   them, at the start of a line or after `run`, goes into the pack without
   being read. `beaconmc init` writes the line as a comment.
+- `target` in `beacon.toml` names the Minecraft version a pack is built for,
+  as in `target = "1.21.1"`, and `beaconmc build --target 1.21.1` builds for
+  a version whatever the file says. `watch` takes `--target` too. The
+  version decides the pack format, the names of the folders and the list of
+  commands a command is read against. Beacon has the data of 1.21.1 only so
+  far, so that is the one value both take: another version is refused with
+  a message that lists what there is. `beaconmc init` writes the line.
 - `beaconmc lsp`, a language server. An editor that runs it shows the errors
   and warnings of a build while you type, for the text as it is in the
   editor, saved or not. It also jumps to where a name is declared, says what
   a name is, and completes names. It speaks the Language Server Protocol
   over standard input and output and writes nothing to disk.
+- The language server completes Minecraft commands on a line that starts
+  with `/`: the commands and the words that can follow, values that are one
+  word from a list, selectors and their tests, `~ ~ ~` where a position
+  goes, and the functions of the project where a function is named. It
+  takes the list of commands of the version `target` names and offers the
+  commands in `mod_commands` as well. It does not offer blocks, items,
+  entities, objectives or tags.
 - The Visual Studio Code extension starts the language server by itself
   when `beaconmc` is installed: mistakes are underlined in `.bcon` files and
   in `beacon.toml`, "Go to Definition" and the text shown at a name work,
-  and names are completed. Two settings, `beacon.server.enabled` and
-  `beacon.server.path`, turn it off or say where `beaconmc` is, and the
-  command "Beacon: Restart Language Server" starts it again. Without
-  `beaconmc` the extension colours as before and says what is missing.
+  and names and commands are completed. Two settings,
+  `beacon.server.enabled` and `beacon.server.path`, turn it off or say where
+  `beaconmc` is, and the command "Beacon: Restart Language Server" starts it
+  again. Without `beaconmc` the extension colours as before and says what is
+  missing.
 
 ### Changed
 
@@ -47,7 +62,7 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Minecraft does accept it, that is a bug in the check: please report it,
   and list the command's first word in `mod_commands` until it is fixed.
 - A setting in `beacon.toml` that Beacon does not know is still an error,
-  and its hint now lists `mod_commands` among the settings.
+  and its hint now lists `target` and `mod_commands` among the settings.
 - The Visual Studio Code extension needs Visual Studio Code 1.91 or newer.
   It was 1.75.
 

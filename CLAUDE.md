@@ -54,10 +54,24 @@ refuse is a build error. `mod_commands` in `beacon.toml` names the commands
 of mods, which are not read. `beaconmc lsp` is the language server:
 `lsp.py` is the wire format, `server.py` the answers, and the Visual Studio
 Code extension starts it. That was tried in Visual Studio Code 1.150 on the
-owner's machine with the extension loaded from its folder. None of this is
-released: the version is still `0.2.0`, and the extension on the Marketplace
-only colours. The last "Status" entries of `PLAN.md` say what was checked
-and what was not.
+owner's machine with the extension loaded from its folder.
+
+Three more were done on 2026-12-12, after the owner asked whether the editor
+follows the version a pack is built for: the capability table (8.2), the
+target setting (8.3) and completion inside raw commands (9.1.5). `target` in
+`beacon.toml` and `--target` on `build` and `watch` name the Minecraft
+version, and the build, the check of commands and the language server all
+use it. Only 1.21.1 has data, so it is the one value `target` takes until
+task 8.4 adds more. `targets/features.toml` is the capability table: what a
+built pack needs from the game and the first version that has each thing.
+`commands.py` says which of those each instruction needs, and a target that
+lacks one is a build error, which nobody can meet yet. The language server
+completes a raw command from the target's command tree. It has no list of
+blocks, items or entities.
+
+None of this is released: the version is still `0.2.0`, and the extension on
+the Marketplace only colours. The last "Status" entries of `PLAN.md` say
+what was checked and what was not.
 
 The agreed syntax is defined in `docs/language.md` and summarised under
 "Language decisions" in `PLAN.md`. Do not invent syntax beyond that in code or
@@ -138,6 +152,8 @@ the commit that set version 0.1.0 (`8f87827b`).
 - No test starts Visual Studio Code. After a change to the language server
   or to the code that starts it, try it in the editor: open
   `editors/vscode/` there and press `F5`.
+- A test that needs a second Minecraft version asks for the fixture
+  `another_version` in `tests/conftest.py`, which makes one up.
 - A raw command in an example, a test project or a page has to be one
   Minecraft 1.21.1 accepts, or its build fails. The command tree in
   `src/beaconmc/targets/` is not edited by hand:
@@ -174,7 +190,10 @@ the commit that set version 0.1.0 (`8f87827b`).
 - First target is 1.21.1: data pack format 48, singular folder names
   (`function`, `tags/function`).
 - Never hardcode version-specific behaviour outside the lowering stage and its
-  capability table. Folder names are in `src/beaconmc/targets/<version>.toml`:
+  capability table, which is `src/beaconmc/targets/features.toml`. A new
+  thing the built pack needs from the game gets a row there and a line in
+  `needs` in `commands.py`. Folder names are in
+  `src/beaconmc/targets/<version>.toml`:
   the folder of each kind of JSON file, and the names a version no longer
   reads. The same file has the letters and tests of a selector and the
   values that are one word from a list, and `<version>.commands.json` beside

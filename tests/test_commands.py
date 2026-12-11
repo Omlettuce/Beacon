@@ -1,8 +1,16 @@
-"""The command text of every instruction, in the syntax of Minecraft 1.21.1."""
+"""The command text of every instruction, in the syntax of Minecraft 1.21.1.
+
+The last part is what those commands need from the game, and what a build
+says when the version it is for does not have it.
+"""
+
+from pathlib import Path
 
 import pytest
 
-from beaconmc.commands import command, function_text, storage
+from beaconmc.commands import check_target, command, function_text, needs, storage
+from beaconmc.compiler import compile_project
+from beaconmc.diagnostics import Diagnostics, render_all
 from beaconmc.ir import (
     INT_MAX,
     INT_MIN,
@@ -21,6 +29,7 @@ from beaconmc.ir import (
     MacroCommand,
     Modifiers,
     Operation,
+    Program,
     RawCommand,
     Return,
     ScoreCompare,
@@ -34,6 +43,9 @@ from beaconmc.ir import (
 from beaconmc.ir import (
     Test as MinecraftTest,
 )
+from beaconmc.source import text_source
+from beaconmc.target import Target, features, read_target
+from harness import write_project
 
 X = Slot("main:x")
 Y = Slot("main:f.y")
@@ -246,3 +258,149 @@ def test_a_line_without_inserted_values_has_no_macro_mark() -> None:
     assert command(Execute((Modifiers("as @a"),), Set(COOLDOWN, 1)), "demo") == (
         "execute as @a run scoreboard players set @s demo.main.cooldown 1"
     )
+
+
+# --- what the commands need from the game ---------------------------------------
+
+NEEDS: list[tuple[Instruction, set[str]]] = [
+    (RawCommand("say hi"), {"commands"}),
+    (Set(X, 5), {"commands"}),
+    (Add(X, -2), {"commands"}),
+    (Operation(X, "=", Y), {"commands"}),
+    (StoreCondition(X, is_positive(Y)), {"commands"}),
+    (Execute((is_positive(X),), RawCommand("say hi")), {"commands"}),
+    (Call(GO), {"commands"}),
+    (AddObjective("demo.vars", "dummy"), {"commands"}),
+    (DefineConstant(20), {"commands"}),
+    (Return(None), {"commands", "return"}),
+    (Execute((is_positive(X),), Return(None)), {"commands", "return"}),
+    (Return(Set(X, 1)), {"commands", "return", "return_run"}),
+    (Execute((is_positive(X),), Return(Call(GO))), {"commands", "return", "return_run"}),
+    (StoreMacroArgument(0, X), {"commands", "storage"}),
+    (MacroCall(MACRO), {"commands", "macros"}),
+    (MacroCommand(("say ", 0)), {"commands", "macros"}),
+    # A header with a value from the game makes its line a macro line.
+    (Execute((Modifiers(Template(("as @e[tag=t_", 0, "]"))),), Call(GO)), {"commands", "macros"}),
+    (Return(MacroCall(MACRO)), {"commands", "return", "return_run", "macros"}),
+]
+
+
+@pytest.mark.parametrize(("instruction", "needed"), NEEDS)
+def test_what_a_line_needs_from_the_game(instruction: Instruction, needed: set[str]) -> None:
+    assert set(needs(instruction)) == needed
+    assert needed <= set(features())
+
+
+def version(number: str) -> Target:
+    """A version from before 1.21, with the folder names packs had then."""
+    text = (
+        f'version = "{number}"\n'
+        "pack_format = 15\n"
+        "\n[folders]\n"
+        'function = "functions"\n'
+        'function_tag = "tags/functions"\n'
+    )
+    return read_target(text, f"{number}.toml", number)
+
+
+SOURCE = text_source("src/main.bcon", "void go() {\n}\n\nvoid other() {\n}\n")
+PROGRAM = Program(
+    "demo",
+    (
+        Function(FunctionId("demo", "_beacon/setup"), "setup", (AddObjective("demo.vars", "x"),)),
+        Function(GO, "go", (Return(None), MacroCall(MACRO)), SOURCE.span(0, 9)),
+        # Made for a block of `go`, so it has no place of its own in the source.
+        Function(MACRO, "macro", (MacroCommand(("say ", 0)),)),
+        Function(
+            FunctionId("demo", "main/other"),
+            "other",
+            (Execute((is_positive(X),), Return(Set(X, 0))), MacroCall(MACRO)),
+            SOURCE.span(15, 27),
+        ),
+    ),
+    load=(),
+    tick=(),
+)
+
+
+def reported(target: Target) -> list[tuple[str, int, str | None]]:
+    """What `PROGRAM` needs that a version lacks: each message, its line and its hint."""
+    diagnostics = Diagnostics()
+    check_target(PROGRAM, target, SOURCE.span(3, 4), diagnostics)
+    return [(item.message, item.span.line, item.hint) for item in diagnostics.in_order()]
+
+
+def test_a_program_is_fine_for_a_version_that_has_what_it_needs() -> None:
+    assert reported(version("1.20.3")) == []
+    assert reported(version("1.21")) == []
+
+
+def test_what_a_version_lacks_is_reported_once_where_it_is_first_needed() -> None:
+    assert reported(version("1.20.2")) == [
+        (
+            "Minecraft 1.20.2 does not have `return run`",
+            4,
+            "Beacon needs this for a `return`, `break` or `continue` inside an `if` or a loop, "
+            "and it came with Minecraft 1.20.3. Build for that version or a newer one.",
+        )
+    ]
+    assert reported(version("1.20.1")) == [
+        (
+            "Minecraft 1.20.1 does not have macro functions",
+            1,
+            "Beacon needs this for inserting a value from the game with `${...}`, "
+            "and it came with Minecraft 1.20.2. Build for that version or a newer one.",
+        ),
+        (
+            "Minecraft 1.20.1 does not have `return run`",
+            4,
+            "Beacon needs this for a `return`, `break` or `continue` inside an `if` or a loop, "
+            "and it came with Minecraft 1.20.3. Build for that version or a newer one.",
+        ),
+    ]
+
+
+def test_every_feature_has_a_message_of_its_own() -> None:
+    found = {message: line for message, line, _ in reported(version("1.12"))}
+    assert found == {
+        # The setup function is the first to need commands at all. It has no
+        # place in the source, so this one is reported where the caller says.
+        "Minecraft 1.12 does not have datapacks, or the `execute` and `scoreboard` commands "
+        "as they are written now": 1,
+        "Minecraft 1.12 does not have the `return` command": 1,
+        "Minecraft 1.12 does not have macro functions": 1,
+        "Minecraft 1.12 does not have `return run`": 4,
+    }
+    hints = [hint for _, _, hint in reported(version("1.14"))]
+    assert hints[0] == (
+        "Beacon needs this for `return`, `break` and `continue`, "
+        "and it came with Minecraft 1.20. Build for that version or a newer one."
+    )
+
+
+COUNT = """\
+int n = 2
+
+void count() {
+    /say ${n}
+}
+"""
+
+
+def test_a_project_is_not_built_for_a_version_that_lacks_what_it_needs(tmp_path: Path) -> None:
+    files = {"beacon.toml": 'namespace = "demo"\n', "src/main.bcon": COUNT}
+    root = write_project(tmp_path, files)
+    result = compile_project(root, version("1.20.1"))
+    assert result.pack is None
+    assert render_all(result.diagnostics) == (
+        "src/main.bcon:3:1: error: Minecraft 1.20.1 does not have macro functions\n"
+        "    3 | void count() {\n"
+        "      | ^^^^^^^^^^^^\n"
+        "  hint: Beacon needs this for inserting a value from the game with `${...}`, "
+        "and it came with Minecraft 1.20.2. Build for that version or a newer one.\n"
+    )
+
+    # One version later it builds, into the folders that version reads.
+    built = compile_project(root, version("1.20.2"))
+    assert built.pack is not None, render_all(built.diagnostics)
+    assert "data/demo/functions/main/count.mcfunction" in built.pack.files

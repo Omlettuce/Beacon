@@ -55,6 +55,12 @@ options = [
     "x", "x_rotation", "y", "y_rotation", "z",
 ]
 
+# Tests of a selector whose value is one word from a fixed list. The editor
+# offers these words. The build does not read the value of a test.
+[selectors.values]
+gamemode = ["adventure", "creative", "spectator", "survival"]
+sort = ["arbitrary", "furthest", "nearest", "random"]
+
 # Values that are one word from a fixed list, by the parser the tree names.
 [words]
 "minecraft:color" = [

@@ -1,0 +1,54 @@
+# The capability table: what a pack built by Beacon needs from the game, and
+# the first release of Minecraft: Java Edition that has each.
+#
+# `commands.py` says which of these each line of a built function needs. A
+# project whose target is older than `since` cannot be built when it uses
+# the feature, and the build says so, naming that version.
+#
+# `what` names the feature in a message, after "does not have". `used_for`
+# says what in a Beacon program needs it, after "Beacon needs this for".
+#
+# Two things that differ between versions are not here, because they are not
+# something a version has or lacks: the names of the folders in a pack, and
+# the pack format written into `pack.mcmeta`. Both are in the data file of
+# each version, `<version>.toml`.
+#
+# The versions are from the Minecraft Wiki's history tables, read on
+# 2026-12-12: the pages "Commands/execute", "Commands/data",
+# "Commands/return" and "Function (Java Edition)".
+
+# 17w45a: `execute` was split into `as`, `at`, `if`, `store` and `run`.
+# Datapacks, function tags and the scoreboard commands as they are written
+# now are from the same release.
+[commands]
+since = "1.13"
+what = "datapacks, or the `execute` and `scoreboard` commands as they are written now"
+used_for = "every function"
+
+# 19w38a: `storage` as a source or target of `data`, and
+# `execute store ... storage`.
+[storage]
+since = "1.15"
+what = "command storage"
+used_for = "passing a value from the game to the line it is inserted into with `${...}`"
+
+# 23w16a.
+[return]
+since = "1.20"
+what = "the `return` command"
+used_for = "`return`, `break` and `continue`"
+
+# 23w31a: a function can have macro lines, which start with `$`, and is
+# called with `function ... with storage`.
+[macros]
+since = "1.20.2"
+what = "macro functions"
+used_for = "inserting a value from the game with `${...}`"
+
+# `return run` was in the snapshots of 1.20.2 from 23w31a, was taken out in
+# 1.20.2 Pre-release 1, and came back in 23w41a. 1.20.3 is the first release
+# that has it.
+[return_run]
+since = "1.20.3"
+what = "`return run`"
+used_for = "a `return`, `break` or `continue` inside an `if` or a loop"

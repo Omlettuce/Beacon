@@ -3,10 +3,18 @@
 This is the one place that knows what the commands look like. The text is
 the syntax of Minecraft 1.21.1. The names of objectives, score holders and
 storage are fixed by `docs/output.md`.
+
+So it is also the place that knows what each line needs from the game:
+`needs` names the rows of the capability table (`targets/features.toml`) for
+one instruction, and `check_target` reports a program that needs something
+the target version does not have.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
+from beaconmc.diagnostics import Diagnostics
 from beaconmc.ir import (
     GENERATED_FOLDER,
     INT_MAX,
@@ -26,6 +34,7 @@ from beaconmc.ir import (
     Modifiers,
     Operand,
     Operation,
+    Program,
     RawCommand,
     Return,
     ScoreCompare,
@@ -39,7 +48,10 @@ from beaconmc.ir import (
     Text,
     is_macro,
     variables_objective,
+    walk,
 )
+from beaconmc.source import Span
+from beaconmc.target import Target, feature
 
 MACRO_PATH = "macro"
 """Where in storage the values for a macro call go, as `v0`, `v1` and so on."""
@@ -147,3 +159,59 @@ def _line(instruction: Instruction, namespace: str) -> str:
             return f"scoreboard objectives add {objective} {criterion}"
         case DefineConstant(value):
             return f"scoreboard players set {_score(Constant(value), namespace)} {value}"
+
+
+# --- what the commands need from the game -------------------------------------
+
+
+def needs(instruction: Instruction) -> Iterator[str]:
+    """The rows of the capability table that the line of an instruction needs.
+
+    This goes with `_line` above: a change to how an instruction is written
+    is a change to what it needs.
+    """
+    yield "commands"
+    for inner in walk(instruction):
+        match inner:
+            case Return(run=None):
+                yield "return"
+            case Return():
+                yield "return"
+                yield "return_run"
+            case StoreMacroArgument():
+                yield "storage"
+            case MacroCall() | MacroCommand():
+                yield "macros"
+            case _:
+                pass
+    if is_macro(instruction):
+        yield "macros"
+
+
+def check_target(program: Program, target: Target, at: Span, diagnostics: Diagnostics) -> None:
+    """Report what a program needs that the target version does not have.
+
+    Each feature is reported once, at the first function that needs it. A
+    function the compiler made for a block comes after the function the
+    block is in, and is reported there. The setup function comes first and
+    has no place in the source: it is reported at `at`.
+    """
+    reported: set[str] = set()
+    place = at
+    for function in program.functions:
+        if function.span is not None:
+            place = function.span
+        for instruction in function.body:
+            for key in needs(instruction):
+                if key in reported:
+                    continue
+                reported.add(key)
+                needed = feature(key)
+                if target.has(needed):
+                    continue
+                diagnostics.error(
+                    f"Minecraft {target.version} does not have {needed.what}",
+                    place,
+                    f"Beacon needs this for {needed.used_for}, and it came with Minecraft "
+                    f"{needed.since}. Build for that version or a newer one.",
+                )

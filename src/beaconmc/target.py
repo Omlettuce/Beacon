@@ -2,10 +2,15 @@
 
 Each version is described by a data file in the `targets` folder next to this
 module. Nothing about a version is written into the compiler's code.
+
+The same folder has the capability table, `features.toml`: what a built pack
+needs from the game, and the first version that has each. `Target.has` reads
+it, and `commands.py` says which line of a function needs what.
 """
 
 from __future__ import annotations
 
+import re
 import tomllib
 from dataclasses import dataclass
 from importlib.resources import files
@@ -18,6 +23,33 @@ DEFAULT_TARGET = "1.21.1"
 
 _SUFFIX = ".toml"
 _COMMANDS_SUFFIX = ".commands.json"
+_FEATURES_NAME = "features.toml"
+_VERSION = re.compile(r"\d+(\.\d+)*")
+
+
+def version_key(version: str) -> tuple[int, ...]:
+    """A version as something that sorts in the order of release: `1.21.1` is `(1, 21, 1)`.
+
+    `1.20` comes before `1.20.2`, and the versions named after their year,
+    such as `26.1`, come after all of `1.x`.
+    """
+    if _VERSION.fullmatch(version) is None:
+        raise TargetError(f"`{version}` is not a version: it must be numbers with dots between")
+    return tuple(int(part) for part in version.split("."))
+
+
+@dataclass(frozen=True)
+class Feature:
+    """Something a built pack needs from the game: one row of the capability table."""
+
+    key: str
+    """What the compiler calls it: `macros`."""
+    since: str
+    """The first release of Minecraft that has it."""
+    what: str
+    """Its name in a message, after "does not have"."""
+    used_for: str
+    """What in a Beacon program needs it."""
 
 
 @dataclass(frozen=True)
@@ -40,9 +72,20 @@ class Target:
     """The letters a selector can have after its `@`."""
     selector_options: tuple[str, ...] = ()
     """What a selector can test between its brackets: `type`, `distance` and so on."""
+    selector_values: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    """Tests of a selector whose value is one word from a fixed list: the
+    test, then the words."""
     words: tuple[tuple[str, tuple[str, ...]], ...] = ()
     """Values that are one word from a fixed list: the parser the command
     tree names for the value, then the words."""
+
+    def has(self, feature: Feature) -> bool:
+        """Whether this version has a feature of the capability table."""
+        return version_key(self.version) >= version_key(feature.since)
+
+    def selector_values_of(self, option: str) -> tuple[str, ...] | None:
+        """The words the value of a selector's test can be, when it is one of a fixed list."""
+        return dict(self.selector_values).get(option)
 
     def words_of(self, parser: str) -> tuple[str, ...] | None:
         """The words a value read by this parser can be, when it is one of a fixed list."""
@@ -66,9 +109,67 @@ def _folder() -> Traversable:
 
 
 def available_targets() -> tuple[str, ...]:
-    """The versions that have a data file."""
+    """The versions that have a data file, oldest first."""
     names = (entry.name for entry in _folder().iterdir() if entry.is_file())
-    return tuple(sorted(name.removesuffix(_SUFFIX) for name in names if name.endswith(_SUFFIX)))
+    versions = (
+        name.removesuffix(_SUFFIX)
+        for name in names
+        if name.endswith(_SUFFIX) and name != _FEATURES_NAME
+    )
+    return tuple(sorted(versions, key=_sort_key))
+
+
+def _sort_key(version: str) -> tuple[tuple[int, ...], str]:
+    """Versions in the order of release. A file with another kind of name goes last."""
+    if _VERSION.fullmatch(version) is None:
+        return ((), version)
+    return (version_key(version), version)
+
+
+# --- the capability table ----------------------------------------------------
+
+_features: dict[str, Feature] = {}
+
+
+def features() -> dict[str, Feature]:
+    """The capability table, by the name the compiler has for each feature.
+
+    It is read once and then kept.
+    """
+    if not _features:
+        file = _folder() / _FEATURES_NAME
+        _features.update(read_features(file.read_text(encoding="utf-8"), file.name))
+    return _features
+
+
+def feature(key: str) -> Feature:
+    """One row of the capability table."""
+    found = features().get(key)
+    if found is None:
+        raise TargetError(f"{_FEATURES_NAME}: there is no feature called `{key}`")
+    return found
+
+
+def read_features(text: str, name: str) -> dict[str, Feature]:
+    """Read the text of a capability table. `name` is the file's name, for a message about it."""
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        raise TargetError(f"{name}: {error}") from error
+    found: dict[str, Feature] = {}
+    for key, row in data.items():
+        match row:
+            case {"since": str(since), "what": str(what), "used_for": str(used_for)}:
+                try:
+                    version_key(since)
+                except TargetError as error:
+                    raise TargetError(f"{name}: `[{key}]`: {error}") from error
+                found[key] = Feature(key, since, what, used_for)
+            case _:
+                raise TargetError(
+                    f"{name}: `[{key}]` needs `since`, `what` and `used_for`, each as text"
+                )
+    return found
 
 
 _loaded: dict[str, Target] = {}
@@ -117,6 +218,10 @@ def _parse(data: dict[str, Any], name: str, version: str, commands: Node | None)
         } if not isinstance(pack_format, bool):
             if stated != version:
                 raise TargetError(f"{name}: says version {stated!r}, but is named {version!r}")
+            try:
+                version_key(stated)
+            except TargetError as error:
+                raise TargetError(f"{name}: {error}") from error
             return Target(
                 stated,
                 pack_format,
@@ -127,7 +232,8 @@ def _parse(data: dict[str, Any], name: str, version: str, commands: Node | None)
                 commands,
                 _words(data.get("selectors", {}), "variables", "[selectors]", name),
                 _words(data.get("selectors", {}), "options", "[selectors]", name),
-                _word_lists(data, name),
+                _word_lists(data.get("selectors", {}), "values", name, "[selectors.values]"),
+                _word_lists(data, "words", name),
             )
         case _:
             raise TargetError(
@@ -161,12 +267,18 @@ def _words(table: Any, key: str, where: str, name: str) -> tuple[str, ...]:
     return tuple(cast(list[str], found))
 
 
-def _word_lists(data: dict[str, Any], name: str) -> tuple[tuple[str, tuple[str, ...]], ...]:
-    """The optional table `[words]` of a data file, in alphabetical order of parser."""
-    table: Any = data.get("words", {})
+def _word_lists(
+    data: Any, key: str, name: str, where: str | None = None
+) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """An optional table of lists of words in a data file, in alphabetical order of its names.
+
+    `[words]` is one, with a list for each parser.
+    """
+    where = where or f"[{key}]"
+    table: Any = cast(dict[Any, Any], data).get(key, {}) if isinstance(data, dict) else {}
     if not isinstance(table, dict):
-        raise TargetError(f"{name}: `[words]` must be a table")
+        raise TargetError(f"{name}: `{where}` must be a table")
     return tuple(
-        (str(parser), _words(table, str(parser), "[words]", name))
-        for parser in sorted(cast(dict[Any, Any], table), key=str)
+        (str(entry), _words(table, str(entry), where, name))
+        for entry in sorted(cast(dict[Any, Any], table), key=str)
     )

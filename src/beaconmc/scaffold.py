@@ -7,6 +7,7 @@ from pathlib import Path
 
 from beaconmc.naming import PATH_NAME_RULE, is_path_name, suggest_path_name
 from beaconmc.project import CONFIG_NAME, DEFAULT_OUTPUT, SOURCE_FOLDER, SOURCE_SUFFIX
+from beaconmc.target import DEFAULT_TARGET
 
 MAIN_NAME = f"{SOURCE_FOLDER}/main{SOURCE_SUFFIX}"
 GITIGNORE_NAME = ".gitignore"
@@ -24,6 +25,9 @@ description = "{namespace}, built with Beacon"
 # the path of a folder inside its `datapacks` folder instead, for example
 # "C:/Users/you/AppData/Roaming/.minecraft/saves/My World/datapacks/{namespace}".
 output = "{output}"
+
+# The Minecraft version the pack is built for.
+target = "{target}"
 
 # Commands that mods add. The build stops at a command Minecraft itself does
 # not have, unless its first word is listed here. Remove the `#` to use it.
@@ -104,6 +108,7 @@ def create_project(root: Path, namespace: str | None = None) -> NewProject:
     values = {
         "namespace": namespace,
         "output": DEFAULT_OUTPUT,
+        "target": DEFAULT_TARGET,
         "folder": SOURCE_FOLDER,
         "suffix": SOURCE_SUFFIX,
     }

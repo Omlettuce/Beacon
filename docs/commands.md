@@ -50,8 +50,9 @@ beaconmc build my_pack
 
 reads `beacon.toml`, every `.bcon` file under `src/` and the `data/` folder,
 and writes the datapack into the output folder. On the way it reads every
-Minecraft command in the source against the list of commands of Minecraft
-1.21.1, and reports one the game would refuse. It ends with one line:
+Minecraft command in the source against the list of commands of the
+Minecraft version the pack is built for, and reports one the game would
+refuse. It ends with one line:
 
 ```
 Built `my_pack` into build: 11 files (2 written, 9 unchanged).
@@ -59,6 +60,17 @@ Built `my_pack` into build: 11 files (2 written, 9 unchanged).
 
 When the source has a mistake, the build reports it and writes nothing. The
 pack from the last good build stays as it was.
+
+The version the pack is built for is [`target` in `beacon.toml`](#beacontoml).
+`--target` builds for another one this once, whatever the file says:
+
+```
+beaconmc build my_pack --target 1.21.1
+```
+
+Beacon can build for Minecraft 1.21.1 only so far, so for now there is
+nothing to choose. A version it has no data for is refused, with the
+versions it has.
 
 ### `beaconmc watch`
 
@@ -68,7 +80,8 @@ beaconmc watch my_pack
 
 builds once, then looks at `beacon.toml`, `src/` and `data/` a few times a
 second and builds again when a file was changed, added or removed. A build
-that fails does not stop it. `Ctrl+C` does.
+that fails does not stop it. `Ctrl+C` does. It takes `--target` as `build`
+does.
 
 Minecraft does not reload by itself: run `/reload` in the game after a
 build.
@@ -77,8 +90,9 @@ build.
 
 This is not a command to type. An editor runs it and talks to it, to show
 mistakes while a file is typed, to jump to where a name is declared, to say
-what a name is, and to complete names. It speaks the Language Server
-Protocol over standard input and output, and it writes nothing to disk.
+what a name is, and to complete names and Minecraft commands. It speaks the
+Language Server Protocol over standard input and output, and it writes
+nothing to disk.
 
 The extension for Visual Studio Code starts it by itself:
 [its page](../editors/vscode/README.md) says what it needs. Another editor
@@ -90,6 +104,30 @@ the editor, saved or not. A file under `src/` of a folder with a
 `beacon.toml` is checked with its whole project. Any other `.bcon` file is
 checked on its own: it cannot reach other files, and no command of a mod is
 known for it.
+
+It reads `beacon.toml` as the build does, also while that file is open and
+not saved. So a project is checked for the Minecraft version its `target`
+names, and the commands in `mod_commands` are let through. A file on its own
+is checked for Minecraft 1.21.1.
+
+On a line that starts with `/` it completes the command itself, from the
+list of commands of that version:
+
+- the commands, with the ones `mod_commands` names among them, and the
+  words that can follow, such as `objectives` and `players` after
+  `scoreboard`. After `run` it starts again with the commands;
+- values that are one word from a fixed list: game modes, colours, `true`
+  and `false`, the operations of `scoreboard players operation`;
+- the selectors where an entity is named, and between the brackets of one
+  its tests, such as `type=`, with the words for `sort=` and `gamemode=`;
+- `~ ~ ~` and `^ ^ ^` where a position goes;
+- the functions of the project where a function is named, as in
+  `/schedule function my_pack:main/hello 5s`.
+
+It does not complete what Beacon has no list of: blocks, items, entities,
+objectives, tags and anything else the game looks up by name. Nothing is
+offered after the command of a mod, or inside NBT and JSON text. Inside a
+`${...}` it completes Beacon's own names.
 
 ### Messages
 
@@ -142,6 +180,7 @@ my_pack/
 namespace = "my_pack"
 description = "My first pack"
 output = "build"
+target = "1.21.1"
 ```
 
 | Setting | Needed | What it is |
@@ -149,9 +188,10 @@ output = "build"
 | `namespace` | yes | The first part of every function name: `my_pack:main/hello`. It uses `a-z`, `0-9` and `_`, and starts with a letter. `minecraft` is refused. |
 | `description` | no | The text Minecraft shows for the pack. Empty when left out. |
 | `output` | no | The folder the datapack is written to. `build` when left out. |
+| `target` | no | The Minecraft version the pack is built for. `1.21.1` when left out. |
 | `mod_commands` | no | The commands that mods add, which the build lets through without reading them. None when left out. |
 
-The first three are text in quotes, and `mod_commands` is a list. A setting
+The first four are text in quotes, and `mod_commands` is a list. A setting
 Beacon does not know is an error, so a misspelt name does not go unnoticed.
 
 **`output`** is a path from the project folder, or a full path. To build
@@ -165,6 +205,19 @@ output = "C:/Users/you/AppData/Roaming/.minecraft/saves/My World/datapacks/my_pa
 Write the path with forward slashes, also on Windows. The output folder
 cannot be the project folder, a folder around it, or a folder inside `src/`
 or `data/`.
+
+**`target`** is the Minecraft version the pack is for, written in full and
+in quotes: `"1.21.1"`, not `1.21`. It decides the pack format in
+`pack.mcmeta`, the names of the folders in the pack, and the list of
+commands that the build and the editor read a command against. There is no
+`pack.mcmeta` to write by hand: the build makes it from this setting and
+`description`.
+
+Beacon has the data of one version so far, 1.21.1, so that is the only value
+it takes, and what a project gets when the line is left out. `beaconmc init`
+writes the line, so that a project keeps the version it was written for when
+Beacon learns others. Minecraft 1.21 has the same pack format as 1.21.1,
+which is 48.
 
 **`mod_commands`** is for packs that run on a modded game. The build knows
 the commands of Minecraft 1.21.1 and stops at any other, because Minecraft

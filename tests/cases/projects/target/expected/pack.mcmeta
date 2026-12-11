@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "A pack that names the Minecraft version it is built for"
+  }
+}

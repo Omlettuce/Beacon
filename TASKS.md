@@ -358,12 +358,12 @@ in `PLAN.md`.
 - [x] **8.1 Version data** (needs 2.10)
   - [x] 8.1.1 Choose the data source for pack formats and command trees, and check its licence
   - [x] 8.1.2 Script that refreshes the data files
-- [ ] **8.2 Capability table** (needs 8.1, 3.18)
-  - [ ] 8.2.1 List every Minecraft feature the lowering relies on (macros, `return`, folder names, `pack.mcmeta` fields)
-  - [ ] 8.2.2 Record which versions have each one
-- [ ] **8.3 Target setting** (needs 8.2)
-  - [ ] 8.3.1 `target` in `beacon.toml` and on the command line
-  - [ ] 8.3.2 Error naming the minimum version when a feature is unavailable on the target
+- [x] **8.2 Capability table** (needs 8.1, 3.18)
+  - [x] 8.2.1 List every Minecraft feature the lowering relies on (macros, `return`, folder names, `pack.mcmeta` fields)
+  - [x] 8.2.2 Record which versions have each one
+- [x] **8.3 Target setting** (needs 8.2)
+  - [x] 8.3.1 `target` in `beacon.toml` and on the command line
+  - [x] 8.3.2 Error naming the minimum version when a feature is unavailable on the target
 - [ ] **8.4 Versions newer than 1.21.1, up to the latest** (needs 8.3)
 - [ ] **8.5 Older versions, with alternative lowering where a feature is missing** (needs 8.3)
   - [ ] 8.5.1 1.20.2 to 1.20.6
@@ -380,6 +380,7 @@ in `PLAN.md`.
   - [x] 9.1.2 Go to definition and hover
   - [x] 9.1.3 Completion for names and keywords
   - [x] 9.1.4 VS Code extension starts the server
+  - [x] 9.1.5 Completion inside raw commands, from the command tree of the target version
 - [x] **9.2 Checking raw commands against the target version** (needs 3.1, 8.1)
   - [x] 9.2.1 Command names and structure
   - [x] 9.2.2 Arguments such as selectors, positions and NBT, added gradually

@@ -19,6 +19,7 @@ from beaconmc.diagnostics import (
 )
 from beaconmc.naming import PATH_NAME_RULE, RESERVED_WORDS, is_path_name, suggest_path_name
 from beaconmc.source import BOM, SourceFile, Span, decode_source, text_source
+from beaconmc.target import DEFAULT_TARGET, available_targets
 
 CONFIG_NAME = "beacon.toml"
 SOURCE_FOLDER = "src"
@@ -26,7 +27,10 @@ DATA_FOLDER = "data"
 SOURCE_SUFFIX = ".bcon"
 DEFAULT_OUTPUT = "build"
 
-_SETTINGS = ("namespace", "description", "output", "mod_commands")
+_SETTINGS = ("namespace", "description", "output", "target", "mod_commands")
+_SETTINGS_HINT = (
+    "The settings are `namespace`, `description`, `output`, `target` and `mod_commands`."
+)
 _COMMAND_NAME = re.compile(r"[^\s/]+")
 
 
@@ -43,6 +47,10 @@ class Config:
     mod_commands: tuple[str, ...] = ()
     """Commands that a mod adds. A raw command that starts with one of these
     words is not checked against Minecraft's own commands."""
+    target: str = DEFAULT_TARGET
+    """The Minecraft version the pack is built for. It is one that has a data file."""
+    target_span: Span | None = None
+    """Where `target` is set, or `None` when it is left out."""
 
 
 @dataclass(frozen=True)
@@ -216,16 +224,23 @@ def _read_config(root: Path, file: SourceFile, diagnostics: Diagnostics) -> Conf
             diagnostics.error(
                 f"`{key}` is not a setting Beacon knows",
                 _setting_spans(file, key)[0],
-                "The settings are `namespace`, `description`, `output` and `mod_commands`.",
+                _SETTINGS_HINT,
             )
 
     namespace = _read_namespace(data, file, diagnostics)
     description = _read_text(data, "description", "", file, diagnostics)
     output = _read_output(root, data, file, diagnostics)
+    target = _read_target(data, file, diagnostics)
     mod_commands = _read_mod_commands(data, file, diagnostics)
-    if namespace is None or description is None or output is None or mod_commands is None:
+    if (
+        namespace is None
+        or description is None
+        or output is None
+        or target is None
+        or mod_commands is None
+    ):
         return None
-    return Config(namespace, description, output[0], output[1], mod_commands)
+    return Config(namespace, description, output[0], output[1], mod_commands, *target)
 
 
 def _read_text(
@@ -298,6 +313,46 @@ def _read_output(
             diagnostics.error(f"the output folder cannot be inside `{name}/`", span, hint)
             return None
     return output, span
+
+
+def versions_listed(versions: tuple[str, ...]) -> str:
+    """Versions as a sentence lists them: `1.21.1, 1.21.4 and 1.21.5`."""
+    if len(versions) < 2:
+        return "".join(versions)
+    return f"{', '.join(versions[:-1])} and {versions[-1]}"
+
+
+def target_hint() -> str:
+    """What to write for `target`: the versions Beacon has data for."""
+    versions = available_targets()
+    only = " only" if len(versions) == 1 else ""
+    return f"Beacon can build for Minecraft {versions_listed(versions)}{only}."
+
+
+def _read_target(
+    data: dict[str, Any], file: SourceFile, diagnostics: Diagnostics
+) -> tuple[str, Span | None] | None:
+    """The version to build for, with where it is set. `None` means it is set wrongly."""
+    if "target" not in data:
+        return DEFAULT_TARGET, None
+    span = _setting_spans(file, "target")[1]
+    example = f'`target = "{DEFAULT_TARGET}"`'
+    found: Any = data["target"]
+    if not isinstance(found, str):
+        diagnostics.error(
+            "`target` must be a Minecraft version in quotes",
+            span,
+            f"For example: {example}. Without the quotes, `1.21` is the number 1.21.",
+        )
+        return None
+    if found not in available_targets():
+        diagnostics.error(
+            f"`{found}` is not a Minecraft version Beacon can build for",
+            span,
+            f"{target_hint()} Write the version in full, as in {example}.",
+        )
+        return None
+    return found, span
 
 
 def _read_mod_commands(
