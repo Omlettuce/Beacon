@@ -9,15 +9,13 @@ architecture and milestones. Keep it current when a decision changes.
 Milestones 1 (design by example), 2 (walking skeleton) and 3 (core language)
 are finished; only the box of task 2.15 is still open, and the owner's check
 in task 3.18.2 covered the same pack. Milestone 4 (release readiness) is
-finished up to the release itself. Done: the error message pass, readable
-output, `beaconmc init`, `beaconmc watch`, the documentation, the changelog
-and contributing files, the packaging with a trial upload to TestPyPI, the VS
-Code extension, which is on the Marketplace as "Beacon Datapack Language",
-and the release check (4.9). The version is `0.1.0` and the files for PyPI
-are built and checked in `dist/`. Left: the release (4.10), which is the
-owner's: the upload to PyPI and the tag on GitHub. The "Status" section of
-`PLAN.md` says what was checked and what is left. The compiler in `src/beaconmc/`
-builds the whole v0.1 language.
+finished: the error message pass, readable output, `beaconmc init`,
+`beaconmc watch`, the documentation, the changelog and contributing files,
+the packaging, the VS Code extension, which is on the Marketplace as
+"Beacon Datapack Language", the release check (4.9) and the release of
+version `0.1.0` (4.10). The owner said on 2026-12-11 that 0.1.0 is released;
+that was not checked from here. The "Status" section of `PLAN.md` says what
+was checked.
 
 Milestone 5 (build-time features) is under way on the branch `milestone-5`,
 which the owner chose to start before the release. `main` stays at the commit

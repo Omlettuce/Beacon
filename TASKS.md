@@ -276,9 +276,9 @@ Goal: every v0.1 example from 1.2 compiles and behaves correctly in game.
   - [x] 4.9.1 From a clean install, build every example
   - [x] 4.9.2 Load them in Minecraft 1.21.1 (owner)
   - [x] 4.9.3 Fix anything blocking
-- [ ] **4.10 Publish v0.1** (owner) (needs 4.9)
-  - [ ] 4.10.1 Publish `beaconmc` to PyPI
-  - [ ] 4.10.2 Tag the release on GitHub with the changelog entry
+- [x] **4.10 Publish v0.1** (owner) (needs 4.9)
+  - [x] 4.10.1 Publish `beaconmc` to PyPI
+  - [x] 4.10.2 Tag the release on GitHub with the changelog entry
 
 ---
 

@@ -443,16 +443,15 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     unpacked source archive pass against its own copy of the compiler (801
     passed; the 52 skipped are the ones that need files which are only in
     the repository).
-- Not done in milestone 4 yet (4.10, the owner's):
-  - Upload the two files in `dist/` to PyPI, with a token from an account
-    on pypi.org. A file built after any later change is another file: run
-    the check again before uploading it.
-  - Tag the commit the files in `dist/` were built from as `v0.1.0` and
-    publish a GitHub release for it with the changelog entry. That is the
-    commit with the links to the new address, `f8a0f5de` on `main`, not
-    `8f87827b`. It was made on 2026-12-11 from the changes the files were
-    built from, after the four checks passed on them, and has not been
-    pushed.
+- The release (4.10) is done, which ends milestone 4. The owner said on
+  2026-12-11 that version 0.1.0 is released, and the boxes of 4.10 were
+  ticked on that word.
+  - It was not checked from this machine. PyPI was not asked, and no tag
+    `v0.1.0` shows through `origin`, which still names the old address
+    `WHYBRUHHH/Beacon` here.
+  - The files that were prepared for it were built from `f8a0f5de` on
+    `main`, the commit with the links to the new address, not from
+    `8f87827b`.
 - For after the release:
   - The extension's page on the Marketplace was uploaded before the
     repository moved, so its links name the old address. They change when a
