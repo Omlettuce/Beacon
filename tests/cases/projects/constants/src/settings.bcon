@@ -1,0 +1,5 @@
+# Constants that another file uses by path.
+
+const int SEGMENTS = 6
+const int HALF = SEGMENTS / 2
+const bool DEBUG = false

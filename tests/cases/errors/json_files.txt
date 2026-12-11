@@ -1,0 +1,213 @@
+src/main.bcon:10:6: error: expected the folder of the JSON file after `json`, not `{`
+   10 | json { "a": 1 }
+      |      ^
+  hint: A JSON file is written `json predicate is_sneaking { ... }`: the datapack folder it goes in, the name of the file, then the file itself from `{` to `}`.
+
+src/main.bcon:11:6: error: `json` needs a folder and then a name, and only `predicate` is here
+   11 | json predicate
+      |      ^^^^^^^^^
+  hint: A JSON file is written `json predicate is_sneaking { ... }`: the datapack folder it goes in, the name of the file, then the file itself from `{` to `}`.
+
+src/main.bcon:12:23: error: expected `{` after the name of the JSON file, but the line ends here
+   12 | json predicate no_file
+      |                       ^
+  hint: The file starts on the same line: `json predicate no_file {`.
+
+src/main.bcon:13:20: error: expected `{` after the name `one`, not `two`
+   13 | json predicate one two { "a": 1 }
+      |                    ^^^
+  hint: The name of the file is one word. A folder inside a folder is written with a slash, as in `tags/block`.
+
+src/main.bcon:14:6: error: `Predicate` cannot be the folder of a JSON file
+   14 | json Predicate capitals { "a": 1 }
+      |      ^^^^^^^^^
+  hint: A folder is written as a datapack names it, in small letters: `predicate`, `loot_table`, `tags/block`. It can hold `a-z`, `0-9`, `_`, `-`, `.` and `/`.
+
+src/main.bcon:15:6: error: `tags/` cannot be the folder of a JSON file
+   15 | json tags/ slash { "a": 1 }
+      |      ^^^^^
+  hint: A folder is written as a datapack names it, in small letters: `predicate`, `loot_table`, `tags/block`. It can hold `a-z`, `0-9`, `_`, `-`, `.` and `/`.
+
+src/main.bcon:16:16: error: `Bad-Name` cannot be the name of a JSON file
+   16 | json predicate Bad-Name { "a": 1 }
+      |                ^^^^^^^^
+  hint: The name becomes part of the file's name in the pack, so it must use `a-z`, `0-9` and `_`, and start with a letter. Try `bad_name`.
+
+src/main.bcon:17:33: error: expected the end of the line, not `extra`
+   17 | json predicate after { "a": 1 } extra
+      |                                 ^^^^^
+  hint: Each statement has a line to itself.
+
+src/main.bcon:18:21: error: a JSON file written with `json` starts with `{`
+   18 | json predicate list ["a", "b"]
+      |                     ^
+  hint: A file that is a list at the top cannot be written this way yet. Put it in the project's `data/` folder, which is copied into the pack as it is.
+
+src/main.bcon:21:5: error: a JSON file must be at the top level of a file
+   21 |     json predicate inside { "a": 1 }
+      |     ^^^^
+  hint: Move it out of the block. A `json` declaration writes a file into the pack while it is built. Nothing runs it.
+
+src/main.bcon:26:36: error: `score` is a variable, so it cannot be used in a JSON file
+   26 | json predicate game_value { "a": ${score} }
+      |                                    ^^^^^
+  hint: A JSON file is written while the pack is built, so a `${...}` in it can only hold numbers, constants, text and calculations on them.
+
+src/main.bcon:27:33: error: there is no constant called `nothing` here
+   27 | json predicate unknown { "a": ${nothing} }
+      |                                 ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `const int nothing = 0`.
+
+src/main.bcon:28:46: error: expected a value, but the `${...}` ends here
+   28 | json predicate half_written { "a": ${REACH + } }
+      |                                              ^
+
+src/main.bcon:30:8: error: this `${` has no closing `}`
+   30 |   "a": ${REACH,
+      |        ^^
+  hint: Close it, as in `${steps}`, or write `\${` if the JSON file needs the plain characters `${`.
+
+src/main.bcon:37:16: error: there is already a `predicate` file called `twice` in this file
+   37 | json predicate twice { "a": 2 }
+      |                ^^^^^
+  hint: The first one is on line 36. Give one of them another name.
+
+src/main.bcon:41:32: error: expected a name in double quotes here, not `}`
+   41 | json predicate comma { "a": 1, }
+      |                                ^
+  hint: JSON does not allow a comma after the last entry. Remove it.
+
+src/main.bcon:42:41: error: expected a value here, not `]`
+   42 | json predicate list_comma { "a": [1, 2, ] }
+      |                                         ^
+  hint: JSON does not allow a comma after the last entry. Remove it.
+
+src/main.bcon:43:28: error: expected a name in double quotes here, not `a`
+   43 | json predicate bare_name { a: 1 }
+      |                            ^
+  hint: In JSON a name and a piece of text are written in double quotes, as in `"values"`.
+
+src/main.bcon:44:32: error: expected a name in double quotes here, not `'`
+   44 | json predicate single_quotes { 'a': 1 }
+      |                                ^
+  hint: In JSON a name and a piece of text are written in double quotes, as in `"values"`.
+
+src/main.bcon:45:33: error: expected a value here, not `stone`
+   45 | json predicate bare_word { "a": stone }
+      |                                 ^^^^^
+  hint: Text is written in double quotes, as in `"stone"`. Without quotes JSON only knows numbers, `true`, `false` and `null`.
+
+src/main.bcon:46:31: error: expected a value here, not `True`
+   46 | json predicate capital { "a": True }
+      |                               ^^^^
+  hint: It is written in small letters: `true`.
+
+src/main.bcon:47:31: error: expected `:` after the name, not `1`
+   47 | json predicate no_colon { "a" 1 }
+      |                               ^
+  hint: An entry is written as a name, a colon and a value: `"count": 3`.
+
+src/main.bcon:48:32: error: expected a value here, not `}`
+   48 | json predicate no_value { "a": }
+      |                                ^
+  hint: A value is a number, text in double quotes, `true`, `false`, `null`, a list in `[ ]` or a group of entries in `{ }`.
+
+src/main.bcon:51:3: error: expected `,` or `}` after this entry, not `"`
+   51 |   "b": 2
+      |   ^
+  hint: Entries are separated by commas.
+
+src/main.bcon:53:40: error: expected `,` or `]` after this entry, not `2`
+   53 | json predicate list_no_comma { "a": [1 2] }
+      |                                        ^
+  hint: Entries are separated by commas.
+
+src/main.bcon:55:3: error: expected a name in double quotes here, not `#`
+   55 |   # the first entry
+      |   ^
+  hint: A JSON file cannot hold a comment. Put the comment above the `json` line, where `#` starts one.
+
+src/main.bcon:59:10: error: expected `,` or `}` after this entry, not `/`
+   59 |   "a": 1 // one
+      |          ^
+  hint: A JSON file cannot hold a comment. Put the comment above the `json` line, where `#` starts one.
+
+src/main.bcon:61:29: error: `007` is not a number JSON can read
+   61 | json predicate zeros { "a": 007 }
+      |                             ^^^
+  hint: A JSON number is written with digits before and after the point, as in `0.5`, without a `+` in front and without extra zeros in front.
+
+src/main.bcon:62:28: error: expected a value here, not `+`
+   62 | json predicate plus { "a": +1 }
+      |                            ^
+  hint: A JSON number is written with digits before and after the point, as in `0.5`, without a `+` in front and without extra zeros in front.
+
+src/main.bcon:63:29: error: expected a value here, not `.`
+   63 | json predicate point { "a": .5 }
+      |                             ^
+  hint: A JSON number is written with digits before and after the point, as in `0.5`, without a `+` in front and without extra zeros in front.
+
+src/main.bcon:64:33: error: `\U` is not something JSON knows
+   64 | json predicate escape { "a": "C:\Users" }
+      |                                 ^^
+  hint: After a backslash JSON allows `"`, `\`, `/`, `b`, `f`, `n`, `r`, `t`, and `u` with four hex digits. A backslash itself is written `\\`.
+
+src/main.bcon:65:28: error: `\u` needs four hex digits after it
+   65 | json predicate hex { "a": "\u12" }
+      |                            ^^
+  hint: For example `\u00e9`.
+
+src/main.bcon:66:32: error: a tab cannot stand inside text in JSON
+   66 | json predicate tab { "a": "left	right" }
+      |                                ^
+  hint: Write `\t` for a tab.
+
+src/main.bcon:68:8: error: this text has no closing `"`
+   68 |   "a": "left open
+      |        ^
+  hint: Text in JSON ends on the line it starts on. A line break inside it is written `\n`.
+
+src/main.bcon:70:30: error: expected a value here, not `oops`
+   70 | json predicate pasted { "a": ${HALF} }
+      |                              ^^^^^^^
+  hint: After the `${...}` parts are filled in, this place reads `{ "a": oops, 1 }`. Text is written in double quotes, as in `"oops"`. Without quotes JSON only knows numbers, `true`, `false` and `null`.
+
+src/main.bcon:71:36: error: expected the end of the JSON file here, not `extra`
+   71 | json predicate pasted_end { "a": 1 ${CLOSED} }
+      |                                    ^^^^^^^^^
+  hint: After the `${...}` parts are filled in, this place reads `{ "a": 1 } extra }`. A JSON file holds one value. Everything belongs inside it.
+
+src/main.bcon:72:45: error: expected `,` or `}` after this entry, not `"`
+   72 | json predicate after_pasted { "a": ${REACH} "b": 2 }
+      |                                             ^
+  hint: Entries are separated by commas.
+
+src/main.bcon:73:62: error: expected `,` or `}` after this entry, not `"`
+   73 | json predicate after_escape { "a": "\${REACH} and \${REACH}" "b": 2 }
+      |                                                              ^
+  hint: Entries are separated by commas.
+
+src/main.bcon:74:29: error: this JSON file has no closing `}`
+   74 | json predicate pasted_brace { "a": 1 ${CLOSED}
+      |                             ^
+  hint: The file ends at the `}` that matches this `{`. Check that every `{` in it has its `}`.
+
+src/main.bcon:78:34: error: this text has no closing `"`
+   78 | json predicate open_quote { "a": "never closed }
+      |                                  ^
+  hint: Text in JSON ends on the line it starts on. Because of this one, the `}` that ends the JSON file was not found.
+
+src/main.bcon:79:25: error: this JSON file has no closing `}`
+   79 | json predicate unclosed {
+      |                         ^
+  hint: The file ends at the `}` that matches this `{`. Check that every `{` in it has its `}`.
+
+src/main.bcon:83:30: error: this JSON file has no closing `]`
+   83 | json predicate unclosed_list [
+      |                              ^
+  hint: The file ends at the `]` that matches this `[`. Check that every `[` in it has its `]`.
+
+src/main.bcon:87:12: error: there is no variable called `nothing_here` here
+   87 |     /say ${nothing_here}
+      |            ^^^^^^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int nothing_here = 0`.

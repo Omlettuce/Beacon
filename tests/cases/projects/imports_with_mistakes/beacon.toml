@@ -1,0 +1,2 @@
+namespace = "impbad"
+description = "Imports that name a folder, a missing file or a name that is taken"

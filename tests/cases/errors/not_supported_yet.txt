@@ -1,29 +1,9 @@
-src/main.bcon:4:1: error: `const` is not part of this version of Beacon
-    4 | const int SEGMENTS = 4
-      | ^^^^^
-  hint: Build-time constants and `const for` are planned for a later version.
-
-src/main.bcon:5:1: error: `import` cannot be used yet
-    5 | import other
-      | ^^^^^^
-  hint: This word is kept for a later version of Beacon.
-
-src/main.bcon:6:1: error: `recursive` cannot be used yet
-    6 | recursive int countdown(int n) {
+src/main.bcon:4:1: error: `recursive` cannot be used yet
+    4 | recursive int countdown(int n) {
       | ^^^^^^^^^
   hint: This word is kept for a later version of Beacon.
 
-src/main.bcon:11:5: error: `const` is not part of this version of Beacon
-   11 |     const int HALF = 2
-      |     ^^^^^
-  hint: Build-time constants and `const for` are planned for a later version.
-
-src/main.bcon:12:5: error: `import` cannot be used yet
-   12 |     import other
-      |     ^^^^^^
-  hint: This word is kept for a later version of Beacon.
-
-src/main.bcon:13:5: error: `recursive` cannot be used yet
-   13 |     recursive void again() {
+src/main.bcon:9:5: error: `recursive` cannot be used yet
+    9 |     recursive void again() {
       |     ^^^^^^^^^
   hint: This word is kept for a later version of Beacon.

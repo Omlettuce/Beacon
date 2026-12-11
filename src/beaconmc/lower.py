@@ -52,6 +52,7 @@ from beaconmc.ir import (
     Function,
     FunctionId,
     Instruction,
+    JsonFile,
     Location,
     MacroCall,
     MacroCommand,
@@ -68,8 +69,10 @@ from beaconmc.ir import (
     Slot,
     StoreCondition,
     StoreMacroArgument,
+    Template,
     Test,
     operands,
+    texts,
     variables_objective,
     walk,
 )
@@ -100,6 +103,16 @@ def lower(namespace: str, program: checked.Program) -> Program:
         load=tuple(entries[EntryKind.LOAD]),
         tick=tuple(entries[EntryKind.TICK]),
         setup=None if setup is None else setup.id,
+        json_files=tuple(
+            JsonFile(
+                file.folder,
+                f"{file.module.slashed}/{file.name}",
+                file.text,
+                file.span,
+                file.folder_span,
+            )
+            for file in program.json_files
+        ),
     )
 
 
@@ -200,6 +213,8 @@ def _flow_of(statement: checked.Statement) -> _Flow:
         case checked.Context(body=body):
             # The selector may find nothing, so what follows can always be reached.
             return _Flow(True, _flow_of_block(body).leaves)
+        case checked.Inline(block=block):
+            return _flow_of_block(block)
         case checked.Assign() | checked.CallStatement() | checked.Command():
             return _Flow(True, _NOTHING)
 
@@ -258,6 +273,33 @@ def _can_stay_inline(instruction: Instruction) -> bool:
     instruction with one inside has to stay in a function of its own.
     """
     return not any(isinstance(inner, Return) for inner in walk(instruction))
+
+
+def _fits_macro_line(instruction: Instruction) -> bool:
+    """Whether an instruction can be written on a macro line.
+
+    Minecraft fills in every `$(` on such a line, so text the user wrote
+    must not hold one.
+    """
+    return not any(
+        isinstance(text, str) and "$(" in text
+        for inner in walk(instruction)
+        for text in texts(inner)
+    )
+
+
+def _moves(moves: Sequence[checked.MinecraftText]) -> checked.MinecraftText | None:
+    """The moves of a loop header as one piece of text, or `None` when there are none."""
+    if not moves:
+        return None
+    parts: list[str | checked.Expression] = []
+    for index, move in enumerate(moves):
+        if index:
+            parts.append(" ")
+        parts += [move] if isinstance(move, str) else move.parts
+    if all(isinstance(part, str) for part in parts):
+        return "".join(part for part in parts if isinstance(part, str))
+    return checked.Template(tuple(parts))
 
 
 def _same_place(first: Operand, second: Operand) -> bool:
@@ -395,6 +437,9 @@ class _UnitLowerer:
                 self._loop(statement, frame)
             case checked.Context():
                 self._context(statement, frame)
+            case checked.Inline(block=block):
+                # The copies of a `const for`, or the chosen block of a `const if`.
+                self._block(block, frame)
             case checked.Return(value=value, span=span):
                 self._line = span.line
                 if value is not None:
@@ -460,6 +505,9 @@ class _UnitLowerer:
                 place: Location = variable_slot(variable)
                 single = True
             case checked.EntityTarget(selector=selector, value=entity_value, single=single):
+                if isinstance(selector, checked.Template):
+                    self._assign_through_macro(statement, statement.target, selector, out)
+                    return
                 place = EntityScore(selector, self._objective(entity_value))
 
         if not single:
@@ -469,8 +517,10 @@ class _UnitLowerer:
             elif isinstance(value, checked.EntityRead) and self._reads(value, place):
                 # The entity that is read may be one of those written, and
                 # then the ones after it would get its new value.
-                source = EntityScore(value.selector, self._objective(value.value))
-                out.append(Operation(place, statement.operator, self._copy(source, out)))
+                source = self._entity(value, out)
+                if isinstance(source, EntityScore):
+                    source = self._copy(source, out)
+                out.append(Operation(place, statement.operator, source))
             else:
                 self._apply(place, statement.operator, value, out)
         elif statement.operator == "=":
@@ -482,6 +532,125 @@ class _UnitLowerer:
             out.append(Operation(place, "=", temp))
         else:
             self._apply(place, statement.operator, value, out)
+
+    def _assign_through_macro(
+        self,
+        statement: checked.Assign,
+        target: checked.EntityTarget,
+        template: checked.Template,
+        out: list[Instruction],
+    ) -> None:
+        """Store into the scores of a selector that has values from the game in it.
+
+        The selector can only stand on a macro line, and each such line is a
+        function call. So the value is worked out first, and one line stores it.
+        """
+        value = statement.value
+        operator = statement.operator
+        selector, ready = self._prepare(template, out, stable=has_call(value))
+        place = EntityScore(selector, self._objective(target.value))
+        last: Instruction | None
+        if operator != "=" and target.single and has_call(value):
+            # The old value is read before the call, as the source says.
+            temp = self._temp()
+            out.append(Set(temp, 0))
+            self._run_macro("selector", ready, Operation(temp, "=", place), out)
+            self._apply(temp, operator, value, out)
+            last = Operation(place, "=", temp)
+        elif operator != "=" and isinstance(value, checked.Literal):
+            last = self._applied(place, operator, value, out)
+        else:
+            source = self._operand(value, out)
+            if isinstance(source, EntityScore) and (
+                # Minecraft would try to fill in a `$(` in the other selector.
+                (isinstance(source.selector, str) and "$(" in source.selector)
+                # The entity that is read may be one of those written, and
+                # then the ones after it would get its new value.
+                or (operator != "=" and not target.single and _same_place(source, place))
+            ):
+                source = self._copy(source, out)
+            last = _store(place, source) if operator == "=" else Operation(place, operator, source)
+        if last is not None:
+            self._run_macro("selector", ready, last, out)
+
+    # --- values from the game in text for Minecraft ---------------------------
+
+    def _ready(
+        self,
+        values: Sequence[checked.Expression],
+        out: list[Instruction],
+        *,
+        stable: bool = False,
+    ) -> list[Operand]:
+        """Where each value that a macro line inserts can be read, worked out in order.
+
+        A value is kept where a function call in a later value cannot change
+        it. With `stable`, that holds for every one of them.
+        """
+        return [
+            self._operand(
+                value, out, stable=stable or any(has_call(later) for later in values[index + 1 :])
+            )
+            for index, value in enumerate(values)
+        ]
+
+    def _prepare(
+        self, template: checked.Template, out: list[Instruction], *, stable: bool = False
+    ) -> tuple[Template, list[Operand]]:
+        """Work out the values that text for Minecraft inserts.
+
+        The result is the text with the number of a macro argument where
+        each value goes, and where each of those values can be read.
+        """
+        pieces: list[str | int] = []
+        values: list[checked.Expression] = []
+        for part in template.parts:
+            if not isinstance(part, str):
+                pieces.append(len(values))
+                values.append(part)
+            elif pieces and isinstance(pieces[-1], str):
+                pieces[-1] += part
+            else:
+                pieces.append(part)
+        return Template(tuple(pieces)), self._ready(values, out, stable=stable)
+
+    def _run_macro(
+        self, what: str, ready: Sequence[Operand], instruction: Instruction, out: list[Instruction]
+    ) -> None:
+        """Run an instruction that has values inserted into its text.
+
+        Minecraft only fills in values on a line of a function that is called
+        with them. So the values are stored, and the instruction becomes the
+        one line of a function of its own.
+        """
+        out += [StoreMacroArgument(index, operand) for index, operand in enumerate(ready)]
+        name = f"macro-{self._number('macro')}"
+        text = f"{what} with inserted values"
+        out.append(MacroCall(self._add(name, text, self._line, [instruction])))
+
+    def _entity(self, read: checked.EntityRead, out: list[Instruction]) -> Location:
+        """Where a per-entity value can be read.
+
+        A selector with values from the game in it can only stand on a macro
+        line. That line copies the score into a temporary one, which starts
+        at 0, the value an entity without a score reads as.
+        """
+        objective = self._objective(read.value)
+        if isinstance(read.selector, str):
+            return EntityScore(read.selector, objective)
+        selector, ready = self._prepare(read.selector, out)
+        temp = self._temp()
+        out.append(Set(temp, 0))
+        self._run_macro(
+            "selector", ready, Operation(temp, "=", EntityScore(selector, objective)), out
+        )
+        return temp
+
+    def _text_reads(self, text: checked.MinecraftText, place: Location) -> bool:
+        """Whether working out the values that text for Minecraft inserts reads a place."""
+        return isinstance(text, checked.Template) and any(
+            not isinstance(part, str) and self._reads(part, place) for part in text.parts
+        )
 
     def _command(self, statement: checked.Command, out: list[Instruction]) -> None:
         pieces: list[str | int] = []
@@ -505,16 +674,8 @@ class _UnitLowerer:
             out.append(RawCommand("".join(str(piece) for piece in merged)))
             return
 
-        ready = [
-            self._operand(value, out, stable=any(has_call(later) for later in values[index + 1 :]))
-            for index, value in enumerate(values)
-        ]
-        out += [StoreMacroArgument(index, operand) for index, operand in enumerate(ready)]
-        name = f"macro-{self._number('macro')}"
-        macro = self._add(
-            name, "command with inserted values", self._line, [MacroCommand(tuple(merged))]
-        )
-        out.append(MacroCall(macro))
+        ready = self._ready(values, out)
+        self._run_macro("command", ready, MacroCommand(tuple(merged)), out)
 
     def _if(self, statement: checked.If, frame: _Frame) -> None:
         number = self._number("if")
@@ -617,16 +778,26 @@ class _UnitLowerer:
         conditions = self._conditions(statement.condition, before)
         if conditions is None:
             return
-        moves = (Modifiers(" ".join(statement.moves)),) if statement.moves else ()
-        if moves and before:
-            # What the condition needs has to be worked out after the move too.
-            before.append(_execute(conditions, Call(loop)))
+        again = _execute(conditions, Call(loop))
+        moves = _moves(statement.moves)
+        if moves is None:
+            out += before
+            out.append(again)
+            return
+        # What the condition needs has to be worked out after the move too.
+        # And on a macro line, text the user wrote in the condition must not
+        # hold a `$(`.
+        inserts = isinstance(moves, checked.Template)
+        if before or (inserts and not _fits_macro_line(again)):
+            before.append(again)
             name = f"repeat-{self._number('repeat')}"
             text = f"the test that repeats {statement.header}"
-            out.append(Execute(moves, Call(self._add(name, text, self._line, before))))
+            again = Call(self._add(name, text, self._line, before))
+        if isinstance(moves, checked.Template):
+            filled, ready = self._prepare(moves, out)
+            self._run_macro("move", ready, _execute((Modifiers(filled),), again), out)
         else:
-            out += before
-            out.append(_execute((*moves, *conditions), Call(loop)))
+            out.append(_execute((Modifiers(moves),), again))
 
     def _context(self, statement: checked.Context, frame: _Frame) -> None:
         name = f"execute-{self._number('execute')}"
@@ -638,8 +809,17 @@ class _UnitLowerer:
         self._checks(flow.leaves, inner)
         self._block(statement.body, inner)
         site = self._site(self._trimmed(inner.out), name, statement.header, line)
-        if site is not None:
-            frame.out.append(_execute((Modifiers(statement.header),), site))
+        modifiers = statement.modifiers
+        if site is None:
+            pass
+        elif isinstance(modifiers, str):
+            frame.out.append(_execute((Modifiers(modifiers),), site))
+        else:
+            if not _fits_macro_line(site):
+                site = Call(self._add(name, statement.header, line, [site]))
+            self._line = line  # the body moved it on
+            filled, ready = self._prepare(modifiers, frame.out)
+            self._run_macro("header", ready, _execute((Modifiers(filled),), site), frame.out)
         self._checks(flow.leaves, frame)
 
     # --- values --------------------------------------------------------------
@@ -656,7 +836,8 @@ class _UnitLowerer:
             case checked.VariableRead(variable=variable):
                 return variable_slot(variable) == place
             case checked.EntityRead(selector=selector, value=value):
-                return _same_place(EntityScore(selector, self._objective(value)), place)
+                same = isinstance(place, EntityScore) and place.objective == self._objective(value)
+                return same or self._text_reads(selector, place)
             case checked.CallValue(arguments=arguments):
                 return any(self._reads(argument, place) for argument in arguments)
             case checked.Negate(operand=operand) | checked.Not(operand=operand):
@@ -667,7 +848,9 @@ class _UnitLowerer:
                 | checked.Logic(left=left, right=right)
             ):
                 return self._reads(left, place) or self._reads(right, place)
-            case checked.Literal() | checked.MinecraftTest():
+            case checked.MinecraftTest(text=text):
+                return self._text_reads(text, place)
+            case checked.Literal():
                 return False
 
     def _needs_temp(self, expression: checked.Expression, place: Location) -> bool:
@@ -688,8 +871,8 @@ class _UnitLowerer:
                 return Constant(value)
             case checked.VariableRead(variable=variable):
                 place: Location = variable_slot(variable)
-            case checked.EntityRead(selector=selector, value=value):
-                place = EntityScore(selector, self._objective(value))
+            case checked.EntityRead():
+                place = self._entity(expression, out)
             case checked.CallValue(unit=unit, arguments=arguments):
                 self._call(unit, arguments, out)
                 place = RESULT
@@ -750,15 +933,24 @@ class _UnitLowerer:
         self, place: Location, operation: str, value: checked.Expression, out: list[Instruction]
     ) -> None:
         """`place <operation> value`, for `+=`, `-=`, `*=`, `/=` or `%=`."""
+        instruction = self._applied(place, operation, value, out)
+        if instruction is not None:
+            out.append(instruction)
+
+    def _applied(
+        self, place: Location, operation: str, value: checked.Expression, out: list[Instruction]
+    ) -> Instruction | None:
+        """The one instruction that does `place <operation> value`.
+
+        `None` means it would change nothing. What the value needs worked
+        out first goes to `out`.
+        """
         if isinstance(value, checked.Literal):
             amount = value.value if operation == "+=" else -value.value
             if operation in ("+=", "-=") and -INT_MAX <= amount <= INT_MAX:
-                if amount != 0:
-                    out.append(Add(place, amount))
-            else:
-                out.append(Operation(place, operation, Constant(value.value)))
-            return
-        out.append(Operation(place, operation, self._operand(value, out)))
+                return Add(place, amount) if amount != 0 else None
+            return Operation(place, operation, Constant(value.value))
+        return Operation(place, operation, self._operand(value, out))
 
     def _call(
         self,
@@ -803,7 +995,16 @@ class _UnitLowerer:
             case checked.Not(operand=operand):
                 return self._conditions(operand, out, negate=not negate)
             case checked.MinecraftTest(text=text):
-                return [Condition(negate, Test(text))]
+                if isinstance(text, str):
+                    return [Condition(negate, Test(text))]
+                # The test can only stand on a macro line, so that line keeps
+                # its answer and the answer is tested here.
+                filled, ready = self._prepare(text, out)
+                answer = self._temp()
+                self._run_macro(
+                    "test", ready, StoreCondition(answer, Condition(False, Test(filled))), out
+                )
+                return [_is(answer, 0 if negate else 1)]
             case checked.Comparison():
                 return self._comparison(expression, out, negate)
             case checked.Logic(operator=word, left=left, right=right) if (
@@ -813,9 +1014,9 @@ class _UnitLowerer:
                 first = self._conditions(left, out, negate=negate)
                 second = self._conditions(right, out, negate=negate)
                 return None if first is None or second is None else first + second
-            case checked.EntityRead(selector=selector, value=value):
+            case checked.EntityRead():
                 # An entity that has no score counts as false.
-                score = EntityScore(selector, self._objective(value))
+                score = self._entity(expression, out)
                 return [Condition(negate, ScoreMatches(score, 1, 1))]
             case _:
                 place = self._operand(expression, out)

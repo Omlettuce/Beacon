@@ -25,6 +25,7 @@ For a short version of this page, see "Where things end up" in
     minecraft/tags/function/tick.json
     <namespace>/function/...            one function for each Beacon function
     <namespace>/function/_beacon/...    everything else the compiler makes
+    <namespace>/<folder>/...            one file for each `json` declaration
     ...                                 the project's own data/ folder, copied
 ```
 
@@ -34,9 +35,21 @@ For a short version of this page, see "Where things end up" in
   line endings. Files from the project's `data/` folder are copied byte for
   byte.
 - A tag file is only written when it has at least one entry.
+- A `json` declaration becomes one file. `json predicate is_sneaking { ... }`
+  in `src/game/checks.bcon` is
+  `data/<namespace>/predicate/game/checks/is_sneaking.json`: the folder that
+  was written, then the path a function of that source file would have. The
+  file holds the text from `{` to `}` as it stands in the source, with the
+  `${...}` parts filled in and one line end after it. The compiler does not
+  lay it out again.
 - A hand-written file with the same name as a file the compiler makes is a
-  build error, also when the names differ only in capital letters. The load
-  and tick tags are the exception: they are merged (section 5).
+  build error, also when the names differ only in capital letters. That
+  holds for a function and for a JSON file. The load and tick tags are the
+  exception: they are merged (section 5).
+- The folder of a kind of JSON file is looked up in the data of the Minecraft
+  version, like the function folder. For 1.21.1 it is the name that was
+  written. A folder name that 1.21 replaced, such as `predicates`, gets a
+  warning, and the file is written into the folder that was asked for.
 
 **The output folder.** Next to `pack.mcmeta` the build writes
 `.beacon-manifest.json`, a list of the files it wrote. Minecraft ignores it.
@@ -87,7 +100,7 @@ Kinds of generated block:
 | `repeat-<n>` | The test that repeats a loop, when the loop moves and its condition has to be worked out first (section 6) |
 | `execute-<n>` | The body of a context block |
 | `and-<n>`, `or-<n>` | The right-hand side of `&&` or `||`, when it calls a function (section 6) |
-| `macro-<n>` | One command that has `${...}` on an in-game value |
+| `macro-<n>` | One line that has `${...}` on an in-game value: a command, or the line of a header, a test, a move or a selector (sections 4 and 6) |
 
 More kinds may be added as the compiler grows. They will keep the
 `<kind>-<n>` shape.
@@ -132,7 +145,10 @@ they are:
 | `body-<n>` | `the body of while (n > 0)` |
 | `repeat-<n>` | `the test that repeats while (n > 0; positioned ^ ^ ^1)` |
 | `and-<n>`, `or-<n>` | ``the right-hand side of `&&` `` |
-| `macro-<n>` | `command with inserted values` |
+| `macro-<n>` | `command with inserted values`, or `header`, `test`, `move` or `selector` in place of `command` |
+
+The header of a block is shown as it was written, so a `${...}` in it is
+shown as `${...}`, not as the value that was put in.
 
 The setup function has no place in the source, so its comment is always
 
@@ -158,7 +174,7 @@ them in the sidebar.
 | Temporary value | `#<file>:<function>.tmp-<n>` | `#helpers:is_even.tmp-0` |
 | Flag set by a `return`, `break` or `continue` that has more than one function to leave (section 6) | `#<file>:<function>.return`, `.break`, `.continue` | `#main:look.return` |
 | Result of the function called last | `#return` | |
-| A constant number | `#<number>` | `#2`, `#-1` |
+| A number that a command needs as a score | `#<number>` | `#2`, `#-1` |
 
 `<file>` is the file's path with dots: `src/game/round.bcon` is `game.round`.
 In an entry block, `<function>` is the name of the block: `#main:tick-0.tmp-0`.
@@ -170,11 +186,17 @@ None of the generated holders can be the name of a variable: `if-0` and
 `tmp-0` contain a hyphen, and `return`, `break` and `continue` are reserved
 words.
 
-A constant only gets a score when a command needs one: a number on the
+A number only gets a score when a command needs one: a number on the
 right-hand side of `*`, `/` or `%`, and `#-1` to make a worked-out value
 negative. `x = 7`, `x += 7` and `x > 7` are written with the number itself.
 (The one other case is adding or subtracting -2147483648, which
 `scoreboard players add` and `remove` cannot take.)
+
+A constant declared with `const` has no score of its own. Its value is a
+number like any other: `x = SEGMENTS` is written with the number, and
+`x * SEGMENTS` uses the holder `#6` when `SEGMENTS` is 6. A `string` constant
+has no score and no storage either: its text is written into the commands
+that use it.
 
 To read a variable from a raw command or while debugging:
 
@@ -226,12 +248,13 @@ compiler rejects that.
 
 ## 4. Storage
 
-Storage is used for one thing in v0.1: inserting in-game values into commands.
+Storage is used for one thing: inserting in-game values into commands, and
+into the other text that goes to Minecraft (section 6).
 
 - Storage name: `<namespace>:_beacon`
-- The values for one command go under `macro`, as `v0`, `v1`, and so on,
-  numbered left to right in the command.
-- The command itself becomes a one-line macro function, `macro-<n>`.
+- The values for one line go under `macro`, as `v0`, `v1`, and so on,
+  numbered left to right in the line.
+- The line itself becomes a one-line macro function, `macro-<n>`.
 
 ```
 # /tellraw @s "Hit a block after ${steps} steps"
@@ -266,7 +289,7 @@ when the project has nothing for it. In this order it:
    score in it
 2. creates the objective of every per-entity value, with criterion `dummy` or
    the criterion it tracks
-3. sets every constant that a command needs as a score (section 3.1), smallest
+3. sets every number that a command needs as a score (section 3.1), smallest
    first: `scoreboard players set #2 <namespace>.vars 2`
 4. sets every top-level variable that has a starting value
 5. for every top-level variable without a starting value, runs
@@ -309,6 +332,105 @@ Known limits:
   worlds where it was created.
 
 ## 6. How some constructs are written
+
+**Constants, `const for` and `const if`.** Nothing in the pack is named after
+them, and they add no function. A constant is written as its value. The body
+of a `const for` is written once for each step, in the function the
+`const for` stands in, one copy after the other. Of a `const if`, only the
+chosen block is written, where the `const if` stood. A calculation on numbers
+and constants alone is written as its result.
+
+**Text.** A `string` is written into each command that uses it, as if it had
+been typed there. No macro is used for it: `/tag @s add ${TAG}` with
+`const string TAG = "tail"` is the plain command `tag @s add tail`. When the
+same command also inserts a value from the game, the text is part of the
+macro line and only the value from the game is filled in when it runs.
+
+**`${...}` in a header, a test, a move or a selector.** A value that is
+known while building is written into the text, and the line is an ordinary
+one: `as @e[tag=${TAG}_${i}]` is `execute as @e[tag=tail_2] run ...`. A value
+from the game makes the line a macro. It goes into a `macro-<n>` function,
+alone, and is called with the values in storage, as a command is (section 4).
+The values are stored just before the call, left to right.
+
+The header of a context block is the `execute` line that runs the block:
+
+```
+# as @e[type=item,distance=..${reach}] at @s { ... }
+execute store result storage mypack:_beacon macro.v0 int 1 run scoreboard players get #main:reach mypack.vars
+function mypack:_beacon/main/pull/macro-0 with storage mypack:_beacon macro
+```
+
+`macro-0.mcfunction`:
+
+```
+$execute as @e[type=item,distance=..$(v0)] at @s run function mypack:_beacon/main/pull/execute-0
+```
+
+A block that comes to one command has that command after `run` on the macro
+line, as on any other `execute` line. The exception is text that holds `$(`,
+which Minecraft would try to fill in: a command, a test or a selector with
+one in it is given a function of its own and the macro line calls that.
+
+A test is not put on the `execute` line of its `if` or loop. Its macro line
+stores the answer in a temporary score, and the score is tested where the
+test stood. That keeps `return run` and the flags of section 6 on lines of
+the function they belong to:
+
+```
+# if (entity @e[type=item,distance=..${reach}]) { ... }
+execute store result storage mypack:_beacon macro.v0 int 1 run scoreboard players get #main:reach mypack.vars
+function mypack:_beacon/main/look/macro-0 with storage mypack:_beacon macro
+execute if score #main:look.tmp-0 mypack.vars matches 1 run say an item is close
+```
+
+`macro-0.mcfunction`:
+
+```
+$execute store success score #main:look.tmp-0 mypack.vars if entity @e[type=item,distance=..$(v0)]
+```
+
+A move makes the line that repeats the loop a macro. The body ends by storing
+the values and calling it:
+
+```
+$execute positioned ^ ^ ^$(v0) if score #main:ray.n mypack.vars matches ..7 run function mypack:_beacon/main/ray/for-0
+```
+
+When the condition has to be worked out first, the macro line calls the
+`repeat-<n>` function, as the plain line does (see "Loops" below).
+
+Storing through a selector is one macro line. The value is worked out first,
+into a temporary score when it is more than a number or one score:
+
+```
+# @e[type=item,distance=..${reach}].glow = 40
+$scoreboard players set @e[type=item,distance=..$(v0)] mypack.main.glow 40
+```
+
+Reading through a selector copies the value into a temporary score, which is
+set to 0 first. When the selector finds no entity the copy fails and the 0
+stays:
+
+```
+# /say ${@e[tag=boss_${team},limit=1].lives} lives left
+scoreboard players set #main:show.tmp-0 mypack.vars 0
+execute store result storage mypack:_beacon macro.v0 int 1 run scoreboard players get #main:team mypack.vars
+function mypack:_beacon/main/show/macro-0 with storage mypack:_beacon macro
+```
+
+`macro-0.mcfunction`:
+
+```
+$scoreboard players operation #main:show.tmp-0 mypack.vars = @e[tag=boss_$(v0),limit=1] mypack.main.lives
+```
+
+`+=` and the other compound forms are one macro line too. Two cases need
+more. When the right-hand side reads an entity that the selector on the left
+might also match, that value is copied into a temporary score first, so that
+every entity gets the same amount. When the right-hand side calls a function,
+the old value is read through one macro line before the call and the result
+is stored through a second.
 
 **`if` and `else`.** The condition is stored once in a flag, so the `else`
 branch cannot run after the `if` branch changed something.
@@ -539,6 +661,24 @@ examples in Minecraft 1.21.1 and checked each against the table in
 
 Not run in the game:
 
+- constants, `const for`, `const if` and text, which were built after those
+  runs (milestone 5). They add no new kind of command: what they write are
+  the commands of the statements inside them. The `tail` example uses
+  all four, with `import`, a predicate declared with `json` and `${...}` on
+  constants in the header of a block. Its pack has been read against the
+  source but not loaded.
+- `${...}` in a header, a test, a move or a selector (milestone 5). With a
+  constant it writes the same lines as before with other text in them. With
+  a value from the game it writes macro lines that start with `$execute` or
+  `$scoreboard`, where the packs that were run only had macro lines for
+  plain commands. The project
+  `tests/cases/projects/insertion_outside_commands` has every form, and its
+  pack has been read but not loaded.
+- JSON files declared with `json` (milestone 5). The compiler checks that
+  each one is JSON and the tests fix where it is written, but no pack with
+  one has been loaded. The names of the folders, and the list of the
+  thirteen that Minecraft 1.21 renamed, come from the Minecraft Wiki's pages
+  for snapshots 24w19a and 24w21a, not from a run.
 - everything that no example uses: `continue`; a `return`, `break` or
   `continue` that needs a flag (section 6); a function call on the right-hand
   side of `&&` or `||`; a loop whose test is in a `repeat-<n>` function. These

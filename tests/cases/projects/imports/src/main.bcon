@@ -1,0 +1,48 @@
+# `import` gives this file a short name for another file. Nothing in the pack
+# changes: every name below builds as its full path would.
+
+import game.players
+import game.rounds as r
+import settings as cfg
+
+int total = 0
+
+on load {
+    players.reset()
+    r.start()
+}
+
+# Functions, variables and constants of an imported file.
+void show() {
+    total = players.count + r.number
+    if (players.full()) {
+        /say the game is full
+    }
+    const if (cfg.DEBUG) {
+        /say ${players.count} of ${cfg.MAX_PLAYERS} players, round ${r.number}
+    }
+}
+
+# Per-entity values of an imported file, after a selector.
+void hit() {
+    @s.players.lives -= 1
+    if (@s.players.lives <= 0) {
+        /tag @s remove ${cfg.TAG}
+    }
+    /say ${@s.players.lives} lives left
+}
+
+# The full path keeps working beside the short name.
+void both() {
+    game.players.join()
+    players.join()
+    total = game.rounds.number + r.number
+    @s.game.players.lives = settings.LIVES
+}
+
+# An import holds for the whole file, also above its own line.
+void early() {
+    late.restart()
+}
+
+import game.rounds as late

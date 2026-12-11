@@ -66,6 +66,42 @@ Java Edition 1.21.1.
   generated function says which source line it came from
 - error messages that name the file, line and column, and say what to do
 
+## Worked out while the pack is built
+
+These are newer than version 0.1.0 and are in the next release.
+
+- constants: `const int SEGMENTS = 6`, and text such as
+  `const string TAG = "tail"`
+- `const for`, which writes its block into the pack once for each step, and
+  `const if`, which keeps a block or leaves it out
+- `${...}` in the header of a block, in a test, in a selector and in the
+  move of a loop, as well as in a command
+- `import game.players`, for shorter names in a project with folders
+- JSON files such as predicates and tags, declared with `json` next to the
+  code that uses them
+
+What a constant decides costs nothing in the game. This loop is gone from
+the pack, and its two copies are left:
+
+```bcon
+const int SEGMENTS = 3
+const string TAG = "tail"
+
+void follow() {
+    const for (int i = 1; i < SEGMENTS; i += 1) {
+        as @e[tag=${TAG}_${i},limit=1] at @s facing entity @e[tag=${TAG}_${i - 1},limit=1] feet {
+            /tp @s ^ ^ ^0.1 ~ ~
+        }
+    }
+}
+```
+
+```mcfunction
+# src/main.bcon:4  void follow()
+execute as @e[tag=tail_1,limit=1] at @s facing entity @e[tag=tail_0,limit=1] feet run tp @s ^ ^ ^0.1 ~ ~
+execute as @e[tag=tail_2,limit=1] at @s facing entity @e[tag=tail_1,limit=1] feet run tp @s ^ ^ ^0.1 ~ ~
+```
+
 ## Install
 
 Python 3.12 or newer is needed.
@@ -119,7 +155,8 @@ There is an extension for Visual Studio Code that colours `.bcon` files, in
 ## Limits, in short
 
 - Minecraft Java Edition 1.21.1 only.
-- `int` and `bool` only: no decimal numbers and no text values.
+- Values in the game are `int` and `bool` only. There are no decimal
+  numbers, and text is fixed when the pack is built.
 - A function cannot call itself.
 - Beacon does not check the Minecraft commands you write. Minecraft reports
   a mistake in one when the pack loads.

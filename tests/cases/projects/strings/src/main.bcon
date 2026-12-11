@@ -1,0 +1,77 @@
+# `string`: text in quotes. It exists only while the pack is built, so only a
+# constant can hold it. Nothing of it is left in the pack except the commands
+# it was written into.
+
+const string TAG = "tail"
+const int SEGMENTS = 3
+const bool DEBUG = false
+const string COLOUR = "lime"
+
+# `${...}` inside the quotes pastes a constant in: text, a number, a truth
+# value or a calculation.
+const string OWNER = "${TAG}_owner"
+const string BLOCK = "minecraft:${COLOUR}_wool"
+const string SUMMARY = "${SEGMENTS} segments, the last is ${SEGMENTS - 1}, debug is ${DEBUG}"
+
+# A quote, a backslash and a plain `${` inside text.
+const string GREETING = "{\"text\":\"Hello\",\"color\":\"gold\"}"
+const string BACKSLASH = "a\\b"
+const string NEWLINE = "one\ntwo"
+const string PLAIN = "costs \${price}"
+const string EMPTY = ""
+
+# Text may use a constant that is declared further down, or in another file.
+const string FULL = "${names.PREFIX}.${LATER}"
+const string LATER = "later"
+
+int counter = 0
+
+# Text in a command is written into it. No macro is needed.
+void pasted() {
+    /tag @s add ${OWNER}
+    /summon minecraft:block_display ~ ~ ~ {Tags:["${TAG}"],block_state:{Name:"${BLOCK}"}}
+    /tellraw @a ${GREETING}
+    /say ${BACKSLASH} and ${NEWLINE} and ${PLAIN} and [${EMPTY}]
+    /say ${SUMMARY}
+    /say ${FULL}
+    /say ${"written in place"} and ${"with ${SEGMENTS} inside"}
+    /say ${"}"} is a closing brace
+}
+
+# Text made for each copy of a `const for`.
+void copies() {
+    const for (int i = 0; i < SEGMENTS; i += 1) {
+        const string SEGMENT = "${TAG}_${i}"
+        /summon minecraft:marker ~ ~ ~ {Tags:["${TAG}","${SEGMENT}"]}
+    }
+}
+
+# Text can be compared while building.
+void compared() {
+    const if (COLOUR == "lime") {
+        /say lime it is
+    } else const if (COLOUR != "red") {
+        /say neither lime nor red
+    } else {
+        /say red
+    }
+    const bool SAME = TAG == "tail" && OWNER != TAG
+    /say ${SAME}
+}
+
+# Next to a value from the game, the text is written in and the value goes
+# through a macro.
+void mixed() {
+    /say ${TAG} has ${counter} of ${SEGMENTS}
+}
+
+# A text constant inside a function lasts to the end of its block. It can
+# have the name of a top-level constant, which it then hides.
+void local() {
+    const string TAG = "local"
+    /say ${TAG} and ${main.TAG}
+    if (counter > 0) {
+        const string INNER = "${TAG}_inner"
+        /say ${INNER}
+    }
+}

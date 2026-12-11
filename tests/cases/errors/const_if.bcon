@@ -1,0 +1,107 @@
+# Mistakes in `const if`.
+
+const bool DEBUG = false
+const int LEVEL = 2
+int steps = 0
+entity int cooldown
+
+bool ready() {
+    return steps > 3
+}
+
+# Outside every block.
+const if (DEBUG) {
+    /say outside
+}
+
+void header() {
+    const if DEBUG {
+        /say no parentheses
+    }
+    const if (DEBUG {
+        /say never closed
+    }
+    const if (DEBUG)
+    {
+        /say brace on the next line
+    }
+    const if (DEBUG) {
+        /say first
+    }
+    else {
+        /say else on a line of its own
+    }
+    const if (DEBUG) {
+        /say first
+    } else const {
+        /say const without if
+    }
+}
+
+void conditions() {
+    # The condition is decided while building.
+    const if (steps > 3) {
+        /say a variable
+    }
+    const if (@s.cooldown == 0) {
+        /say a per-entity value
+    }
+    const if (ready()) {
+        /say a call
+    }
+    const if (entity @e[type=zombie]) {
+        /say a test
+    }
+    const if (DEBUG && block ~ ~-1 ~ minecraft:stone) {
+        /say a test after a constant
+    }
+    # It is a `bool`.
+    const if (LEVEL) {
+        /say a number
+    }
+    const if (LEVEL + 1) {
+        /say a calculation
+    }
+}
+
+void both_blocks_are_checked() {
+    # DEBUG is false, and the mistakes in the first block are still found.
+    const if (DEBUG) {
+        /say steps: ${stpes}
+        steps = true
+        missing()
+    } else {
+        /say quiet
+    }
+    const if (!DEBUG) {
+        /say on
+    } else {
+        unknown = 1
+    }
+    const if (DEBUG) {
+        /say on
+    } else const if (LEVEL == 2) {
+        /say two
+    } else {
+        also_unknown = 1
+    }
+    # A calculation in the chosen block is a mistake as anywhere else.
+    const if (!DEBUG) {
+        steps = 10 / (LEVEL - 2)
+    }
+}
+
+int not_every_path() {
+    const if (LEVEL == 2) {
+        return 1
+    }
+}
+
+void unreachable() {
+    const if (DEBUG) {
+        return
+    } else {
+        return
+    }
+    /say never
+}

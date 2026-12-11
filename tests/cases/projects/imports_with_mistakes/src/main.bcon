@@ -1,0 +1,43 @@
+# Each `import` here has a mistake, except the one marked as right.
+
+# A folder cannot be imported.
+import game
+
+# Nearly the name of a file.
+import game.playrs
+
+# The folders were left out.
+import gates
+
+# Right: `players` stands for `src/game/players.bcon` from here on.
+import game.players
+
+# A second file with the same short name.
+import arena.players
+import arena.gates as players
+
+# A name that a file or a folder directly in `src/` has.
+import arena.scores
+import arena.gates as scores
+import arena.gates as game
+
+void uses() {
+    players.reset()
+
+    # The file is named in full when it does not have the name.
+    players.missing()
+    players.cuont = 1
+    @s.players.lifes = 1
+
+    # An imported file holds names, not files.
+    players.extra.count = 1
+
+    # The import of `gates` was reported, so this is not reported again.
+    gates.open()
+
+    # A name of an imported file needs the short name in front.
+    count = 2
+
+    # A file that could be imported.
+    rounds.start()
+}

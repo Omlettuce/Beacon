@@ -1,0 +1,18 @@
+# Mistakes that only show once the files are put into the pack.
+
+# The function folder holds `.mcfunction` files only.
+json function start { "values": [] }
+
+# The project's `data/` folder has this file already, with a capital letter.
+json predicate taken { "condition": "minecraft:weather_check", "raining": true }
+
+# Folder names from before Minecraft 1.21: a warning each.
+json predicates old_name { "condition": "minecraft:weather_check", "raining": true }
+json tags/items old_tag { "values": ["minecraft:stick"] }
+
+# `src/custom/main.bcon` sends a file to the same place.
+json tags/custom twice { "values": [] }
+
+void run() {
+    /say run
+}

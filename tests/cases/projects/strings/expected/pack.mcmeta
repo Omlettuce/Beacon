@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "Text constants, which exist only while the pack is built"
+  }
+}

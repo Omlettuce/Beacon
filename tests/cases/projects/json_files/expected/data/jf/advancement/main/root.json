@@ -1,0 +1,10 @@
+{
+  "display": {
+    "icon": { "id": "minecraft:compass" },
+    "title": "Hunter #1",
+    "description": "a \"quote\", a \\ backslash, an \u00e9, a tab\t, braces } { and ${REACH}"
+  },
+  "criteria": {
+    "tick": { "trigger": "minecraft:tick" }
+  }
+}

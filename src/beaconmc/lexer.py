@@ -6,10 +6,13 @@ than splitting on spaces:
 - A line that starts with `/` is a command. It runs to the end of the line,
   joins the lines it continues onto, and is split into plain text and the
   `${...}` parts, whose insides are tokens of their own.
+- Text in double quotes is one token, split into plain text and `${...}`
+  parts in the same way.
 - Some text is passed to Minecraft as it is written: a selector, the header
   of a context block (`as @a at @s`), a move in a loop header, a Minecraft
   test inside parentheses, and the criterion after `tracks`. Each of those is
-  one token.
+  one token. All but the criterion are split into plain text and `${...}`
+  parts as well.
 - `#` starts a comment, except in a command, inside parentheses, inside the
   brackets of a selector, and in the header of a context block before its
   `{`.
@@ -34,6 +37,7 @@ class TokenKind(Enum):
     NAME = "a name"
     KEYWORD = "a reserved word"
     NUMBER = "a number"
+    STRING = "text in quotes"
     SELECTOR = "a selector"
     OPERATOR = "an operator"
     LBRACE = "`{`"
@@ -48,6 +52,9 @@ class TokenKind(Enum):
     MOVE = "a move"
     TEST = "a Minecraft test"
     CRITERION = "a scoreboard criterion"
+    JSON = "`json`"
+    RESOURCE = "a folder or the name of a file"
+    JSON_TEXT = "the text of a JSON file"
     NEWLINE = "the end of the line"
     ERROR = "text that is not Beacon code"
     EOF = "the end of the file"
@@ -68,12 +75,13 @@ class Token:
     kind: TokenKind
     text: str
     """What was written. For a command: the command without the slash and
-    with continued lines joined. For a header, a move or a test: the text
-    that goes to Minecraft."""
+    with continued lines joined."""
     span: Span
     parts: tuple[str | Insertion, ...] = ()
-    """For a command only: the plain text and the `${...}` parts, in order.
-    The plain text is as it goes into the pack, with `\\${` already `${`."""
+    """For a command, a header, a move, a test, a selector, text in quotes
+    and the text of a JSON file: the plain text and the `${...}` parts, in
+    order. The plain text is as it goes into the pack, with `\\${` already
+    `${`. In text in quotes, `\\"` and `\\\\` are already `"` and `\\`."""
     reported: bool = False
     """Whether the lexer has already reported a mistake inside this token, so
     that the parser can leave the statement without a second message."""
@@ -198,6 +206,8 @@ class _Lexer:
             return self._number(pos)
         if char == "@":
             return self._selector(pos)
+        if char == '"':
+            return self._string(pos)
         if text[pos : pos + 2] in _OPERATORS_2:
             self._add(TokenKind.OPERATOR, pos, pos + 2)
             return pos + 2
@@ -216,6 +226,8 @@ class _Lexer:
         word = text[start:end]
 
         if word not in RESERVED_WORDS:
+            if word == "json" and first_on_line and self._starts_json(end):
+                return self._json(start, end)
             self._add(TokenKind.NAME, start, end)
         elif word == "tracks":
             self._add(TokenKind.KEYWORD, start, end)
@@ -230,6 +242,139 @@ class _Lexer:
             self._add(TokenKind.KEYWORD, start, end)
         return end
 
+    # --- JSON files --------------------------------------------------------------
+
+    def _starts_json(self, end: int) -> bool:
+        """Whether the word `json` that ends at `end` starts a JSON file.
+
+        `json` is not a reserved word. It starts a JSON file when it is the
+        first word on a line and a folder, a name or the file itself follows.
+        """
+        if self._in_command:
+            return False
+        text = self._text
+        pos = end
+        while pos < len(text) and text[pos] in _SPACE:
+            pos += 1
+        return end < pos < len(text) and (text[pos] in _NAME_REST or text[pos] in '{["')
+
+    def _json(self, start: int, end: int) -> int:
+        """`json`, the words after it, and the text of the file when it starts on the line."""
+        text = self._text
+        self._add(TokenKind.JSON, start, end)
+        pos = end
+        while True:
+            while pos < len(text) and text[pos] in _SPACE:
+                pos += 1
+            if pos >= len(text) or text[pos] in "\n{[#":
+                break
+            word = pos
+            while pos < len(text) and text[pos] not in _SPACE and text[pos] not in "\n{[":
+                pos += 1
+            self._add(TokenKind.RESOURCE, word, pos)
+        if pos < len(text) and text[pos] in "{[":
+            return self._json_text(pos)
+        return pos
+
+    def _json_text(self, start: int) -> int:
+        """The text of a JSON file, from its first bracket to the one that closes it.
+
+        It goes into the pack as it is written, apart from its `${...}` parts.
+        """
+        text = self._text
+        opening = text[start]
+        closing = "}" if opening == "{" else "]"
+        depth = 0
+        pos = start
+        close: int | None = None
+        quote: int | None = None  # where the text in quotes we are inside started
+        open_quote: int | None = None  # the first text in quotes that did not end on its line
+        while pos < len(text):
+            char = text[pos]
+            if char == "\\" and pos + 1 < len(text) and text[pos + 1] != "\n":
+                pos += 2
+            elif text.startswith("${", pos):
+                pos = max(self._insertion_end(pos + 2), pos + 2)
+            elif quote is not None:
+                if char == "\n" and open_quote is None:
+                    open_quote = quote
+                if char in '"\n':
+                    quote = None
+                pos += 1
+            elif char == '"':
+                quote = pos
+                pos += 1
+            elif char == opening:
+                depth += 1
+                pos += 1
+            elif char == closing:
+                depth -= 1
+                pos += 1
+                if depth == 0:
+                    close = pos
+                    break
+            else:
+                pos += 1
+
+        if close is None:
+            end = self._json_recovery(start)
+            if quote is not None and open_quote is None:
+                open_quote = quote  # the file ends inside it
+            if open_quote is not None and open_quote < end:
+                self._diagnostics.error(
+                    'this text has no closing `"`',
+                    self._span(open_quote, open_quote + 1),
+                    "Text in JSON ends on the line it starts on. Because of this one, "
+                    f"the `{closing}` that ends the JSON file was not found.",
+                )
+            else:
+                self._diagnostics.error(
+                    f"this JSON file has no closing `{closing}`",
+                    self._span(start, start + 1),
+                    f"The file ends at the `{closing}` that matches this `{opening}`. "
+                    f"Check that every `{opening}` in it has its `{closing}`.",
+                )
+            self._tokens.append(
+                Token(TokenKind.JSON_TEXT, text[start:end], self._span(start, end), reported=True)
+            )
+            return end
+
+        errors = self._diagnostics.error_count
+        inside = range(start, close)
+        parts, _ = self._command_parts([text[index] for index in inside], list(inside), json=True)
+        self._tokens.append(
+            Token(
+                TokenKind.JSON_TEXT,
+                text[start:close],
+                self._span(start, close),
+                parts,
+                reported=self._diagnostics.error_count != errors,
+            )
+        )
+        return close
+
+    def _json_recovery(self, start: int) -> int:
+        """Where to carry on reading after a JSON file that is never closed.
+
+        That is the next line that starts, with nothing before it, the way a
+        declaration does: with a small letter or a `#`. The lines of a JSON
+        file start with a space, a quote, a bracket or a number. This is a
+        guess, made so that the rest of the file is still read.
+        """
+        text = self._text
+        line = text.find("\n", start)
+        while line != -1:
+            following = text[line + 1 : line + 2]
+            word = text[line + 1 : line + 7]
+            if following == "#" or (
+                following.islower()
+                and following.isascii()
+                and not word.startswith(("true", "false", "null"))
+            ):
+                return line
+            line = text.find("\n", line + 1)
+        return len(text)
+
     def _criterion(self, pos: int) -> int:
         """The word after `tracks`, which is written as Minecraft writes it."""
         text = self._text
@@ -242,8 +387,12 @@ class _Lexer:
             self._add(TokenKind.CRITERION, pos, end)
         return end
 
-    def _skip_quoted(self, pos: int) -> int:
-        """The offset after the quoted text that starts at `pos`, staying on the line."""
+    def _skip_quoted(self, pos: int, *, inserts: bool = False) -> int:
+        """The offset after the quoted text that starts at `pos`, staying on the line.
+
+        With `inserts`, for quotes in text for Minecraft, a `${...}` inside
+        the quotes is skipped whole, so that a quote in it does not end the text.
+        """
         text = self._text
         quote = text[pos]
         pos += 1
@@ -252,9 +401,47 @@ class _Lexer:
                 pos += 2
             elif text[pos] == quote:
                 return pos + 1
+            elif inserts and text.startswith("${", pos):
+                pos = max(self._insertion_end(pos + 2), pos + 2)
             else:
                 pos += 1
         return min(pos, len(text))
+
+    def _skip_insertion(self, pos: int, *, escaped: int) -> int | None:
+        """The offset after what starts at `pos`, when that is part of an insertion.
+
+        A whole `${...}` is skipped. A `${` that nothing closes on the line
+        counts as two plain characters; it is reported when the token is
+        split. Of a `\\${`, which is the plain characters `${`, the first
+        `escaped` characters are skipped: all three, or two where the
+        caller counts braces, so that the `{` is matched with its `}`.
+        `None` means none of these starts at `pos`.
+        """
+        text = self._text
+        if text.startswith("\\${", pos):
+            return pos + escaped
+        if text.startswith("${", pos):
+            return max(self._insertion_end(pos + 2), pos + 2)
+        return None
+
+    def _minecraft_text(self, kind: TokenKind, start: int, end: int, place: str) -> None:
+        """Add a token of text for Minecraft, split into plain text and `${...}` parts.
+
+        `place` names it in a message: "header", "move", "test" or "selector".
+        """
+        origins = self._origins
+        inside = range(start, end)
+        errors = self._diagnostics.error_count
+        parts, _ = self._command_parts(
+            [self._text[index] for index in inside],
+            list(inside) if origins is None else [origins[index] for index in inside],
+            place=place,
+        )
+        # A `${` that is never closed can hide where the text ends, so the
+        # parser leaves the statement without a second message.
+        reported = self._diagnostics.error_count > errors
+        span = self._span(start, end)
+        self._tokens.append(Token(kind, self._text[start:end], span, parts, reported))
 
     def _raw(self, start: int, kind: TokenKind, *, stops: str, pairs: tuple[str, ...]) -> int:
         """A move or a test: text for Minecraft, up to something that ends it.
@@ -267,8 +454,12 @@ class _Lexer:
         pos = start
         while pos < len(text) and text[pos] != "\n":
             char = text[pos]
+            after = self._skip_insertion(pos, escaped=2)
+            if after is not None:
+                pos = after
+                continue
             if char in _QUOTES:
-                pos = self._skip_quoted(pos)
+                pos = self._skip_quoted(pos, inserts=True)
                 continue
             if char in "([{":
                 depth += 1
@@ -282,7 +473,7 @@ class _Lexer:
         end = pos
         while end > start and text[end - 1] in _SPACE:
             end -= 1
-        self._add(kind, start, end)
+        self._minecraft_text(kind, start, end, "move" if kind is TokenKind.MOVE else "test")
         return pos
 
     def _block_is_open(self, start: int, pos: int) -> bool:
@@ -312,8 +503,12 @@ class _Lexer:
         hashes: list[int] = []  # each `#` that is not a comment, outside brackets and quotes
         while pos < line_end:
             char = text[pos]
+            after = self._skip_insertion(pos, escaped=3)
+            if after is not None:
+                pos = after
+                continue
             if char in _QUOTES:
-                pos = self._skip_quoted(pos)
+                pos = self._skip_quoted(pos, inserts=True)
                 continue
             if char in "([":
                 depth += 1
@@ -350,7 +545,7 @@ class _Lexer:
         header_end = end if brace is None else brace
         while header_end > start and text[header_end - 1] in _SPACE:
             header_end -= 1
-        self._add(TokenKind.HEADER, start, header_end)
+        self._minecraft_text(TokenKind.HEADER, start, header_end, "header")
         for at in hashes:
             # A tag or a score holder has its name straight after the `#`. One
             # that stands alone was most likely meant to start a comment.
@@ -409,8 +604,12 @@ class _Lexer:
             depth = 0
             while end < len(text) and text[end] != "\n":
                 char = text[end]
+                after = self._skip_insertion(end, escaped=2)
+                if after is not None:
+                    end = after
+                    continue
                 if char in _QUOTES:
-                    end = self._skip_quoted(end)
+                    end = self._skip_quoted(end, inserts=True)
                     continue
                 if char in "[{":
                     depth += 1
@@ -428,8 +627,75 @@ class _Lexer:
                 span = self._span(start, end)
                 self._tokens.append(Token(TokenKind.SELECTOR, text[start:end], span, reported=True))
                 return end
-        self._add(TokenKind.SELECTOR, start, end)
+        self._minecraft_text(TokenKind.SELECTOR, start, end, "selector")
         return end
+
+    def _string(self, start: int) -> int:
+        """Text in double quotes, which ends on the line it starts on.
+
+        Inside it `\\"` is a quote, `\\\\` is a backslash and `\\${` is the plain
+        characters `${`. A `${...}` holds tokens of its own, as in a command,
+        and a quote inside one does not end the text.
+        """
+        text = self._text
+        pos = start + 1
+        close: int | None = None
+        while pos < len(text) and text[pos] != "\n":
+            char = text[pos]
+            if char == '"':
+                close = pos
+                break
+            if char == "\\" and pos + 1 < len(text) and text[pos + 1] != "\n":
+                pos += 2
+            elif text.startswith("${", pos):
+                pos = self._insertion_end(pos + 2)
+            else:
+                pos += 1
+
+        if close is None:
+            self._diagnostics.error(
+                'this text has no closing `"`',
+                self._span(start, start + 1),
+                'Text in quotes ends on the line it starts on, as in `"tail"`. '
+                'A `"` inside the text is written `\\"`.',
+            )
+            span = self._span(start, pos)
+            self._tokens.append(Token(TokenKind.STRING, text[start:pos], span, reported=True))
+            return pos
+
+        origins = self._origins
+        inside = range(start + 1, close)
+        parts, _ = self._command_parts(
+            [text[index] for index in inside],
+            list(inside) if origins is None else [origins[index] for index in inside],
+            quoted=True,
+        )
+        span = self._span(start, close + 1)
+        self._tokens.append(Token(TokenKind.STRING, text[start : close + 1], span, parts))
+        return close + 1
+
+    def _insertion_end(self, pos: int) -> int:
+        """The offset after the `}` that closes a `${` whose inside starts at `pos`.
+
+        When nothing closes it on the line, the result is `pos`: the text
+        then carries on as plain text, and the `${` is reported with the rest.
+        """
+        text = self._text
+        depth = 0
+        at = pos
+        while at < len(text) and text[at] != "\n":
+            char = text[at]
+            if char in _QUOTES:
+                at = self._skip_quoted(at)
+                continue
+            if char == "{":
+                depth += 1
+            elif char == "}":
+                if depth == 0:
+                    return at + 1
+                depth -= 1
+            at += 1
+        return pos
 
     def _unknown(self, start: int) -> int:
         """A run of text that is not Beacon code, up to the next space or bracket.
@@ -506,13 +772,24 @@ class _Lexer:
         return line_end
 
     def _command_parts(
-        self, chars: list[str], origins: list[int]
+        self,
+        chars: list[str],
+        origins: list[int],
+        *,
+        quoted: bool = False,
+        json: bool = False,
+        place: str = "command",
     ) -> tuple[tuple[str | Insertion, ...], str]:
-        """Split a command into plain text and `${...}` parts.
+        """Split a command, text in quotes or a JSON file into plain text and `${...}` parts.
 
-        `\\${` is the plain characters `${`. The second result is the whole
-        command as text, for messages.
+        `\\${` is the plain characters `${`. With `quoted`, for text in
+        quotes, `\\"` is a quote and `\\\\` is a backslash as well. With `json`,
+        for the text of a JSON file, `\\\\` stays as it is, because it is how JSON
+        writes a backslash, and a `$(` is nothing special. `place` names other
+        text for Minecraft in a message: a header, a move, a test or a
+        selector. The second result is the whole command as text, for messages.
         """
+        where = "text" if quoted else "JSON file" if json else place
         parts: list[str | Insertion] = []
         plain: list[str] = []
         written: list[str] = []
@@ -523,6 +800,17 @@ class _Lexer:
                 plain.append("${")
                 written.append("${")
                 index += 3
+                continue
+            if json and chars[index : index + 2] == ["\\", "\\"]:
+                # JSON's own backslash. The second one does not start a `\\${`.
+                plain += ["\\", "\\"]
+                written += ["\\", "\\"]
+                index += 2
+                continue
+            if quoted and chars[index] == "\\" and chars[index + 1 : index + 2] in (['"'], ["\\"]):
+                plain.append(chars[index + 1])
+                written.append(chars[index + 1])
+                index += 2
                 continue
             if chars[index : index + 2] == ["$", "{"]:
                 close = _closing_brace(chars, index + 2)
@@ -547,9 +835,9 @@ class _Lexer:
                     "this `${` has no closing `}`",
                     self._file.span(origins[index], origins[index] + 2),
                     "Close it, as in `${steps}`, or write `\\${` "
-                    "if the command needs the plain characters `${`.",
+                    f"if the {where} needs the plain characters `${{`.",
                 )
-            elif chars[index : index + 2] == ["$", "("]:
+            elif chars[index : index + 2] == ["$", "("] and not quoted and not json:
                 macros.append(origins[index])
             plain.append(chars[index])
             written.append(chars[index])
@@ -569,14 +857,21 @@ class _Lexer:
 
 
 def _closing_brace(chars: list[str], start: int) -> int | None:
-    """The index of the `}` that closes a `${` whose inside starts at `start`."""
+    """The index of the `}` that closes a `${` whose inside starts at `start`.
+
+    It has to be on the same line. Only the text of a JSON file has lines.
+    """
     depth = 0
     index = start
     while index < len(chars):
         char = chars[index]
+        if char == "\n":
+            return None
         if char in _QUOTES:
             index += 1
             while index < len(chars) and chars[index] != char:
+                if chars[index] == "\n":
+                    return None
                 index += 2 if chars[index] == "\\" else 1
         elif char == "{":
             depth += 1

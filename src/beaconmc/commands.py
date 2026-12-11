@@ -34,7 +34,10 @@ from beaconmc.ir import (
     Slot,
     StoreCondition,
     StoreMacroArgument,
+    Template,
     Test,
+    Text,
+    is_macro,
     variables_objective,
 )
 
@@ -54,13 +57,20 @@ def function_text(function: Function, namespace: str) -> str:
     return "\n".join(lines) + "\n"
 
 
+def _text(text: Text) -> str:
+    """Text for Minecraft, with `$(v0)` where macro argument 0 goes."""
+    if isinstance(text, str):
+        return text
+    return "".join(part if isinstance(part, str) else f"$(v{part})" for part in text.parts)
+
+
 def _score(operand: Operand, namespace: str) -> str:
     """A score as commands name it: the holder, then the objective."""
     match operand:
         case Slot(name):
             return f"#{name} {variables_objective(namespace)}"
         case EntityScore(selector, objective):
-            return f"{selector} {objective}"
+            return f"{_text(selector)} {objective}"
         case Constant(value):
             return f"#{value} {variables_objective(namespace)}"
 
@@ -81,11 +91,20 @@ def _condition(condition: Condition, namespace: str) -> str:
         case ScoreCompare(left, comparison, right):
             return f"{word} score {_score(left, namespace)} {comparison} {_score(right, namespace)}"
         case Test(text):
-            return f"{word} {text}"
+            return f"{word} {_text(text)}"
 
 
 def command(instruction: Instruction, namespace: str) -> str:
-    """One instruction as one line of a function file."""
+    """One instruction as one line of a function file.
+
+    A line that has values from the game inserted starts with `$`, which is
+    how Minecraft marks a macro line.
+    """
+    line = _line(instruction, namespace)
+    return f"${line}" if is_macro(instruction) else line
+
+
+def _line(instruction: Instruction, namespace: str) -> str:
     match instruction:
         case RawCommand(text):
             return text
@@ -107,14 +126,14 @@ def command(instruction: Instruction, namespace: str) -> str:
             )
         case Execute(parts, run):
             written = [
-                part.text if isinstance(part, Modifiers) else _condition(part, namespace)
+                _text(part.text) if isinstance(part, Modifiers) else _condition(part, namespace)
                 for part in parts
             ]
-            return f"execute {' '.join(written)} run {command(run, namespace)}"
+            return f"execute {' '.join(written)} run {_line(run, namespace)}"
         case Call(function):
             return f"function {function}"
         case Return(run):
-            return "return 0" if run is None else f"return run {command(run, namespace)}"
+            return "return 0" if run is None else f"return run {_line(run, namespace)}"
         case StoreMacroArgument(index, source):
             return (
                 f"execute store result storage {storage(namespace)} {MACRO_PATH}.v{index} int 1 "
@@ -123,7 +142,7 @@ def command(instruction: Instruction, namespace: str) -> str:
         case MacroCall(function):
             return f"function {function} with storage {storage(namespace)} {MACRO_PATH}"
         case MacroCommand(parts):
-            return "$" + "".join(part if isinstance(part, str) else f"$(v{part})" for part in parts)
+            return _text(Template(parts))
         case AddObjective(objective, criterion):
             return f"scoreboard objectives add {objective} {criterion}"
         case DefineConstant(value):

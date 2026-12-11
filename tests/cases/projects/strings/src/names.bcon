@@ -1,0 +1,3 @@
+# Text that another file uses by path.
+
+const string PREFIX = "pre"

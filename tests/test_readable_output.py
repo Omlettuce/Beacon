@@ -37,6 +37,10 @@ HEADER = re.compile(r"# (src/[a-z0-9_/]+\.bcon):([0-9]+)  (.+)")
 
 # A generated function with no header of its own says what it is instead.
 MACRO_TEXT = "command with inserted values"
+# Other lines that insert a value from the game: what on the line holds the `${...}`.
+OTHER_MACRO_TEXTS = {
+    f"{what} with inserted values" for what in ("header", "test", "move", "selector")
+}
 DESCRIBED = ("the body of ", "the test that repeats ", "the right-hand side of ")
 
 
@@ -78,6 +82,8 @@ def test_every_generated_function_starts_by_naming_its_source_line(project: Path
 
         if text == MACRO_TEXT:
             assert written.lstrip().startswith("/"), f"{name}: {file}:{line} is not a command"
+        elif text in OTHER_MACRO_TEXTS:
+            assert "${" in written, f"{name}: {file}:{line} inserts nothing"
         else:
             for described in DESCRIBED:
                 text = text.removeprefix(described)

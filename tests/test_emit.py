@@ -1,13 +1,15 @@
 """Building the pack in memory and writing it to the output folder."""
 
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from beaconmc.compiler import build_project, compile_project
-from beaconmc.diagnostics import render_all
+from beaconmc.diagnostics import Severity, render_all
 from beaconmc.emit import MANIFEST_NAME
+from beaconmc.target import load_target
 from harness import read_tree, write_project
 
 TOML = 'namespace = "demo"\ndescription = "A test"\n'
@@ -331,3 +333,208 @@ def test_an_output_folder_that_cannot_be_made_is_reported_at_the_setting(project
     assert error.message.startswith("the pack could not be written to the output folder: ")
     assert error.hint is not None
     assert (error.span.file.name, error.span.line, error.span.column) == ("beacon.toml", 3, 10)
+
+
+# --- JSON files --------------------------------------------------------------
+
+JSON_MAIN = (
+    "const int REACH = 6\n"
+    "\n"
+    "json predicate near {\n"
+    '  "max": ${REACH}\n'
+    "}\n"
+    "\n"
+    'json powers glide { "type": "origins:elytra_flight" }\n'
+)
+
+
+@pytest.fixture
+def json_project(tmp_path: Path) -> Path:
+    files = {
+        "beacon.toml": TOML,
+        "src/main.bcon": MAIN + JSON_MAIN,
+        "src/game/rules.bcon": 'json predicate day { "period": 24000 }\n',
+    }
+    return write_project(tmp_path / "project", files)
+
+
+def test_json_files_are_written_as_they_stand_with_a_line_end_after_them(
+    json_project: Path,
+) -> None:
+    result = compile_project(json_project)
+    assert result.diagnostics == ()
+    assert result.pack is not None
+    assert set(result.pack.files) == PACK_FILES | {
+        "data/demo/predicate/main/near.json",
+        "data/demo/powers/main/glide.json",
+        "data/demo/predicate/game/rules/day.json",
+    }
+    assert result.pack.files["data/demo/predicate/main/near.json"] == b'{\n  "max": 6\n}\n'
+    assert result.pack.files["data/demo/powers/main/glide.json"] == (
+        b'{ "type": "origins:elytra_flight" }\n'
+    )
+    assert result.pack.files["data/demo/predicate/game/rules/day.json"] == (
+        b'{ "period": 24000 }\n'
+    )
+
+
+def test_a_json_file_from_a_source_with_windows_line_ends_has_unix_ones(tmp_path: Path) -> None:
+    source = 'json predicate a {\r\n  "x": 1\r\n}\r\n'
+    project = write_project(tmp_path, {"beacon.toml": TOML, "src/main.bcon": source})
+    result = compile_project(project)
+    assert result.pack is not None
+    assert result.pack.files["data/demo/predicate/main/a.json"] == b'{\n  "x": 1\n}\n'
+
+
+def test_json_files_are_built_into_the_output_folder_and_removed_with_their_source(
+    json_project: Path,
+) -> None:
+    build_project(json_project)
+    assert "data/demo/predicate/main/near.json" in built(json_project)
+    assert "data/demo/predicate/main/near.json" in manifest(json_project)
+    (json_project / "src/main.bcon").write_text(MAIN, encoding="utf-8", newline="\n")
+    build_project(json_project)
+    assert set(built(json_project)) == PACK_FILES | {"data/demo/predicate/game/rules/day.json"}
+
+
+def test_a_json_file_next_to_hand_written_files_of_the_same_folder(json_project: Path) -> None:
+    write_project(json_project, {"data/demo/predicate/main/by_hand.json": "{}\n"})
+    result = compile_project(json_project)
+    assert result.pack is not None
+    assert result.pack.files["data/demo/predicate/main/by_hand.json"] == b"{}\n"
+    assert "data/demo/predicate/main/near.json" in result.pack.files
+
+
+def test_a_json_file_and_a_hand_written_file_with_the_same_name(json_project: Path) -> None:
+    write_project(json_project, {"data/demo/predicate/main/near.json": "{}\n"})
+    result = compile_project(json_project)
+    assert result.pack is None
+    (item,) = result.diagnostics
+    assert item.message == (
+        "this becomes the file `data/demo/predicate/main/near.json`, "
+        "but the project's own `data/` folder has that file too"
+    )
+    assert (item.span.file.name, item.span.line, item.span.column) == ("src/main.bcon", 10, 16)
+    assert item.hint == "Rename one of them, or delete the hand-written file."
+
+
+def test_a_folder_name_from_before_1_21_is_a_warning_and_the_pack_is_still_built(
+    tmp_path: Path,
+) -> None:
+    source = 'json predicates old { "a": 1 }\njson tags/items sticks { "values": [] }\n'
+    project = write_project(tmp_path, {"beacon.toml": TOML, "src/main.bcon": source})
+    result = build_project(project)
+    assert result.errors == 0
+    assert [
+        (item.severity, item.message, item.span.line, item.span.column, item.hint)
+        for item in result.diagnostics
+    ] == [
+        (
+            Severity.WARNING,
+            "Minecraft 1.21.1 does not read the folder `predicates`",
+            1,
+            6,
+            "Since Minecraft 1.21 that folder is called `predicate`. "
+            "Write `json predicate ...`, or the game will not find this file.",
+        ),
+        (
+            Severity.WARNING,
+            "Minecraft 1.21.1 does not read the folder `tags/items`",
+            2,
+            6,
+            "Since Minecraft 1.21 that folder is called `tags/item`. "
+            "Write `json tags/item ...`, or the game will not find this file.",
+        ),
+    ]
+    # The file is written where the source asks for it.
+    assert "data/demo/predicates/main/old.json" in built(project)
+    assert "data/demo/tags/items/main/sticks.json" in built(project)
+
+
+@pytest.mark.parametrize(("old", "new"), load_target().old_folders)
+def test_every_folder_renamed_in_1_21_gets_the_warning(tmp_path: Path, old: str, new: str) -> None:
+    project = write_project(
+        tmp_path, {"beacon.toml": TOML, "src/main.bcon": f"json {old} x {{}}\njson {new} x {{}}\n"}
+    )
+    result = compile_project(project)
+    if old == "functions":
+        # Its new name is the function folder, which takes no JSON file at all.
+        assert [item.message for item in result.diagnostics] == [
+            "Minecraft 1.21.1 does not read the folder `functions`",
+            "a JSON file cannot go in the folder `function`",
+        ]
+        return
+    assert result.pack is not None
+    (item,) = result.diagnostics
+    assert item.severity is Severity.WARNING
+    assert item.message == f"Minecraft 1.21.1 does not read the folder `{old}`"
+    assert item.hint is not None
+    assert f"called `{new}`" in item.hint
+
+
+def test_a_json_file_cannot_go_into_the_function_folder(tmp_path: Path) -> None:
+    project = write_project(
+        tmp_path, {"beacon.toml": TOML, "src/main.bcon": "json function start {}\n" + MAIN}
+    )
+    result = compile_project(project)
+    assert result.pack is None
+    (item,) = result.diagnostics
+    assert item.message == "a JSON file cannot go in the folder `function`"
+    assert (item.span.line, item.span.column) == (1, 6)
+    assert item.hint == (
+        "Minecraft reads only `.mcfunction` files from that folder. A function is "
+        "written as a Beacon function, as in `void start() { ... }`."
+    )
+
+
+def test_a_function_tag_of_the_projects_own_can_be_a_json_file(tmp_path: Path) -> None:
+    source = MAIN + 'json tags/function greetings { "values": ["demo:main/hi"] }\n'
+    project = write_project(tmp_path, {"beacon.toml": TOML, "src/main.bcon": source})
+    result = compile_project(project)
+    assert result.diagnostics == ()
+    assert result.pack is not None
+    assert result.pack.files["data/demo/tags/function/main/greetings.json"] == (
+        b'{ "values": ["demo:main/hi"] }\n'
+    )
+
+
+def test_two_json_files_that_become_the_same_file(tmp_path: Path) -> None:
+    files = {
+        "beacon.toml": TOML,
+        "src/main.bcon": "json tags/custom twice {}\n",
+        "src/custom/main.bcon": "\njson tags twice {}\n",
+    }
+    result = compile_project(write_project(tmp_path, files))
+    assert result.pack is None
+    (item,) = result.diagnostics
+    assert item.message == (
+        "this becomes the file `data/demo/tags/custom/main/twice.json`, "
+        "and so does the one on line 2 of `src/custom/main.bcon`"
+    )
+    assert (item.span.file.name, item.span.line, item.span.column) == ("src/main.bcon", 1, 18)
+    assert item.hint == "Give one of them another name."
+
+
+def test_a_version_can_keep_a_kind_of_json_file_in_a_folder_of_another_name(
+    json_project: Path,
+) -> None:
+    older = replace(
+        load_target(),
+        json_folders=(("predicate", "predicates"),),
+        old_folders=(("advancement", "advancements"),),
+    )
+    source = MAIN + JSON_MAIN + "json advancement root {}\n"
+    (json_project / "src/main.bcon").write_text(source, encoding="utf-8", newline="\n")
+    result = compile_project(json_project, older)
+    assert result.pack is not None
+    names = set(result.pack.files) - PACK_FILES
+    assert names == {
+        "data/demo/predicates/main/near.json",
+        "data/demo/predicates/game/rules/day.json",
+        "data/demo/powers/main/glide.json",  # not in the table, so it keeps its name
+        "data/demo/advancement/main/root.json",
+    }
+    # What counts as an old name comes from the version's data too.
+    assert [item.message for item in result.diagnostics] == [
+        "Minecraft 1.21.1 does not read the folder `advancement`"
+    ]

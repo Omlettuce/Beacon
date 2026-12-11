@@ -22,8 +22,9 @@ from harness import CASES, EXAMPLES, check_pack, check_text, write_project
 ERROR_FILES = sorted((CASES / "errors").glob("*.bcon"))
 PROJECTS = sorted(path for path in (CASES / "projects").iterdir() if path.is_dir())
 
-# The examples the compiler can build so far. `tail` needs `const`, which is
-# planned for after v0.1.
+# The examples the compiler can build so far, which is all of them. One that
+# is added before the compiler can build it is left out of this list, and
+# then only has to fail with messages that point into its source.
 BUILDABLE_EXAMPLES = [
     "cooldown",
     "countdown",
@@ -33,6 +34,7 @@ BUILDABLE_EXAMPLES = [
     "mixed",
     "multifile",
     "raycast",
+    "tail",
 ]
 OTHER_EXAMPLES = sorted(
     path.name

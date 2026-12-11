@@ -1,0 +1,135 @@
+# `${...}` outside commands: in the header of a block, in a Minecraft test,
+# in a selector and in the move of a loop.
+
+const int SEGMENTS = 3
+const string TAG = "tail"
+const bool HARD = true
+int steps = 2
+entity int lives
+
+int next() {
+    steps += 1
+    return steps
+}
+
+# What is known while building is pasted in. Nothing here needs a macro.
+void constants() {
+    as @e[tag=${TAG}_${SEGMENTS}] at @s {
+        /say header
+    }
+    if (entity @e[tag=${TAG},distance=..${SEGMENTS * 2}]) {
+        /say test
+    }
+    for (int i = 0; i < 3; i += 1, positioned ^ ^ ^${SEGMENTS}) {
+        /say move
+    }
+    @e[tag=${TAG}].lives = 3
+    steps = @e[tag=${TAG},limit=${1}].lives
+    positioned ~ ~${HARD} ~ {
+        /say a bool is 1 or 0
+    }
+}
+
+# Each copy of a `const for` gets its own number.
+void copies() {
+    const for (int i = 0; i < SEGMENTS; i += 1) {
+        as @e[tag=${TAG}_${i},limit=1] at @s {
+            /tp @s ~ ~${i + 1} ~
+        }
+    }
+}
+
+void plain_text() {
+    as @e[name="\${not_a_value}"] {
+        /say \${ is the plain characters
+    }
+    if (entity @e[name="costs \${price}",tag=${TAG}]) {
+        /say one of each
+    }
+}
+
+# A value from the game: the line is a macro, called with the value.
+void headers() {
+    as @e[tag=${TAG}_${steps}] at @s {
+        /say one command stays on the line
+    }
+    as @e[tag=${TAG}_${steps}] at @s {
+        /say two commands
+        /say get a function
+    }
+    positioned ~ ~${steps} ~ as @a[distance=..${steps + 1}] {
+        /say two values
+    }
+    as @e[tag=${TAG}_${@s.lives}] {
+        /say read before the block changes who @s is
+    }
+    as @e[tag=t${next()},tag=u${steps}] {
+        /say the second value is read after the call
+    }
+}
+
+void tests() {
+    if (entity @e[tag=${TAG},distance=..${steps}]) {
+        /say test
+    }
+    if (!entity @e[distance=..${steps}]) {
+        /say not
+    }
+    if (entity @e[distance=..${steps}] && steps > 1) {
+        /say and
+    } else {
+        /say otherwise
+    }
+    if (entity @e[distance=..${steps}]) {
+        return
+    }
+    bool near = (entity @e[distance=..${steps}] || block ~ ~-${steps} ~ minecraft:stone)
+    /say near: ${near}
+}
+
+void moves() {
+    for (int i = 0; i < 3; i += 1, positioned ^ ^ ^${i}) {
+        /say move
+    }
+    while (entity @s[distance=..5]; positioned ^ ^ ^0.${steps}, rotated ~${steps} 0) {
+        /say two moves, one line
+    }
+    # What the condition needs is worked out after the move, in a function of its own.
+    while (@s.lives == steps; positioned ^ ^ ^${steps}) {
+        steps += 1
+    }
+}
+
+void selectors() {
+    @e[tag=${TAG}_${steps},limit=1].lives = 3
+    @e[tag=${TAG}_${steps}].lives = steps * 2
+    @e[tag=${TAG}_${steps}].lives += 1
+    @e[tag=${TAG}_${steps}].lives += @s.lives
+    @e[tag=${TAG}_${steps},limit=1].lives *= steps
+    steps = @e[tag=${TAG}_${steps},limit=1].lives
+    steps += @e[tag=${TAG}_${steps},limit=1].lives * 2
+    if (@e[tag=t${steps},limit=1].lives > 3) {
+        /say read
+    }
+    /say ${@e[tag=t${steps},limit=1].lives}
+}
+
+# The selector's values are worked out first, then the value that is stored.
+void order() {
+    @e[tag=s${next()},limit=1].lives = next() * 2
+    @e[tag=${TAG}_${steps},limit=1].lives += next()
+}
+
+# Minecraft fills in every `$(` on a macro line. Text that holds one is kept
+# off the line: it gets a function of its own.
+const string MARK = "$(not_filled_in)"
+
+void beside_a_macro_mark() {
+    as @e[tag=t${steps}] {
+        /say ${MARK}
+    }
+    @e[tag=t${steps}].lives = @e[name="${MARK}",limit=1].lives
+    while (entity @e[name="${MARK}"]; positioned ^ ^ ^${steps}) {
+        /say again
+    }
+}

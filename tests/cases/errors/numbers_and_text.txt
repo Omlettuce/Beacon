@@ -18,10 +18,10 @@ src/main.bcon:5:17: error: this number is too big for an `int`
       |                 ^^^^^^^^^^^
   hint: An `int` holds whole numbers from -2147483648 to 2147483647.
 
-src/main.bcon:11:13: error: expected a value, not `"hello"`
+src/main.bcon:11:13: error: `a` is an `int`, but this value is a `string`
    11 |     int a = "hello"
       |             ^^^^^^^
-  hint: Text in quotes can only be used inside a command.
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
 
 src/main.bcon:12:19: error: expected the end of the line, not `&`
    12 |     bool b = true & false

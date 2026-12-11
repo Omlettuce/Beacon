@@ -1,0 +1,6 @@
+# Constants that the other files reach through an import.
+
+const int LIVES = 3
+const int MAX_PLAYERS = 8
+const bool DEBUG = true
+const string TAG = "playing"

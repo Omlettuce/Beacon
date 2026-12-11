@@ -1,0 +1,2 @@
+# The folder `tags` and this file's own folder `custom` join into `tags/custom`.
+json tags twice { "values": [] }

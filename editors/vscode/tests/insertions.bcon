@@ -1,0 +1,64 @@
+# SYNTAX TEST "source.beacon" "values inserted outside commands"
+
+on tick {
+    # In the header of a context block.
+    as @e[tag=${TAG}_${i + 1}] at @s {
+#   ^^ meta.context.header.beacon keyword.control.context.beacon
+#      ^^ variable.language.selector.beacon
+#             ^^ meta.embedded.expression.beacon punctuation.section.embedded.begin.beacon
+#               ^^^ meta.embedded.expression.beacon variable.other.beacon
+#                  ^ meta.embedded.expression.beacon punctuation.section.embedded.end.beacon
+#                   ^ meta.context.header.beacon - meta.embedded.expression.beacon
+#                    ^^ meta.embedded.expression.beacon punctuation.section.embedded.begin.beacon
+#                      ^ meta.embedded.expression.beacon variable.other.beacon
+#                        ^ keyword.operator.arithmetic.beacon
+#                          ^ meta.embedded.expression.beacon constant.numeric.integer.beacon
+#                           ^ meta.embedded.expression.beacon punctuation.section.embedded.end.beacon
+#                              ^^ keyword.control.context.beacon
+#                                    ^ punctuation.section.block.beacon - meta.context.header.beacon
+    }
+    # Outside brackets too. The brace of the `${` does not open the block.
+    positioned ~ ~${height} ~ {
+#   ^^^^^^^^^^ keyword.control.context.beacon
+#                 ^^ meta.context.header.beacon meta.embedded.expression.beacon punctuation.section.embedded.begin.beacon
+#                   ^^^^^^ meta.embedded.expression.beacon variable.other.beacon
+#                         ^ meta.embedded.expression.beacon punctuation.section.embedded.end.beacon
+#                             ^ punctuation.section.block.beacon - meta.context.header.beacon
+    }
+    # `\${` is the plain characters.
+    as @e[name="\${plain}"] {
+#               ^^^ constant.character.escape.beacon
+#                  ^^^^^ string.quoted.double.beacon - meta.embedded.expression.beacon
+    }
+
+    # In a Minecraft test.
+    if (entity @e[tag=${TAG},distance=..${reach}] && steps > 1) {
+#       ^^^^^^ meta.test.beacon keyword.other.test.beacon
+#                     ^^ meta.test.beacon meta.embedded.expression.beacon punctuation.section.embedded.begin.beacon
+#                       ^^^ meta.embedded.expression.beacon variable.other.beacon
+#                            ^^^^^^^^ entity.other.attribute-name.beacon
+#                                         ^^^^^ meta.embedded.expression.beacon variable.other.beacon
+#                                                 ^^ keyword.operator.logical.beacon - meta.test.beacon
+    }
+
+    # In the move of a loop.
+    for (int i = 0; i < 3; i += 1, positioned ^ ^ ^${i}, rotated ~${turn} 0) {
+#                                  ^^^^^^^^^^ meta.move.beacon keyword.control.context.beacon
+#                                                  ^^ meta.move.beacon meta.embedded.expression.beacon punctuation.section.embedded.begin.beacon
+#                                                    ^ meta.embedded.expression.beacon variable.other.beacon
+#                                                        ^^^^^^^ meta.move.beacon keyword.control.context.beacon
+#                                                                   ^^^^ meta.embedded.expression.beacon variable.other.beacon
+    }
+
+    # In a selector that is written to or read.
+    @e[tag=${TAG}_${i},limit=1].lives = 3
+#   ^^ variable.language.selector.beacon
+#          ^^ meta.selector.beacon meta.embedded.expression.beacon punctuation.section.embedded.begin.beacon
+#            ^^^ meta.embedded.expression.beacon variable.other.beacon
+#                      ^^^^^ entity.other.attribute-name.beacon
+#                               ^^^^^ variable.other.property.beacon
+    steps = @e[tag=${TAG},limit=1].lives + 1
+#                  ^^ meta.selector.beacon meta.embedded.expression.beacon punctuation.section.embedded.begin.beacon
+#                    ^^^ meta.embedded.expression.beacon variable.other.beacon
+#                                  ^^^^^ variable.other.property.beacon
+}

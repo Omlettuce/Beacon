@@ -284,26 +284,39 @@ Goal: every v0.1 example from 1.2 compiles and behaves correctly in game.
 
 ## Milestone 5: Build-time features
 
-- [ ] **5.1 Design round for build-time features** (owner) (needs 4.10)
-  - [ ] 5.1.1 `const if`, and what a constant expression may contain
-  - [ ] 5.1.2 Build-time text values, for names such as `tail_${i}`
-  - [ ] 5.1.3 Syntax for inline JSON resources
-  - [ ] 5.1.4 Whether to add `import` for shorter names
-  - [ ] 5.1.5 Whether `${...}` works inside a selector in a block header, such as `as @e[tag=tail_${i}] { ... }`
-- [ ] **5.2 `const` declarations and constant expressions** (needs 5.1, 3.7)
-  - [ ] 5.2.1 Evaluate constants at build time
-  - [ ] 5.2.2 Paste constants into commands through `${...}` without a macro
-- [ ] **5.3 `const for`** (needs 5.2)
-  - [ ] 5.3.1 Copy the body once per step, with the loop variable as a constant
-  - [ ] 5.3.2 Stop with an error after a set number of steps, so a build can never hang
-- [ ] **5.4 `const if`** (needs 5.2)
-- [ ] **5.5 Build-time text values** (needs 5.2)
-- [ ] **5.6 `import` for shorter names, if agreed in 5.1.4** (needs 5.1, 3.6)
-- [ ] **5.7 Inline JSON resources** (needs 5.2, 2.10, 2.12)
-  - [ ] 5.7.1 Declare a JSON file of any resource type inside a `.bcon` file
-  - [ ] 5.7.2 Insert constants into the JSON
-  - [ ] 5.7.3 Write each file to the right folder for the target version
-- [ ] **5.8 Procedural tail example (1.2.9), tests, documentation and release** (needs 5.3, 5.4, 5.5, 5.6, 5.7)
+Started on 2026-12-11 on the branch `milestone-5`, before the release (4.10):
+the owner chose to start, and `main` stays at the commit the release files
+were built from. What was decided in 5.1 is under "Settled for milestone 5"
+in `PLAN.md`.
+
+- [x] **5.1 Design round for build-time features** (owner) (needs 4.10)
+  - [x] 5.1.1 `const if`, and what a constant expression may contain
+  - [x] 5.1.2 Build-time text values, for names such as `tail_${i}`
+  - [x] 5.1.3 Syntax for inline JSON resources
+  - [x] 5.1.4 Whether to add `import` for shorter names
+  - [x] 5.1.5 Whether `${...}` works inside a selector in a block header, such as `as @e[tag=tail_${i}] { ... }`
+- [x] **5.2 `const` declarations and constant expressions** (needs 5.1, 3.7)
+  - [x] 5.2.1 Evaluate constants at build time
+  - [x] 5.2.2 Paste constants into commands through `${...}` without a macro
+- [x] **5.3 `const for`** (needs 5.2)
+  - [x] 5.3.1 Copy the body once per step, with the loop variable as a constant
+  - [x] 5.3.2 Stop with an error after a set number of steps, so a build can never hang
+- [x] **5.4 `const if`** (needs 5.2)
+- [x] **5.5 Build-time text values** (needs 5.2)
+  - [x] 5.5.1 The type `string`, text in quotes, and `${...}` inside the quotes
+  - [x] 5.5.2 Paste text constants into commands
+- [x] **5.6 `import` for shorter names, as agreed in 5.1.4** (needs 5.1, 3.6)
+  - [x] 5.6.1 `import game.players`
+  - [x] 5.6.2 `import game.players as p`
+- [x] **5.7 Inline JSON resources** (needs 5.2, 2.10, 2.12)
+  - [x] 5.7.1 Declare a JSON file of any resource type inside a `.bcon` file
+  - [x] 5.7.2 Insert constants into the JSON
+  - [x] 5.7.3 Write each file to the right folder for the target version
+- [x] **5.8 Procedural tail example (1.2.9), tests and documentation** (needs 5.3, 5.4, 5.5, 5.6, 5.7)
+- [x] **5.9 `${...}` in block headers, tests, selectors and loop moves, as agreed in 5.1.5** (needs 5.2, 3.16)
+  - [x] 5.9.1 Paste constants in while building
+  - [x] 5.9.2 Build the `execute` line as a macro for an in-game value
+- [ ] **5.10 Release of milestone 5** (owner for the upload) (needs 5.8, 5.9)
 
 ## Milestone 6: Origins module
 

@@ -1,0 +1,2 @@
+namespace = "choices"
+description = "const if: a block that is chosen while building"

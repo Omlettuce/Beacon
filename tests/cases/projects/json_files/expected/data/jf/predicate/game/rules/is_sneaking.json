@@ -1,0 +1,4 @@
+{
+  "condition": "minecraft:inverted",
+  "term": { "condition": "minecraft:reference", "name": "jf:main/is_sneaking" }
+}

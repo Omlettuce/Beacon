@@ -9,6 +9,11 @@ Every instruction is one Minecraft command, held as data instead of text.
 Where a value lives is data too: a fixed score slot, a score of an entity,
 or a constant. `commands.py` writes the text for a Minecraft version.
 
+Text the user wrote for Minecraft, such as a selector or the header of a
+context block, is a `str`. When a value from the game is inserted into it, it
+is a `Template`, and the instruction that holds it is written as a macro
+line: it is the only instruction of a function that is called with the values.
+
 `check` finds programs that are put together wrongly. It is for the tests of
 the compiler; a wrong program here is a mistake in the compiler, not in the
 user's source.
@@ -56,6 +61,20 @@ def variables_objective(namespace: str) -> str:
     return f"{namespace}.vars"
 
 
+# --- text for Minecraft ------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Template:
+    """Text for Minecraft with values from the game inserted: `@e[tag=tail_<0>]`."""
+
+    parts: tuple[str | int, ...]
+    """Plain text, and the numbers of the macro arguments to insert."""
+
+
+type Text = str | Template
+
+
 # --- where values live -------------------------------------------------------
 
 
@@ -70,7 +89,7 @@ class Slot:
 class EntityScore:
     """The score of the entities a selector picks, in the objective of a per-entity value."""
 
-    selector: str
+    selector: Text
     objective: str
 
 
@@ -110,7 +129,7 @@ class ScoreCompare:
 class Test:
     """A Minecraft test, as the user wrote it: `block ~ ~ ~ #minecraft:air`."""
 
-    text: str
+    text: Text
 
 
 @dataclass(frozen=True)
@@ -125,7 +144,7 @@ class Condition:
 class Modifiers:
     """`execute` modifiers as the user wrote them: `as @a at @s`."""
 
-    text: str
+    text: Text
 
 
 # --- instructions ------------------------------------------------------------
@@ -260,6 +279,21 @@ class Function:
 
 
 @dataclass(frozen=True)
+class JsonFile:
+    """A JSON file the source declares with `json`."""
+
+    kind: str
+    """The folder for this kind of file, as the source names it: `predicate`, `tags/block`."""
+    path: str
+    """Its place under that folder, without the ending: `main/is_sneaking`."""
+    text: str
+    span: Span | None = None
+    """Its name in the source, for messages about it."""
+    kind_span: Span | None = None
+    """Its folder in the source, for messages about the folder."""
+
+
+@dataclass(frozen=True)
 class Program:
     namespace: str
     functions: tuple[Function, ...]
@@ -269,9 +303,18 @@ class Program:
     """The functions made from `on tick` blocks, in the order they run."""
     setup: FunctionId | None = None
     """The function that creates objectives and starting values. It runs first on load."""
+    json_files: tuple[JsonFile, ...] = ()
+    """The JSON files the source declares, which go into the pack as they are."""
 
 
 # --- text dump ---------------------------------------------------------------
+
+
+def _show_text(text: Text) -> str:
+    """Text for Minecraft, with `<0>` where macro argument 0 goes."""
+    if isinstance(text, str):
+        return text
+    return "".join(part if isinstance(part, str) else f"<{part}>" for part in text.parts)
 
 
 def _show_operand(operand: Operand) -> str:
@@ -279,7 +322,7 @@ def _show_operand(operand: Operand) -> str:
         case Slot(name):
             return f"#{name}"
         case EntityScore(selector, objective):
-            return f"{selector}.{objective}"
+            return f"{_show_text(selector)}.{objective}"
         case Constant(value):
             return str(value)
 
@@ -298,7 +341,7 @@ def _show_condition(condition: Condition) -> str:
         case ScoreCompare(left, operator, right):
             return f"{word} {_show_operand(left)} {operator} {_show_operand(right)}"
         case Test(text):
-            return f"{word} test {text}"
+            return f"{word} test {_show_text(text)}"
 
 
 def show(instruction: Instruction) -> str:
@@ -316,7 +359,9 @@ def show(instruction: Instruction) -> str:
             return f"{_show_operand(target)} = {_show_condition(condition)}"
         case Execute(parts, run):
             shown = [
-                f"context {part.text}" if isinstance(part, Modifiers) else _show_condition(part)
+                f"context {_show_text(part.text)}"
+                if isinstance(part, Modifiers)
+                else _show_condition(part)
                 for part in parts
             ]
             return f"{', '.join(shown)}: {show(run)}"
@@ -329,8 +374,7 @@ def show(instruction: Instruction) -> str:
         case MacroCall(function):
             return f"call macro {function}"
         case MacroCommand(parts):
-            text = "".join(part if isinstance(part, str) else f"<{part}>" for part in parts)
-            return f"macro {text}"
+            return f"macro {_show_text(Template(parts))}"
         case AddObjective(objective, criterion):
             return f"objective {objective} {criterion}"
         case DefineConstant(value):
@@ -360,6 +404,9 @@ def dump(program: Program) -> str:
     for name, tag in (("load", load), ("tick", list(program.tick))):
         lines += ["", f"tag {name}"]
         lines += [f"  {entry}" for entry in tag] or ["  (nothing)"]
+    for file in program.json_files:
+        lines += ["", f"json {file.kind} {program.namespace}:{file.path}"]
+        lines += [f"  {line}" for line in file.text.splitlines()]
     return "\n".join(lines) + "\n"
 
 
@@ -410,6 +457,46 @@ def _condition_operands(condition: Condition) -> Iterator[Operand]:
             pass
 
 
+def texts(instruction: Instruction) -> Iterator[Text]:
+    """Every piece of text the user wrote in one instruction, leaving out instructions inside it."""
+    match instruction:
+        case RawCommand(text=text):
+            yield text
+        case MacroCommand(parts=parts):
+            yield Template(parts)
+        case StoreCondition(condition=Condition(check=Test(text=text))):
+            yield text
+        case Execute(parts=parts):
+            for part in parts:
+                match part:
+                    case Modifiers(text=text) | Condition(check=Test(text=text)):
+                        yield text
+                    case _:
+                        pass
+        case _:
+            pass
+    for operand in operands(instruction):
+        if isinstance(operand, EntityScore):
+            yield operand.selector
+
+
+def arguments(instruction: Instruction) -> set[int]:
+    """The numbers of the macro arguments that an instruction and those inside it insert."""
+    return {
+        part
+        for inner in walk(instruction)
+        for text in texts(inner)
+        if isinstance(text, Template)
+        for part in text.parts
+        if isinstance(part, int)
+    }
+
+
+def is_macro(instruction: Instruction) -> bool:
+    """Whether an instruction has to be written as a macro line."""
+    return any(isinstance(text, Template) for inner in walk(instruction) for text in texts(inner))
+
+
 def check(program: Program) -> list[str]:
     """What is wrong with a program. An empty list means nothing was found."""
     problems: list[str] = []
@@ -444,7 +531,7 @@ def check(program: Program) -> list[str]:
         where = str(function.id)
         if function.id.namespace != program.namespace:
             problems.append(f"{where}: is not in the namespace of the program")
-        macros = [item for item in function.body if isinstance(item, MacroCommand)]
+        macros = [item for item in function.body if is_macro(item)]
         if macros and len(function.body) != 1:
             problems.append(f"{where}: a macro command must be the only instruction")
         stored: set[int] = set()
@@ -457,6 +544,14 @@ def check(program: Program) -> list[str]:
                 problems += [
                     f"{where}: {problem}"
                     for problem in _check_instruction(instruction, functions, stored)
+                ]
+                problems += [
+                    f"{where}: `{show(instruction)}`: text with nothing to insert must be "
+                    "plain text"
+                    for text in texts(instruction)
+                    if isinstance(text, Template)
+                    and not isinstance(instruction, MacroCommand)
+                    and not any(isinstance(part, int) for part in text.parts)
                 ]
                 if function is not setup and isinstance(instruction, AddObjective | DefineConstant):
                     problems.append(f"{where}: only setup may run `{show(instruction)}`")
@@ -504,12 +599,12 @@ def _check_instruction(
             for part in parts:
                 if isinstance(part, Condition):
                     yield from _check_condition(part, shown)
-                elif not part.text.strip():
+                elif not _show_text(part.text).strip():
                     yield f"`{shown}`: the context is empty"
         case Call(function=function):
             if function not in functions:
                 yield f"`{shown}`: there is no such function"
-            elif any(isinstance(item, MacroCommand) for item in functions[function].body):
+            elif any(is_macro(item) for item in functions[function].body):
                 yield f"`{shown}`: a macro function must be called as a macro"
         case Return(run=run):
             if isinstance(run, Return):
@@ -521,13 +616,7 @@ def _check_instruction(
             if target is None:
                 yield f"`{shown}`: there is no such function"
             else:
-                needed = {
-                    part
-                    for item in target.body
-                    if isinstance(item, MacroCommand)
-                    for part in item.parts
-                    if isinstance(part, int)
-                }
+                needed = {number for item in target.body for number in arguments(item)}
                 if not needed:
                     yield f"`{shown}`: the function is not a macro"
                 for index in sorted(needed - stored):
@@ -557,5 +646,5 @@ def _check_condition(condition: Condition, shown: str) -> Iterator[str]:
             if operator not in COMPARISONS:
                 yield f"`{shown}`: `{operator}` is not a comparison of scores"
         case Test(text=text):
-            if not text.strip():
+            if not _show_text(text).strip():
                 yield f"`{shown}`: the test is empty"

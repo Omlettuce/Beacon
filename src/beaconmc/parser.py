@@ -22,6 +22,7 @@ from beaconmc.naming import (
     TEST_WORDS,
     TYPE_WORDS,
     VALUE_NAME_RULE,
+    is_folder_name,
     is_path_name,
     is_value_name,
     reserved_word_use,
@@ -38,6 +39,9 @@ from beaconmc.syntax import (
     Call,
     CallStatement,
     Command,
+    ConstantDecl,
+    ConstFor,
+    ConstIf,
     Context,
     Continue,
     EntityDecl,
@@ -49,14 +53,17 @@ from beaconmc.syntax import (
     For,
     FunctionDecl,
     If,
+    ImportDecl,
     Insert,
     IntLiteral,
+    JsonDecl,
     Local,
     Move,
     Name,
     Parameter,
     Return,
     Statement,
+    StringLiteral,
     Test,
     TopItem,
     Type,
@@ -77,9 +84,25 @@ _STATEMENT_HINT = (
 )
 _LINE_HINT = "Each statement has a line to itself."
 _FOR_HINT = "A `for` header has three parts: `for (int i = 0; i < 10; i += 1)`."
-_CONST_MESSAGE = "`const` is not part of this version of Beacon"
-_CONST_HINT = "Build-time constants and `const for` are planned for a later version."
+_CONST_FOR_HINT = "A `const for` header has three parts: `const for (int i = 0; i < 4; i += 1)`."
+_CONSTANT_HINT = "A constant is written `const int SEGMENTS = 6`."
+_TEXT_HINT = (
+    "Text exists only while the pack is built, so only a constant can hold it, "
+    'as in `const string TAG = "tail"`.'
+)
+_EXAMPLE_VALUES = {"int": "0", "bool": "false", "string": '"tail"'}
 _LATER_HINT = "This word is kept for a later version of Beacon."
+_JSON_HINT = (
+    "A JSON file is written `json predicate is_sneaking { ... }`: the datapack folder "
+    "it goes in, the name of the file, then the file itself from `{` to `}`."
+)
+_IMPORT_HINT = (
+    "An `import` names a file by its path from `src/`: `import game.players` is "
+    "`src/game/players.bcon`, and lets this file write `players.` for `game.players.`."
+)
+_IMPORT_AS_HINT = (
+    "The name this file uses for the other file comes after `as`: `import game.players as p`."
+)
 _BLOCK_HINT = (
     "A block starts with `{` at the end of the line and ends with `}` on a line of its own."
 )
@@ -130,12 +153,8 @@ def _error_hint(token: Token, *, inserted: bool) -> str | None:
         return "A name starts with a letter."
     if text[0] in "&|":
         return "Write `&&` for and, `||` for or."
-    if text[0] in "\"'":
-        if inserted:
-            return (
-                "A `${...}` holds a value, such as a variable. Text goes straight in the command."
-            )
-        return "Text in quotes can only be used inside a command."
+    if text[0] == "'":
+        return 'Text is written in double quotes, as in `"tail"`.'
     return None
 
 
@@ -296,18 +315,161 @@ class _Parser:
                 items.append(item)
         return File(self._file, tuple(items))
 
+    def _json_file(self) -> JsonDecl:
+        """`json`, a folder, a name, and the text of the file."""
+        keyword = self._advance()
+        words: list[Token] = []
+        while self._at(TokenKind.RESOURCE):
+            words.append(self._advance())
+        if not words:
+            if self._at(TokenKind.JSON_TEXT):
+                span = self._token.span
+                self._error(
+                    f"expected the folder of the JSON file after `json`, "
+                    f"not `{self._token.text[0]}`",
+                    Span(span.file, span.start, span.start + 1),
+                    _JSON_HINT,
+                )
+            self._fail("expected the folder of the JSON file after `json`", _JSON_HINT)
+        if len(words) == 1:
+            self._error(
+                f"`json` needs a folder and then a name, and only `{_shown(words[0].text)}` "
+                "is here",
+                words[0].span,
+                _JSON_HINT,
+            )
+        if len(words) > 2:
+            self._error(
+                f"expected `{{` after the name `{_shown(words[1].text)}`, "
+                f"not `{_shown(words[2].text)}`",
+                words[2].span,
+                "The name of the file is one word. A folder inside a folder is written "
+                "with a slash, as in `tags/block`.",
+            )
+        folder, name = words
+        if not self._at(TokenKind.JSON_TEXT):
+            self._fail(
+                "expected `{` after the name of the JSON file",
+                f"The file starts on the same line: `json {folder.text} {name.text} {{`.",
+            )
+        body = self._advance()
+
+        if not is_folder_name(folder.text):
+            self._diagnostics.error(
+                f"`{_shown(folder.text)}` cannot be the folder of a JSON file",
+                folder.span,
+                "A folder is written as a datapack names it, in small letters: `predicate`, "
+                "`loot_table`, `tags/block`. It can hold `a-z`, `0-9`, `_`, `-`, `.` and `/`.",
+            )
+        if not is_path_name(name.text):
+            suggestion = suggest_path_name(name.text)
+            self._diagnostics.error(
+                f"`{_shown(name.text)}` cannot be the name of a JSON file",
+                name.span,
+                f"The name becomes part of the file's name in the pack, so it must "
+                f"{PATH_NAME_RULE}." + (f" Try `{suggestion}`." if suggestion is not None else ""),
+            )
+        if body.reported:
+            raise _ParseError
+        if body.text.startswith("["):
+            self._error(
+                "a JSON file written with `json` starts with `{`",
+                Span(body.span.file, body.span.start, body.span.start + 1),
+                "A file that is a list at the top cannot be written this way yet. Put it in "
+                "the project's `data/` folder, which is copied into the pack as it is.",
+            )
+        return JsonDecl(
+            folder.text,
+            folder.span,
+            name.text,
+            name.span,
+            self._parts(body),
+            body.span,
+            keyword.span.to(name.span),
+        )
+
+    def _parts(self, token: Token) -> tuple[str | Insert, ...]:
+        """The plain text and the `${...}` parts of a token that holds both."""
+        parts: list[str | Insert] = []
+        failed = False
+        for part in token.parts:
+            if isinstance(part, str):
+                parts.append(part)
+                continue
+            inside = _Parser(self._file, part.tokens, self._diagnostics, inserted=True)
+            try:
+                parts.append(Insert(inside.insertion(), part.span))
+            except _ParseError:
+                failed = True
+        if failed:
+            raise _ParseError
+        return tuple(parts)
+
+    def _import(self) -> ImportDecl:
+        """`import game.players`, with `as p` after it or not."""
+        keyword = self._advance()
+        if not self._at(TokenKind.NAME):
+            reserved = _reserved_word(self._token)
+            if reserved is not None:
+                word, span = reserved
+                self._error(
+                    f"`{word}` is a reserved word and cannot be part of a path",
+                    span,
+                    reserved_word_use(word),
+                )
+            self._fail("expected the path of a file after `import`", _IMPORT_HINT)
+        parts = [self._advance()]
+        while self._at(TokenKind.DOT):
+            self._advance()
+            parts.append(self._path_part())
+        path_span = parts[0].span.to(parts[-1].span)
+        name = parts[-1]
+        renamed = self._at_keyword("as")
+        if renamed:
+            self._advance()
+            name = self._name("the imported file", "`as`", _IMPORT_AS_HINT)
+        return ImportDecl(
+            tuple(part.text for part in parts),
+            path_span,
+            name.text,
+            name.span,
+            renamed,
+            keyword.span.to(name.span),
+        )
+
     def _top_item(self) -> TopItem | None:
         token = self._token
         match token:
-            case Token(TokenKind.KEYWORD, "void" | "int" | "bool"):
+            case Token(TokenKind.KEYWORD, "void" | "int" | "bool" | "string"):
                 return self._function_or_variable()
             case Token(TokenKind.KEYWORD, "entity"):
                 return self._entity_value()
             case Token(TokenKind.KEYWORD, "on"):
                 return self._entry_block()
             case Token(TokenKind.KEYWORD, "const"):
-                self._error(_CONST_MESSAGE, token.span, _CONST_HINT)
-            case Token(TokenKind.KEYWORD, "recursive" | "import"):
+                following = self._peek()
+                if following.kind is TokenKind.KEYWORD and following.text in ("for", "if"):
+                    self._error(
+                        f"`const {following.text}` must be inside a function or an "
+                        "`on load` / `on tick` block",
+                        token.span.to(following.span),
+                        _OUTSIDE_HINT,
+                    )
+                constant = self._constant()
+                self._end_statement()
+                return constant
+            case Token(TokenKind.KEYWORD, "import"):
+                found = self._import()
+                self._end_statement()
+                return found
+            case Token(TokenKind.JSON):
+                file = self._json_file()
+                self._end_statement()
+                return file
+            case Token(TokenKind.NAME, "json"):
+                self._advance()
+                self._fail("expected the folder of the JSON file after `json`", _JSON_HINT)
+            case Token(TokenKind.KEYWORD, "recursive"):
                 self._error(f"`{token.text}` cannot be used yet", token.span, _LATER_HINT)
             case Token(TokenKind.KEYWORD, word) if word in _STATEMENT_WORDS | MODIFIER_WORDS:
                 self._error(
@@ -345,11 +507,18 @@ class _Parser:
                 f"`{first.text}`",
                 f"A function is written `{first.text} name() {{ ... }}`.",
             )
+            self._no_text(first, "a function cannot return a `string`")
             return self._function(first, type_, name)
         name = self._name(
             "a variable", f"`{first.text}`", f"A variable is written `{first.text} name = ...`."
         )
+        self._no_text(first, "a variable cannot be a `string`")
         return self._variable(first, type_, name)
+
+    def _no_text(self, token: Token, message: str, hint: str = _TEXT_HINT) -> None:
+        """Report the type `string` where only `int` and `bool` can be used."""
+        if token.text == "string":
+            self._diagnostics.error(message, token.span, hint)
 
     def _function(self, first: Token, return_type: Type | None, name: Token) -> FunctionDecl:
         if not is_path_name(name.text):
@@ -394,26 +563,53 @@ class _Parser:
                 self._fail("expected the type of the parameter, `int` or `bool`", _PARAMETER_HINT)
             self._fail("expected a parameter, or `)`", _PARAMETER_HINT)
         self._advance()
+        self._no_text(
+            token,
+            "a parameter cannot be a `string`",
+            "Text exists only while the pack is built, so it cannot be passed to a function "
+            "in the game. A constant can hold it, and every function can use the constant.",
+        )
         name = self._name("a parameter", hint=_PARAMETER_HINT)
         self._check_value_name(name, "a parameter")
         return Parameter(Type(token.text), name.text, name.span)
 
     def _variable(self, first: Token, type_: Type, name: Token) -> VariableDecl:
         self._check_value_name(name, "a variable")
-        value: IntLiteral | BoolLiteral | None = None
+        value: Expression | None = None
         if self._at_operator("="):
             self._advance()
-            written = self._expression()
-            if not isinstance(written, IntLiteral | BoolLiteral):
-                self._error(
-                    "the starting value of a top-level variable must be a plain number, "
-                    "`true` or `false`",
-                    written.span,
-                    "To start from a calculation, set the variable in an `on load` block.",
-                )
-            value = written
+            value = self._expression()
         self._end_statement()
         return VariableDecl(type_, name.text, name.span, value, first.span.to(name.span))
+
+    def _constant(self) -> ConstantDecl:
+        """`const int SEGMENTS = 6`, at the top level or inside a block."""
+        first = self._advance()
+        token = self._token
+        if not self._at_keyword(*TYPE_WORDS):
+            self._fail(
+                "expected `int`, `bool`, `string`, `for` or `if` after `const`", _CONSTANT_HINT
+            )
+        self._advance()
+        example = {"int": "6", "bool": "true"}.get(token.text, '"tail"')
+        name = self._name("a constant", f"`const {token.text}`", _CONSTANT_HINT)
+        self._check_value_name(name, "a constant")
+        if not self._at_operator("="):
+            if self._at(TokenKind.NEWLINE, TokenKind.EOF):
+                self._error(
+                    "a constant needs a value",
+                    name.span,
+                    f"For example: `const {token.text} {name.text} = {example}`.",
+                )
+            self._fail(
+                "expected `=` after the name of the constant",
+                f"The value follows a `=`, as in `const {token.text} {name.text} = {example}`.",
+            )
+        self._advance()
+        value = self._expression()
+        return ConstantDecl(
+            Type(token.text), name.text, name.span, value, first.span.to(value.span)
+        )
 
     def _entity_value(self) -> EntityDecl:
         first = self._advance()
@@ -424,6 +620,12 @@ class _Parser:
                 "A per-entity value is written `entity int cooldown`.",
             )
         self._advance()
+        self._no_text(
+            token,
+            "a per-entity value cannot be a `string`",
+            "A per-entity value is a score, which holds a whole number. Text exists only "
+            "while the pack is built.",
+        )
         name = self._name(
             "a per-entity value", hint="A per-entity value is written `entity int cooldown`."
         )
@@ -537,12 +739,19 @@ class _Parser:
                 return statement
             case TokenKind.KEYWORD:
                 return self._keyword_statement(token)
+            case TokenKind.JSON:
+                self._error(
+                    "a JSON file must be at the top level of a file",
+                    token.span,
+                    "Move it out of the block. A `json` declaration writes a file into the "
+                    "pack while it is built. Nothing runs it.",
+                )
             case _:
                 self._fail("expected a statement", _STATEMENT_HINT)
 
     def _keyword_statement(self, token: Token) -> Statement:
         match token.text:
-            case "int" | "bool":
+            case "int" | "bool" | "string":
                 local = self._local()
                 self._end_statement()
                 return local
@@ -585,8 +794,22 @@ class _Parser:
                     "Move this line to the top level of the file.",
                 )
             case "const":
-                self._error(_CONST_MESSAGE, token.span, _CONST_HINT)
-            case "recursive" | "import":
+                following = self._peek()
+                if following.kind is TokenKind.KEYWORD and following.text == "for":
+                    return self._const_for()
+                if following.kind is TokenKind.KEYWORD and following.text == "if":
+                    return self._if()
+                constant = self._constant()
+                self._end_statement()
+                return constant
+            case "import":
+                self._error(
+                    "`import` must be at the top level of a file",
+                    token.span,
+                    "Move this line out of the block, to the top of the file. "
+                    "An `import` holds for the whole file.",
+                )
+            case "recursive":
                 self._error(f"`{token.text}` cannot be used yet", token.span, _LATER_HINT)
             case _:
                 # `on load {` in a block is not here: at the start of a line
@@ -594,29 +817,32 @@ class _Parser:
                 self._fail("expected a statement", _STATEMENT_HINT)
 
     def _command(self, token: Token) -> Command:
-        parts: list[str | Insert] = []
-        failed = False
-        for part in token.parts:
-            if isinstance(part, str):
-                parts.append(part)
-                continue
-            inside = _Parser(self._file, part.tokens, self._diagnostics, inserted=True)
-            try:
-                parts.append(Insert(inside.insertion(), part.span))
-            except _ParseError:
-                failed = True
-        if failed:
-            raise _ParseError
+        parts = self._parts(token)
+        self._check_no_macro(
+            token, parts, "command", "it, or put that part in a command of its own"
+        )
+        return Command(token.text, token.span, parts)
 
+    def _check_no_macro(
+        self, token: Token, parts: tuple[str | Insert, ...], what: str, remove: str
+    ) -> None:
+        """Text for Minecraft that has a `${...}` cannot hold Minecraft's own `$(` as well."""
         inserts = any(isinstance(part, Insert) for part in parts)
         if inserts and any(isinstance(part, str) and "$(" in part for part in parts):
             self._error(
-                "a command that inserts a value with `${...}` cannot also contain `$(`",
+                f"a {what} that inserts a value with `${{...}}` cannot also contain `$(`",
                 token.span,
                 "Minecraft would try to fill in the `$(...)` as well, and the command would "
-                "fail. Remove it, or put that part in a command of its own.",
+                f"fail. Remove {remove}.",
             )
-        return Command(token.text, token.span, tuple(parts))
+
+    def _minecraft_text(self, token: Token, what: str) -> tuple[str | Insert, ...]:
+        """The parts of a header, a move, a test or a selector, which `what` names."""
+        if token.reported:
+            raise _ParseError
+        parts = self._parts(token) or (token.text,)
+        self._check_no_macro(token, parts, what, "the `$(`")
+        return parts
 
     def insertion(self) -> Expression:
         """The expression inside a `${...}`, which is all the tokens there are."""
@@ -630,9 +856,18 @@ class _Parser:
             )
         return value
 
-    def _local(self) -> Local:
+    def _local(self, *, counts: bool = False) -> Local:
+        """A local variable. With `counts` it is the first part of a `const for` header."""
         first = self._advance()
-        start = "0" if first.text == "int" else "false"
+        if counts:
+            self._no_text(
+                first,
+                "the constant that counts the steps of a `const for` cannot be a `string`",
+                "It is an `int` or a `bool`, as in `const for (int i = 0; i < 4; i += 1)`.",
+            )
+        else:
+            self._no_text(first, "a variable cannot be a `string`")
+        start = _EXAMPLE_VALUES[first.text]
         name = self._name(
             "a variable", f"`{first.text}`", f"A variable is written `{first.text} name = {start}`."
         )
@@ -697,10 +932,16 @@ class _Parser:
             f"`{written}()`. A command starts with `/`.",
         )
 
-    def _if(self) -> If:
+    def _if(self) -> If | ConstIf:
+        """An `if` statement, or a `const if`, with everything that follows its `else`."""
         first = self._advance()
-        condition, close = self._condition("if")
-        then = self._block("`if (...)`")
+        constant = first.text == "const"
+        if constant:
+            self._advance()
+        word = "const if" if constant else "if"
+        condition, close = self._condition(word)
+        then = self._block(f"`{word} (...)`")
+        span = first.span.to(close.span)
 
         if not self._at_keyword("else"):
             late = self._next_after_blank_lines()
@@ -718,16 +959,32 @@ class _Parser:
                     self._advance()
             else:
                 self._end_block()
-                return If(condition, then, None, first.span.to(close.span), None)
+                if constant:
+                    return ConstIf(condition, then, None, span, None)
+                return If(condition, then, None, span, None)
 
-        word = self._advance()
-        otherwise: Block | If
-        if self._at_keyword("if"):
+        otherwise_word = self._advance()
+        otherwise: Block | If | ConstIf
+        following = self._peek()
+        if self._at_keyword("if") or (
+            self._at_keyword("const")
+            and following.kind is TokenKind.KEYWORD
+            and following.text == "if"
+        ):
             otherwise = self._if()
+        elif self._at_keyword("const"):
+            self._advance()
+            self._fail(
+                "expected `if` after `else const`",
+                "The next test is written `} else const if (...) {`, and the block for "
+                "everything else is `} else {`.",
+            )
         else:
             otherwise = self._block("`else`")
             self._end_block()
-        return If(condition, then, otherwise, first.span.to(close.span), word.span)
+        if constant:
+            return ConstIf(condition, then, otherwise, span, otherwise_word.span)
+        return If(condition, then, otherwise, span, otherwise_word.span)
 
     def _condition(self, word: str) -> tuple[Expression, Token]:
         """`( expression )` after `if`. The second result is the closing parenthesis."""
@@ -798,6 +1055,47 @@ class _Parser:
         self._end_block()
         return For(start, condition, change, body, first.span.to(close.span))
 
+    def _const_for(self) -> ConstFor:
+        first = self._advance()
+        self._advance()  # `for`
+        if not self._at(TokenKind.LPAREN):
+            self._fail("expected `(` after `const for`", _CONST_FOR_HINT)
+        self._advance()
+        if not self._at_keyword(*TYPE_WORDS):
+            self._fail(
+                "expected the constant that counts the steps, such as `int i = 0`",
+                _CONST_FOR_HINT,
+            )
+        start = self._local(counts=True)
+        if not self._at(TokenKind.SEMICOLON):
+            self._fail(
+                "expected `;` after the first part of the `const for` header", _CONST_FOR_HINT
+            )
+        self._advance()
+        condition = self._expression()
+        if not self._at(TokenKind.SEMICOLON):
+            self._fail(
+                "expected `;` after the condition of the `const for` header", _CONST_FOR_HINT
+            )
+        self._advance()
+        change: list[Assign] = []
+        for item in self._change():
+            if isinstance(item, Move):
+                self._error(
+                    "a `const for` cannot move",
+                    item.span,
+                    "Its body is copied out while building, and a move happens in the game. "
+                    "Put the move in a block inside the body, as in "
+                    f"`{item.text} {{ ... }}`, or use a `for` loop without `const`.",
+                )
+            change.append(item)
+        if not self._at(TokenKind.RPAREN):
+            self._fail("expected `)` at the end of the `const for` header", _CONST_FOR_HINT)
+        close = self._advance()
+        body = self._block("`const for (...)`")
+        self._end_block()
+        return ConstFor(start, condition, tuple(change), body, first.span.to(close.span))
+
     def _change(self) -> tuple[Assign | Move, ...]:
         """The last part of a loop header: assignments and moves, separated by commas."""
         hint = "The last part of a loop header sets variables or moves, as in `i += 1` or "
@@ -808,7 +1106,7 @@ class _Parser:
             if token.kind is TokenKind.MOVE:
                 self._advance()
                 self._check_has_arguments(token)
-                items.append(Move(token.text, token.span))
+                items.append(Move(token.text, token.span, self._minecraft_text(token, "move")))
             elif token.kind is TokenKind.NAME:
                 target = self._name_expression()
                 if self._at(TokenKind.LPAREN):
@@ -842,9 +1140,10 @@ class _Parser:
                 header.span,
                 "Check whether a `}` is missing above this line.",
             )
+        parts = self._minecraft_text(header, "header")
         body = self._block(f"`{_shown(header.text)}`")
         self._end_block()
-        return Context(header.text, body, header.span)
+        return Context(header.text, body, header.span, parts)
 
     # --- expressions ---------------------------------------------------------
 
@@ -915,6 +1214,9 @@ class _Parser:
             case TokenKind.NAME:
                 name = self._name_expression()
                 return self._call(name) if self._at(TokenKind.LPAREN) else name
+            case TokenKind.STRING:
+                self._advance()
+                return self._text(token)
             case TokenKind.SELECTOR:
                 return self._entity_ref()
             case TokenKind.LPAREN:
@@ -927,7 +1229,7 @@ class _Parser:
             case TokenKind.TEST:
                 self._advance()
                 self._check_has_arguments(token)
-                return Test(token.text, token.span)
+                return Test(token.text, token.span, self._minecraft_text(token, "test"))
             case TokenKind.MOVE:
                 word = token.text.split()[0]
                 self._error(
@@ -953,6 +1255,12 @@ class _Parser:
                 )
             case _:
                 self._fail("expected a value")
+
+    def _text(self, token: Token) -> StringLiteral:
+        """Text in quotes, with the `${...}` parts inside it."""
+        if token.reported:
+            raise _ParseError
+        return StringLiteral(self._parts(token), token.span)
 
     def _name_expression(self) -> Name:
         """A name, or a path such as `game.round.number`."""
@@ -986,8 +1294,7 @@ class _Parser:
 
     def _entity_ref(self) -> EntityRef:
         selector = self._advance()
-        if selector.reported:
-            raise _ParseError
+        selector_parts = self._minecraft_text(selector, "selector")
         if not self._at(TokenKind.DOT):
             self._fail(
                 f"expected `.` and the name of a per-entity value after `{selector.text}`",
@@ -1002,7 +1309,7 @@ class _Parser:
             part = self._path_part()
             parts.append(part.text)
             span = span.to(part.span)
-        return EntityRef(selector.text, selector.span, tuple(parts), span)
+        return EntityRef(selector.text, selector.span, tuple(parts), span, selector_parts)
 
     def _call(self, name: Name) -> Call:
         self._advance()  # the opening parenthesis

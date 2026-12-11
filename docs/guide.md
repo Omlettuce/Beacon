@@ -304,6 +304,7 @@ execute if score #main:check.safe mypack.vars matches 1 if block ~ ~ ~ minecraft
 - It ends at the next `&&`, `||` or closing parenthesis.
 - It must be inside parentheses. A condition always is. Anywhere else, give
   the test a pair of its own, as `safe` has above.
+- A test can hold `${...}`, as a command can (section 18).
 
 ## 7. Putting a value into a command
 
@@ -323,7 +324,11 @@ void show() {
 - It takes an `int` or a `bool`: a variable, a sum, a call. A `bool` is put
   in as `1` or `0`.
 - It works anywhere in a command, also inside quotes and NBT.
+- It works outside commands too: in the header of a block, in a test, in a
+  selector and in the move of a loop (section 18).
 - `\${` is for when you want the characters `${` themselves.
+- A number that is known while building, such as a constant, is written
+  straight into the command and needs none of what follows (section 16).
 
 By hand this takes a storage, a macro function and a `with` for each command.
 Beacon writes them:
@@ -452,7 +457,8 @@ execute positioned ^ ^ ^0.1 if score #main:look.steps mypack.vars matches ..99 i
 In a `while` header the move comes after a semicolon. In a `for` header it
 joins the change, after a comma:
 `for (int i = 0; i < 100; i += 1, positioned ^ ^ ^0.1)`. When the loop ends,
-the code after it runs where the loop began.
+the code after it runs where the loop began. A move can hold `${...}`, as in
+`positioned ^ ^ ^${step}` (section 18).
 
 ## 9. Functions that take and give values
 
@@ -562,6 +568,8 @@ execute as @e[type=minecraft:zombie] at @s if block ~ ~-1 ~ #minecraft:logs run 
   so `players` ends up as the number of players.
 - It is not a loop. `return` inside it leaves the whole function, and the
   entities that were still to come are skipped.
+- A header can hold `${...}`, as in `as @e[tag=team_${team}] {`
+  (section 18).
 
 ## 11. A value for each entity
 
@@ -632,11 +640,14 @@ src/main.bcon:4:17: error: `@a` can match several entities, so this cannot be re
   hint: Add `limit=1` to the selector, or use an `as` block and read `@s.cooldown` inside it.
 ```
 
+The selector can hold `${...}`, as in `@e[tag=team_${team}].cooldown = 0`
+(section 18).
+
 ## 12. More than one file
 
 Every `.bcon` file under `src/` is part of the project, and every file can
-use every other file. There is nothing to import. Something in another file
-is reached by its folders, its file and its name, with dots.
+use every other file. Nothing has to be imported first. Something in another
+file is reached by its folders, its file and its name, with dots.
 
 ```bcon
 # src/main.bcon
@@ -667,11 +678,84 @@ void start() {
 - `@s.game.round.lives` is that file's per-entity value: the path goes after
   the selector's dot.
 - Inside `round.bcon` itself the short names are enough.
-- A path always starts at `src/`.
+- A path starts at `src/`, or at a short name the file was given with
+  `import` (below).
 
 ```mcfunction
 # src/main.bcon:2  void begin()
 function mypack:game/round/start
+```
+
+**`import`** gives a file a shorter name for another file. It is newer than
+version 0.1.0 and is in the next release.
+
+```bcon
+# src/main.bcon
+import game.round
+
+void begin() {
+    round.start()
+    /tellraw @a "Round ${round.number}"
+}
+
+void status() {
+    /tellraw @s "You have ${@s.round.lives} lives"
+}
+```
+
+```bcon
+# src/game/round.bcon
+int number = 0
+entity int lives
+
+void start() {
+    number += 1
+    @a.lives = 3
+}
+```
+
+```mcfunction
+# src/main.bcon:4  void begin()
+function mypack:game/round/start
+```
+
+The pack is the same as before. Only the way the name is written changed.
+
+- `import game.round` lets this file write `round.` for `game.round.`. The
+  short name is the last part of the path.
+- `import game.round as r` chooses the name: `r.start()`, `r.number`,
+  `@s.r.lives`. The name `round` is then not a short name.
+- The full path still works next to the short one.
+- An import holds for the file it is written in, and for the whole of it.
+  Other files write their own.
+- Only a file can be imported, not a folder.
+- The short name cannot be the name of a file or folder that sits directly in
+  `src/`. With a `src/round.bcon` in the project, `import game.round` is a
+  build error that tells you to pick a name with `as`.
+
+The build says when a path uses a name that is not there:
+
+```bcon error
+# src/main.bcon
+import game.round as r
+
+void begin() {
+    round.start()
+}
+```
+
+```bcon
+# src/game/round.bcon
+void start() {
+    /say a round starts
+}
+```
+
+```messages
+src/main.bcon:5:5: error: there is no file `src/round.bcon`
+    5 |     round.start()
+      |     ^^^^^^^^^^^
+  hint: `src/game/round.bcon` is imported as `r` in this file, so this is written `r.start()`.
 ```
 
 ## 13. Comments
@@ -705,19 +789,20 @@ where text goes to Minecraft, a `#` is not a comment:
 - in the header of an `as` or `at` block, before its `{`
 
 A command line therefore cannot end with a comment. Put the comment on the
-line above.
+line above. A JSON file (section 17) has no comments at all.
 
 ## 14. Names
 
 | What | Allowed |
 |---|---|
 | Files, folders and functions | `a-z`, `0-9` and `_`, starting with a letter |
-| Variables, parameters and per-entity values | the same, and capital letters |
+| Variables, parameters, constants and per-entity values | the same, and capital letters |
 
 Files, folders and functions end up in Minecraft function names, which have
 to be lowercase.
 
-A name cannot be one of the words the language uses: `int`, `bool`, `void`,
+A name cannot be one of the words the language uses: `int`, `bool`,
+`string`, `void`,
 `true`, `false`, `const`, `entity`, `tracks`, `if`, `else`, `while`, `for`,
 `break`, `continue`, `return`, `recursive`, `import`, the words that start an
 `execute` block (`as`, `at`, `positioned`, `rotated`, `facing`, `anchored`,
@@ -730,7 +815,8 @@ so when you use one, and what the word is for.
 A project can have a normal `data/` folder beside `src/`. It is copied into
 the pack as it is, so anything Beacon has no syntax for can still be written
 by hand: advancements, predicates, loot tables, tags, plain `.mcfunction`
-files.
+files. A JSON file can also stand in a source file, where it can use
+constants: [section 17](#17-json-files).
 
 - A hand-written file calls a Beacon function by its name:
   `function mypack:main/dash`.
@@ -742,8 +828,526 @@ files.
 [what the built datapack looks like](output.md) lists every name Beacon
 uses.
 
+## 16. Constants, and what is done while building
+
+Constants, `const for`, `const if` and text are newer than version 0.1.0.
+They are in the next release.
+
+A **constant** is a name for a number, for `true` or `false`, or for a piece
+of text, that is fixed when the pack is built.
+
+```bcon
+const int TICKS_PER_SECOND = 20
+const int ROUND_SECONDS = 90
+const int ROUND_TICKS = ROUND_SECONDS * TICKS_PER_SECOND
+const bool LONG_ROUND = ROUND_SECONDS > 60
+
+int ticks_left = ROUND_TICKS
+
+void start() {
+    ticks_left = ROUND_TICKS
+    /say A round lasts ${ROUND_SECONDS} seconds, which is ${ROUND_TICKS} ticks
+}
+
+void halfway() {
+    if (ticks_left == ROUND_TICKS / 2) {
+        /say Halfway
+    }
+}
+```
+
+A constant is not a score. Wherever its name stands, Beacon writes the
+number, and it does the sums on constants itself:
+
+```mcfunction
+# src/main.bcon:8  void start()
+scoreboard players set #main:ticks_left mypack.vars 1800
+say A round lasts 90 seconds, which is 1800 ticks
+```
+
+```mcfunction
+# src/main.bcon:13  void halfway()
+execute if score #main:ticks_left mypack.vars matches 900 run say Halfway
+```
+
+- A constant's value can use numbers, `true`, `false`, other constants and
+  the operators. It cannot use a variable, a per-entity value, a function
+  call or a test: those are only known in the game.
+- `${...}` with a constant in it needs no macro. The number is written
+  straight into the command.
+- The starting value of a variable at the top of a file can be worked out the
+  same way, as `ticks_left` is here.
+- Constants can be declared in any order. Another file reaches one by its
+  path, such as `settings.ROUND_SECONDS` for a constant in
+  `src/settings.bcon`.
+- A constant can also be declared inside a function. It then lasts to the
+  closing brace of its block.
+- A sum that Beacon does itself has to have an answer. `10 / 0` is a build
+  error, and so is a result too big for an `int`.
+
+Storing something in a constant, or giving it a value from the game, is a
+build error:
+
+```bcon error
+const int SEGMENTS = 6
+int steps = 0
+
+void wrong() {
+    SEGMENTS = 7
+    const int HALF = steps / 2
+}
+```
+
+```messages
+src/main.bcon:5:5: error: `SEGMENTS` is a constant, so nothing can be stored in it
+    5 |     SEGMENTS = 7
+      |     ^^^^^^^^
+  hint: A constant keeps the value it was given. For a value that changes in the game, declare a variable, as in `int SEGMENTS = 0`.
+
+src/main.bcon:6:22: error: `steps` is a variable, so it cannot be used in the value of a constant
+    6 |     const int HALF = steps / 2
+      |                      ^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+```
+
+**`const for`** writes its body into the pack once for each step. It is for
+commands that differ only by a number, which by hand you would copy and
+edit.
+
+```bcon
+const int SEGMENTS = 3
+
+void attach() {
+    const for (int i = 0; i < SEGMENTS; i += 1) {
+        /summon minecraft:marker ~ ~ ~ {Tags:["tail","tail_${i}"]}
+    }
+}
+
+on tick {
+    const for (int i = 1; i < SEGMENTS; i += 1) {
+        /execute as @e[tag=tail_${i},limit=1] at @s \
+            facing entity @e[tag=tail_${i - 1},limit=1] feet \
+            run tp @s ^ ^ ^0.1
+    }
+}
+```
+
+```mcfunction
+# src/main.bcon:3  void attach()
+summon minecraft:marker ~ ~ ~ {Tags:["tail","tail_0"]}
+summon minecraft:marker ~ ~ ~ {Tags:["tail","tail_1"]}
+summon minecraft:marker ~ ~ ~ {Tags:["tail","tail_2"]}
+```
+
+```mcfunction
+# src/main.bcon:9  on tick
+execute as @e[tag=tail_1,limit=1] at @s facing entity @e[tag=tail_0,limit=1] feet run tp @s ^ ^ ^0.1
+execute as @e[tag=tail_2,limit=1] at @s facing entity @e[tag=tail_1,limit=1] feet run tp @s ^ ^ ^0.1
+```
+
+Change `SEGMENTS` to 12 and the pack has twelve of each.
+
+- The header is like that of a `for` loop, and all of it is worked out while
+  building. `i` is a constant inside the body, with a different value in
+  each copy.
+- Nothing loops in the game, so there is no score for `i` and no macro.
+- The body can hold anything a function can: variables, `if`, loops that run
+  in the game, `as` blocks, another `const for`.
+- `break` and `continue` do not act on a `const for`. Use a `for` loop
+  without `const` when the loop has to stop early in the game.
+- At most 10,000 copies can be made in one function.
+
+**`const if`** chooses a block while building. The other block is left out of
+the pack.
+
+```bcon
+const bool DEBUG = false
+int round = 0
+
+void next_round() {
+    round += 1
+    const if (DEBUG) {
+        /say round ${round} begins
+    }
+    /title @a title "Next round"
+}
+```
+
+```mcfunction
+# src/main.bcon:4  void next_round()
+scoreboard players add #main:round mypack.vars 1
+title @a title "Next round"
+```
+
+With `DEBUG` set to `true` the `say` line is in the pack. Either way no test
+runs in the game.
+
+- The condition can only use what a constant can.
+- `else` and `else const if` work as they do after `if`.
+- The block that is left out is still checked, so a misspelt name in your
+  debug lines is found while `DEBUG` is `false`, not on the day you turn it
+  on.
+
+Inside a `const for`, each copy chooses for itself:
+
+```bcon
+const int SEGMENTS = 3
+int placed = 0
+
+void place() {
+    const for (int i = 0; i < SEGMENTS; i += 1) {
+        const if (i == SEGMENTS - 1) {
+            /setblock ~${i} ~ ~ minecraft:gold_block
+        } else {
+            /setblock ~${i} ~ ~ minecraft:stone
+        }
+        placed += 1
+    }
+}
+```
+
+```mcfunction
+# src/main.bcon:4  void place()
+setblock ~0 ~ ~ minecraft:stone
+scoreboard players add #main:placed mypack.vars 1
+setblock ~1 ~ ~ minecraft:stone
+scoreboard players add #main:placed mypack.vars 1
+setblock ~2 ~ ~ minecraft:gold_block
+scoreboard players add #main:placed mypack.vars 1
+```
+
+**Text** is the third thing a constant can hold. Its type is `string`, and
+it is written in double quotes. It is for the words that many commands share:
+a tag, a block, a name.
+
+```bcon
+const string TAG = "tail"
+const string WOOL = "minecraft:lime_wool"
+const int SEGMENTS = 3
+
+void attach() {
+    const for (int i = 0; i < SEGMENTS; i += 1) {
+        const string SEGMENT = "${TAG}_${i}"
+        /summon minecraft:block_display ~ ~ ~ {Tags:["${TAG}","${SEGMENT}"],block_state:{Name:"${WOOL}"}}
+    }
+    /tag @s add ${TAG}_owner
+}
+
+void detach() {
+    /kill @e[tag=${TAG}]
+    /tag @s remove ${TAG}_owner
+}
+```
+
+```mcfunction
+# src/main.bcon:5  void attach()
+summon minecraft:block_display ~ ~ ~ {Tags:["tail","tail_0"],block_state:{Name:"minecraft:lime_wool"}}
+summon minecraft:block_display ~ ~ ~ {Tags:["tail","tail_1"],block_state:{Name:"minecraft:lime_wool"}}
+summon minecraft:block_display ~ ~ ~ {Tags:["tail","tail_2"],block_state:{Name:"minecraft:lime_wool"}}
+tag @s add tail_owner
+```
+
+```mcfunction
+# src/main.bcon:13  void detach()
+kill @e[tag=tail]
+tag @s remove tail_owner
+```
+
+Change `TAG` in one place and every command follows.
+
+- `${...}` in a command writes the text in, without the quotes.
+- `${...}` inside the quotes builds one piece of text from others, as
+  `SEGMENT` is built here. It takes a number, `true` or `false`, a constant,
+  or a sum on those.
+- Inside the quotes, write `\"` for a quote and `\\` for a backslash.
+- `==` and `!=` compare two pieces of text, which is how text chooses the
+  block of a `const if`:
+
+```bcon
+const string MODE = "hard"
+const string GREETING = "{\"text\":\"Welcome\",\"color\":\"gold\"}"
+
+on load {
+    const if (MODE == "hard") {
+        /difficulty hard
+    } else {
+        /difficulty normal
+    }
+    /tellraw @a ${GREETING}
+}
+```
+
+```mcfunction
+# src/main.bcon:4  on load
+difficulty hard
+tellraw @a {"text":"Welcome","color":"gold"}
+```
+
+Text exists only while the pack is built. Nothing in the game can hold it, so
+only a constant can be a `string`, and a value from the game cannot be put
+inside the quotes:
+
+```bcon error
+string name = "tail"
+int steps = 0
+const string SHOWN = "steps: ${steps}"
+```
+
+```messages
+src/main.bcon:1:1: error: a variable cannot be a `string`
+    1 | string name = "tail"
+      | ^^^^^^
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
+
+src/main.bcon:3:32: error: `steps` is a variable, so it cannot be used in text in quotes
+    3 | const string SHOWN = "steps: ${steps}"
+      |                                ^^^^^
+  hint: Text is put together while building, so a `${...}` inside the quotes can only hold numbers, constants and calculations on them. To put a value from the game into a command, write the `${...}` in the command itself.
+```
+
+To show a value from the game, put it in the command: `/say steps: ${steps}`.
+
+## 17. JSON files
+
+`json` is newer than version 0.1.0. It is in the next release.
+
+A datapack is more than functions. Predicates, tags, loot tables and
+advancements are JSON files. A small one can stand in the source file, next
+to the code that uses it, and take its numbers and names from constants.
+
+```bcon
+const int REACH = 6
+const string MOB = "minecraft:zombie"
+
+# True for one of the hunted mobs within reach.
+json predicate near_target {
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "type": "${MOB}",
+    "distance": { "absolute": { "max": ${REACH} } }
+  }
+}
+
+json tags/entity_type hunted { "values": ["${MOB}", "minecraft:husk"] }
+
+void mark() {
+    /tag @e[type=#mypack:main/hunted,predicate=mypack:main/near_target] add target
+}
+```
+
+After `json` come the folder for that kind of file, as a datapack calls it,
+and the name of the file. Then the file itself, from `{` to the `}` that
+closes it, over as many lines as it needs.
+
+The file goes where a function of the same source file would go. These two
+are `mypack:main/near_target` and `#mypack:main/hunted` in the game:
+
+```files
+pack.mcmeta
+data/mypack/function/main/mark.mcfunction
+data/mypack/predicate/main/near_target.json
+data/mypack/tags/entity_type/main/hunted.json
+```
+
+The predicate is written into the pack as it stands, with the values in
+place:
+
+```json
+{
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "type": "minecraft:zombie",
+    "distance": { "absolute": { "max": 6 } }
+  }
+}
+```
+
+- **The folder** is the one Minecraft 1.21 reads: `predicate`, `loot_table`,
+  `advancement`, `recipe`, `item_modifier`, `tags/block`, `tags/item`. A name
+  from before 1.21, such as `predicates`, gets a warning that says the new
+  one. Beacon keeps no list of folders, so a folder that a mod reads works
+  the same way: `json powers glide { ... }` for Origins.
+- **`${...}`** takes what a constant can hold: a number, `true` or `false`,
+  text, or a calculation on them. `true` and `false` are pasted as JSON
+  writes them. Text is pasted as it is, so it goes inside JSON's own quotes:
+  `"${MOB}"`. A value from the game cannot go in, because the file is written
+  when the pack is built.
+- **Everything between the braces is JSON.** A `#` does not start a comment
+  there, and JSON has no comments, so a comment goes above the `json` line.
+  `\${` is a plain `${`.
+- **`json` is still a name** anywhere else. It starts a file only as the
+  first word of a line with a folder after it.
+
+The build checks that the result is JSON, and points at the place where it
+is not:
+
+```bcon error
+json predicate raining {
+  "condition": "minecraft:weather_check",
+  "raining": true,
+}
+```
+
+```messages
+src/main.bcon:4:1: error: expected a name in double quotes here, not `}`
+    4 | }
+      | ^
+  hint: JSON does not allow a comma after the last entry. Remove it.
+```
+
+It does not check what the file says. A misspelt condition is passed on as
+written, as a command is, and Minecraft reports it when the pack loads.
+
+Two kinds of file still go in the `data/` folder (section 15): one that is a
+list at the top, `[ ... ]`, and one that belongs in another namespace, such
+as a tag under `minecraft`.
+
+## 18. Values in headers, tests, selectors and moves
+
+`${...}` outside commands is newer than version 0.1.0. It is in the next
+release.
+
+A command is not the only text that goes to Minecraft. The header of a
+block, a test, the selector in front of a per-entity value and the move of a
+loop go there too, and `${...}` works in all four.
+
+With a constant it costs nothing. The value is written in while building, so
+one block can be written once and aimed at each segment of a tail:
+
+```bcon
+const string TAG = "tail"
+const int SEGMENTS = 3
+
+entity int health
+
+void heal() {
+    const for (int i = 0; i < SEGMENTS; i += 1) {
+        as @e[tag=${TAG}_${i}] at @s {
+            /particle minecraft:heart ~ ~1 ~
+            @s.health = 20
+        }
+    }
+    if (entity @e[tag=${TAG}_${SEGMENTS - 1},limit=1]) {
+        /say the tail is whole
+    }
+}
+```
+
+```mcfunction
+# src/main.bcon:6  void heal()
+execute as @e[tag=tail_0] at @s run function mypack:_beacon/main/heal/execute-0
+execute as @e[tag=tail_1] at @s run function mypack:_beacon/main/heal/execute-1
+execute as @e[tag=tail_2] at @s run function mypack:_beacon/main/heal/execute-2
+execute if entity @e[tag=tail_2,limit=1] run say the tail is whole
+```
+
+A value from the game works as well. Minecraft only fills a value into a
+line of a macro function, so by hand each of these takes a storage, a
+function for the one line and a `with`. Beacon writes them, as it does for a
+command (section 7).
+
+```bcon
+int reach = 5
+
+entity int glow
+
+void pull() {
+    as @e[type=item,distance=..${reach}] at @s {
+        /particle minecraft:end_rod ~ ~ ~
+        /tp @s @p
+    }
+}
+
+void look() {
+    if (entity @e[type=item,distance=..${reach * 2}]) {
+        /say an item is close
+    }
+}
+
+void mark() {
+    @e[type=item,distance=..${reach}].glow = 40
+}
+
+void ray() {
+    for (int n = 0; n < 8; n += 1, positioned ^ ^ ^${reach}) {
+        /particle minecraft:flame ~ ~ ~
+    }
+}
+```
+
+The header of `pull` becomes a macro line that runs the block:
+
+```mcfunction
+# src/main.bcon:5  void pull()
+execute store result storage mypack:_beacon macro.v0 int 1 run scoreboard players get #main:reach mypack.vars
+function mypack:_beacon/main/pull/macro-0 with storage mypack:_beacon macro
+```
+
+```mcfunction
+# src/main.bcon:6  header with inserted values
+$execute as @e[type=item,distance=..$(v0)] at @s run function mypack:_beacon/main/pull/execute-0
+```
+
+The test of `look` runs on a macro line that keeps its answer in a score, and
+the `if` tests that score:
+
+```mcfunction
+# src/main.bcon:12  void look()
+scoreboard players operation #main:look.tmp-0 mypack.vars = #main:reach mypack.vars
+scoreboard players operation #main:look.tmp-0 mypack.vars *= #2 mypack.vars
+execute store result storage mypack:_beacon macro.v0 int 1 run scoreboard players get #main:look.tmp-0 mypack.vars
+function mypack:_beacon/main/look/macro-0 with storage mypack:_beacon macro
+execute if score #main:look.tmp-1 mypack.vars matches 1 run say an item is close
+```
+
+```mcfunction
+# src/main.bcon:13  test with inserted values
+$execute store success score #main:look.tmp-1 mypack.vars if entity @e[type=item,distance=..$(v0)]
+```
+
+The assignment in `mark` is one macro line:
+
+```mcfunction
+# src/main.bcon:19  selector with inserted values
+$scoreboard players set @e[type=item,distance=..$(v0)] mypack.main.glow 40
+```
+
+And the loop in `ray` repeats through one, so that each repeat starts where
+the move puts it:
+
+```mcfunction
+# src/main.bcon:23  for (int n = 0; n < 8; n += 1, positioned ^ ^ ^${reach})
+particle minecraft:flame ~ ~ ~
+scoreboard players add #main:ray.n mypack.vars 1
+execute store result storage mypack:_beacon macro.v0 int 1 run scoreboard players get #main:reach mypack.vars
+function mypack:_beacon/main/ray/macro-0 with storage mypack:_beacon macro
+```
+
+```mcfunction
+# src/main.bcon:23  move with inserted values
+$execute positioned ^ ^ ^$(v0) if score #main:ray.n mypack.vars matches ..7 run function mypack:_beacon/main/ray/for-0
+```
+
+- What goes inside the `${...}` is what a command takes: a number, a
+  constant, text, a variable, a per-entity value, a sum, a call.
+- A number, a constant and text are written in while building. Anything from
+  the game is filled in when the line runs, and costs a function call each
+  time. Where a constant will do, use a constant.
+- The value is read just before the line runs. For a header that is before
+  the block is entered: in `as @e[tag=team_${@s.team}] {`, the `@s` is
+  whoever runs the line, not the entities the header picks.
+- `\${` is for the characters `${` themselves, as in a command.
+- Reading a per-entity value still needs a selector that matches one entity
+  (section 11). `limit=${ONE}` with a constant that is 1 counts. A `limit`
+  that comes from the game does not.
+- The rest of the text still goes to Minecraft as you wrote it.
+
+None of this has been run in Minecraft yet. The tests fix the commands.
+
 ## What is not here
 
-Decimal numbers, text values, functions that call themselves and versions of
-Minecraft other than 1.21.1 are not in version 0.1.
+Decimal numbers, text that changes in the game, functions that call
+themselves and versions of Minecraft other than 1.21.1 are not in Beacon yet.
 [Known limits](limits.md) has the whole list and what to do instead.

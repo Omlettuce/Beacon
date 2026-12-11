@@ -71,9 +71,35 @@ int clamp(int value, bool strict) {
 #          ^^^^^ variable.other.beacon
 }
 
-# Planned for a later version. The word is reserved now.
+# A constant, worked out while the pack is built.
 const int SEGMENTS = 4
 # <----- storage.modifier.beacon
 #     ^^^ storage.type.beacon
 #         ^^^^^^^^ variable.other.beacon
 #                    ^ constant.numeric.integer.beacon
+
+# Text in quotes, which only a constant can hold.
+const string TAG = "tail_${SEGMENTS}"
+# <----- storage.modifier.beacon
+#     ^^^^^^ storage.type.beacon
+#            ^^^ variable.other.beacon
+#                  ^^^^^^^^^^^^^^^^^^ string.quoted.double.beacon
+#                  ^ punctuation.definition.string.begin.beacon
+#                        ^^ punctuation.section.embedded.begin.beacon
+#                          ^^^^^^^^ variable.other.beacon
+#                                  ^ punctuation.section.embedded.end.beacon
+#                                   ^ punctuation.definition.string.end.beacon
+const string QUOTED = "say \"hi\" and \${no}"
+#                          ^^ constant.character.escape.beacon
+#                                     ^^^ constant.character.escape.beacon
+
+# A short name for another file.
+import game.players
+# <------ keyword.control.import.beacon
+#      ^^^^^^^^^^^^ entity.name.namespace.beacon
+import game.rounds as r   # a note
+# <------ keyword.control.import.beacon
+#      ^^^^^^^^^^^ entity.name.namespace.beacon
+#                  ^^ keyword.control.as.beacon
+#                     ^ entity.name.namespace.beacon
+#                         ^^^^^^^^ comment.line.number-sign.beacon

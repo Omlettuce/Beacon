@@ -1,0 +1,73 @@
+# JSON files of the pack, written next to the code that uses them.
+
+import game.rules
+
+const int REACH = 6
+const string MOB = "minecraft:zombie"
+const bool BABIES = false
+
+# The simplest one: the file is written as it stands.
+json predicate is_sneaking {
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": { "flags": { "is_sneaking": true } }
+}
+
+# Constants are pasted with `${...}`: a number, text and a truth value.
+json predicate near_target {
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": {
+    "type": "${MOB}",
+    "distance": { "absolute": { "max": ${REACH * 2} } },
+    "flags": { "is_baby": ${BABIES} }
+  }
+}
+
+# A folder inside a folder, and a constant from another file.
+json tags/entity_type hunted {
+  "values": ["${MOB}", "${rules.EXTRA_MOB}"]
+}
+
+# On one line, empty, and with the `{` right after the name.
+json loot_table nothing {}
+json predicate raining{ "condition": "minecraft:weather_check", "raining": true }
+
+# A folder Minecraft does not know: a mod reads it.
+json powers glide { "type": "origins:elytra_flight", "render_elytra": ${rules.SHOW_WINGS} }
+
+# What JSON itself writes with a backslash stays as it is, and `\${` is a plain `${`.
+# Braces and a `#` inside text in quotes do not end anything.
+json advancement root {
+  "display": {
+    "icon": { "id": "minecraft:compass" },
+    "title": "Hunter #1",
+    "description": "a \"quote\", a \\ backslash, an \u00e9, a tab\t, braces } { and \${REACH}"
+  },
+  "criteria": {
+    "tick": { "trigger": "minecraft:tick" }
+  }
+}
+
+# A name that is a reserved word in Beacon code is fine for a file.
+json predicate if { "condition": "minecraft:random_chance", "chance": 0.5 }
+
+# Text can hold a piece of JSON, and a calculation can give a truth value.
+const string CHANCE = "{ \"condition\": \"minecraft:random_chance\", \"chance\": 1.5e-1 }"
+json predicate either {
+  "condition": "minecraft:any_of",
+  "terms": [${CHANCE}, { "condition": "minecraft:weather_check", "thundering": ${REACH > 4} }]
+}
+
+# `json` is still a name anywhere else.
+void count() {
+    int json = REACH
+    json += 1
+    json = json * 2
+    /say ${json}
+}
+
+void check() {
+    /execute as @a if predicate jf:main/is_sneaking run say sneaking
+    count()
+}

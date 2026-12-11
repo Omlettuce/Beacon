@@ -29,6 +29,7 @@ from beaconmc.ir import (
     Slot,
     StoreCondition,
     StoreMacroArgument,
+    Template,
 )
 from beaconmc.ir import (
     Test as MinecraftTest,
@@ -191,3 +192,57 @@ def test_a_function_file_is_a_comment_and_one_command_on_each_line() -> None:
 def test_a_function_without_instructions_is_only_its_comment() -> None:
     function = Function(GO, "src/main.bcon:3  void go()", ())
     assert function_text(function, "demo") == "# src/main.bcon:3  void go()\n"
+
+
+# --- text with values from the game in it ------------------------------------
+
+TAGGED = EntityScore(Template(("@e[tag=t", 0, ",limit=1]")), "demo.main.cooldown")
+
+
+@pytest.mark.parametrize(
+    ("instruction", "text"),
+    [
+        (Set(TAGGED, 3), "$scoreboard players set @e[tag=t$(v0),limit=1] demo.main.cooldown 3"),
+        (Add(TAGGED, -1), "$scoreboard players remove @e[tag=t$(v0),limit=1] demo.main.cooldown 1"),
+        (
+            Operation(X, "=", TAGGED),
+            "$scoreboard players operation #main:x demo.vars = "
+            "@e[tag=t$(v0),limit=1] demo.main.cooldown",
+        ),
+        (
+            StoreCondition(
+                Y, Condition(False, MinecraftTest(Template(("entity @e[distance=..", 0, "]"))))
+            ),
+            "$execute store success score #main:f.y demo.vars if entity @e[distance=..$(v0)]",
+        ),
+        (
+            Execute(
+                (Modifiers(Template(("as @e[tag=t", 0, "] positioned ~ ~", 1, " ~"))),), Call(GO)
+            ),
+            "$execute as @e[tag=t$(v0)] positioned ~ ~$(v1) ~ run function demo:main/go",
+        ),
+        # The mark goes at the start of the line, whatever part holds the value.
+        (
+            Execute(
+                (Modifiers("as @a"), is_positive(X)),
+                Execute((Condition(True, ScoreMatches(TAGGED, 1, 1)),), RawCommand("say hi")),
+            ),
+            "$execute as @a if score #main:x demo.vars matches 1.. "
+            "run execute unless score @e[tag=t$(v0),limit=1] demo.main.cooldown matches 1 "
+            "run say hi",
+        ),
+        (
+            Execute((is_positive(X),), Return(Set(TAGGED, 0))),
+            "$execute if score #main:x demo.vars matches 1.. run return run "
+            "scoreboard players set @e[tag=t$(v0),limit=1] demo.main.cooldown 0",
+        ),
+    ],
+)
+def test_a_line_with_inserted_values_is_a_macro_line(instruction: Instruction, text: str) -> None:
+    assert command(instruction, "demo") == text
+
+
+def test_a_line_without_inserted_values_has_no_macro_mark() -> None:
+    assert command(Execute((Modifiers("as @a"),), Set(COOLDOWN, 1)), "demo") == (
+        "execute as @a run scoreboard players set @s demo.main.cooldown 1"
+    )

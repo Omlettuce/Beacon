@@ -40,20 +40,40 @@ class Diagnostic:
 
 
 class Diagnostics:
-    """Collects the messages of one build."""
+    """Collects the messages of one build.
+
+    The same message at the same place is kept once. The body of a
+    `const for` is checked once for each copy, and would otherwise say the
+    same thing each time.
+    """
 
     def __init__(self) -> None:
         self._items: list[Diagnostic] = []
+        self._seen: set[Diagnostic] = set()
+        self._errors = 0
+
+    def _add(self, item: Diagnostic) -> None:
+        if item in self._seen:
+            return
+        self._seen.add(item)
+        self._items.append(item)
+        if item.severity is Severity.ERROR:
+            self._errors += 1
 
     def error(self, message: str, span: Span, hint: str | None = None) -> None:
-        self._items.append(Diagnostic(Severity.ERROR, message, span, hint))
+        self._add(Diagnostic(Severity.ERROR, message, span, hint))
 
     def warning(self, message: str, span: Span, hint: str | None = None) -> None:
-        self._items.append(Diagnostic(Severity.WARNING, message, span, hint))
+        self._add(Diagnostic(Severity.WARNING, message, span, hint))
 
     @property
     def has_errors(self) -> bool:
-        return any(item.severity is Severity.ERROR for item in self._items)
+        return self._errors > 0
+
+    @property
+    def error_count(self) -> int:
+        """How many errors there are so far."""
+        return self._errors
 
     def __len__(self) -> int:
         return len(self._items)

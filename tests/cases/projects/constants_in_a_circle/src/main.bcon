@@ -1,0 +1,9 @@
+# Two files whose constants are worked out from each other. The circle is
+# reported once, and what uses the constants says nothing more.
+
+const int WIDTH = sizes.HEIGHT * 2
+const int DEPTH = 3
+
+void show() {
+    /say ${WIDTH} by ${sizes.HEIGHT} by ${DEPTH}
+}

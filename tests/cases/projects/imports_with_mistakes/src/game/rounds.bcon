@@ -1,0 +1,5 @@
+int number = 0
+
+void start() {
+    number += 1
+}

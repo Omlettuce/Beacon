@@ -167,3 +167,62 @@ def test_two_circles_that_do_not_touch_are_reported_one_by_one() -> None:
 def test_an_entry_block_can_call_what_it_likes() -> None:
     source = "void a() {\n}\n\non tick {\n    a()\n    a()\n}\n\non tick {\n    a()\n}\n"
     assert messages(source) == []
+
+
+def test_a_call_in_a_block_that_is_left_out_of_the_pack_still_counts() -> None:
+    # The circle is found whichever way the constant is set.
+    for debug in ("true", "false"):
+        source = (
+            f"const bool DEBUG = {debug}\n"
+            "\n"
+            "void a() {\n"
+            "    const if (DEBUG) {\n"
+            "        b()\n"
+            "    }\n"
+            "}\n"
+            "\n"
+            "void b() {\n"
+            "    a()\n"
+            "}\n"
+        )
+        assert messages(source) == [("`a` calls `b`, which calls `a` again", 5)]
+
+
+def test_a_call_in_a_const_for_that_is_never_copied_still_counts() -> None:
+    source = "void a() {\n    const for (int i = 0; i < 0; i += 1) {\n        a()\n    }\n}\n"
+    assert messages(source) == [("`a` calls itself", 3)]
+
+
+def test_a_call_in_every_copy_of_a_const_for_is_one_call() -> None:
+    source = HELPERS + (
+        "void copies() {\n"
+        "    const for (int i = 0; i < 3; i += 1) {\n"
+        "        go(i)\n"
+        "        const if (i == 1) {\n"
+        "            n = one()\n"
+        "        } else {\n"
+        "            n = 0\n"
+        "        }\n"
+        "    }\n"
+        "}\n"
+    )
+    assert calls_of(checked_sources({"main": source}))["copies"] == ["go", "one"]
+
+
+# --- calls inside ${...} outside commands ------------------------------------
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "as @e[tag=t${f()}] {\n    }",
+        "if (entity @e[tag=t${f()}]) {\n    }",
+        "while (entity @s; positioned ^ ^ ^${f()}) {\n    }",
+        "@e[tag=t${f()}].lives = 1",
+        "x = @e[tag=t${f()},limit=1].lives",
+        "/say ${@e[tag=t${f()},limit=1].lives}",
+    ],
+)
+def test_a_call_in_text_for_minecraft_is_a_call(line: str) -> None:
+    source = f"int x = 0\nentity int lives\n\nint f() {{\n    {line}\n    return 1\n}}\n"
+    assert messages(source) == [("`f` calls itself", 5)]

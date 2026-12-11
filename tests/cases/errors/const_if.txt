@@ -1,0 +1,102 @@
+src/main.bcon:13:1: error: `const if` must be inside a function or an `on load` / `on tick` block
+   13 | const if (DEBUG) {
+      | ^^^^^^^^
+  hint: If it belongs to the function above, check that a `}` does not end that function too early.
+
+src/main.bcon:18:14: error: expected `(` after `const if`, not `DEBUG`
+   18 |     const if DEBUG {
+      |              ^^^^^
+  hint: The condition goes in parentheses, as in `const if (steps < 10) {`.
+
+src/main.bcon:21:21: error: expected `)` after the condition, not `{`
+   21 |     const if (DEBUG {
+      |                     ^
+  hint: The condition ends with `)`, as in `const if (steps < 10) {`.
+
+src/main.bcon:24:21: error: the `{` must be on the same line as `const if (...)`
+   24 |     const if (DEBUG)
+      |                     ^
+  hint: Move it up to the end of that line, as in `const if (...) {`.
+
+src/main.bcon:31:5: error: `else` must be on the same line as the `}` before it
+   31 |     else {
+      |     ^^^^
+  hint: Write `} else {`.
+
+src/main.bcon:36:18: error: expected `if` after `else const`, not `{`
+   36 |     } else const {
+      |                  ^
+  hint: The next test is written `} else const if (...) {`, and the block for everything else is `} else {`.
+
+src/main.bcon:43:15: error: `steps` is a variable, so it cannot be used in the condition of a `const if`
+   43 |     const if (steps > 3) {
+      |               ^^^^^
+  hint: A `const if` is decided while building, so its condition can only use numbers, `true`, `false` and constants. For a test that runs in the game, write `if` without `const`.
+
+src/main.bcon:46:15: error: `@s.cooldown` is read in the game, so it cannot be used in the condition of a `const if`
+   46 |     const if (@s.cooldown == 0) {
+      |               ^^^^^^^^^^^
+  hint: A `const if` is decided while building, so its condition can only use numbers, `true`, `false` and constants. For a test that runs in the game, write `if` without `const`.
+
+src/main.bcon:49:15: error: `ready()` runs in the game, so it cannot be used in the condition of a `const if`
+   49 |     const if (ready()) {
+      |               ^^^^^^^
+  hint: A `const if` is decided while building, so its condition can only use numbers, `true`, `false` and constants. For a test that runs in the game, write `if` without `const`.
+
+src/main.bcon:52:15: error: a Minecraft test runs in the game, so it cannot be used in the condition of a `const if`
+   52 |     const if (entity @e[type=zombie]) {
+      |               ^^^^^^^^^^^^^^^^^^^^^^
+  hint: A `const if` is decided while building, so its condition can only use numbers, `true`, `false` and constants. For a test that runs in the game, write `if` without `const`.
+
+src/main.bcon:55:24: error: a Minecraft test runs in the game, so it cannot be used in the condition of a `const if`
+   55 |     const if (DEBUG && block ~ ~-1 ~ minecraft:stone) {
+      |                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: A `const if` is decided while building, so its condition can only use numbers, `true`, `false` and constants. For a test that runs in the game, write `if` without `const`.
+
+src/main.bcon:59:15: error: the condition of a `const if` must be a `bool`, but this is an `int`
+   59 |     const if (LEVEL) {
+      |               ^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:62:15: error: the condition of a `const if` must be a `bool`, but this is an `int`
+   62 |     const if (LEVEL + 1) {
+      |               ^^^^^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:70:23: error: there is no variable called `stpes` here
+   70 |         /say steps: ${stpes}
+      |                       ^^^^^
+  hint: Did you mean `steps`?
+
+src/main.bcon:71:17: error: `steps` is an `int`, but this value is a `bool`
+   71 |         steps = true
+      |                 ^^^^
+
+src/main.bcon:72:9: error: there is no function called `missing` here
+   72 |         missing()
+      |         ^^^^^^^
+  hint: Check the spelling, or declare it, as in `void missing() { ... }`.
+
+src/main.bcon:79:9: error: there is no variable called `unknown` here
+   79 |         unknown = 1
+      |         ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int unknown = 0`.
+
+src/main.bcon:86:9: error: there is no variable called `also_unknown` here
+   86 |         also_unknown = 1
+      |         ^^^^^^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int also_unknown = 0`.
+
+src/main.bcon:90:23: error: this divides by zero
+   90 |         steps = 10 / (LEVEL - 2)
+      |                       ^^^^^^^^^
+
+src/main.bcon:94:5: error: not every path through `not_every_path` ends in a `return`
+   94 | int not_every_path() {
+      |     ^^^^^^^^^^^^^^
+  hint: `not_every_path` returns an `int`, so it needs a `return` with a value at the end.
+
+src/main.bcon:106:5: warning: this line can never run
+  106 |     /say never
+      |     ^^^^^^^^^^
+  hint: The statement before it always leaves this block.

@@ -1,0 +1,23 @@
+# What the tail is made of. Change a value here and every command follows.
+
+# How many segments the tail has.
+const int SEGMENTS = 6
+
+# Every segment carries this tag, and a tag with its number: `tail_0` is the
+# segment nearest the owner.
+const string TAG = "tail"
+
+# The player who wears the tail carries this tag.
+const string OWNER = "${TAG}_owner"
+
+# A distance is written as text, because Beacon has no decimal numbers yet.
+# GAP is how far a segment stays behind the one in front of it, in blocks.
+const string GAP = "0.3"
+
+# How high on the owner's back the tail starts: standing, and sneaking.
+const string HIGH = "0.8"
+const string LOW = "0.5"
+
+# The block each segment shows. The last segment is the tip.
+const string BLOCK = "minecraft:lime_wool"
+const string TIP_BLOCK = "minecraft:white_wool"

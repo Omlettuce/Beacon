@@ -1,0 +1,18 @@
+# A file imports the file next to it by its full path, like any other.
+import game.players
+
+int number = 0
+
+void start() {
+    number += 1
+    players.reset()
+    /say round ${number} starts with ${players.count} players
+}
+
+# This file can be named through an import of itself, too.
+import game.rounds as me
+
+void restart() {
+    me.number = 0
+    me.start()
+}

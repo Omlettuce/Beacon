@@ -1,15 +1,11 @@
-# Words that are kept for a later version of Beacon. Each one is reported, and
-# the lines around them are still read.
+# A word that is kept for a later version of Beacon. It is reported, and the
+# lines around it are still read.
 
-const int SEGMENTS = 4
-import other
 recursive int countdown(int n) {
     return 0
 }
 
 void dash() {
-    const int HALF = 2
-    import other
     recursive void again() {
     }
     /say this command is fine

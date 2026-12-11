@@ -1,0 +1,2 @@
+namespace = "copies"
+description = "const for: a body that is copied once for each step"

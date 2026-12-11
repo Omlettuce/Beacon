@@ -15,6 +15,8 @@ compiler does. A page marks its blocks with the word after the opening fence:
   in one of its function files, next to each other, exactly as shown.
 - `files`: every file of the pack the project above it builds, one path on
   each line.
+- `json`: a JSON file the project above it builds, from its first line to
+  its last. One of the pack's `.json` files must be exactly this.
 - `messages`: what `beaconmc build` reports for the project above it, with or
   without the `Build failed` line that ends it. Without a block of this kind,
   the project must build with nothing to report.
@@ -42,7 +44,7 @@ DOCUMENTS = [REPO / "README.md", *sorted((REPO / "docs").glob("*.md"))]
 
 DEFAULT_NAMESPACE = "mypack"
 NEW_EXAMPLE = "<!-- example -->"
-KINDS = ("bcon", "mcfunction", "files", "messages")
+KINDS = ("bcon", "mcfunction", "files", "messages", "json")
 MAIN = "src/main.bcon"
 
 _FENCE = re.compile(r"```\s*([a-z]*)\s*([a-z]*)\s*")
@@ -65,6 +67,8 @@ class Example:
     messages: str | None = None
     listed: list[str] | None = None
     """The paths in its `files` block."""
+    json_files: list[tuple[int, list[str]]] = field(default_factory=list[tuple[int, list[str]]])
+    """The lines of each `json` block, with the line of the page it starts on."""
 
     @property
     def name(self) -> str:
@@ -101,7 +105,10 @@ def examples(document: Path) -> Iterator[Example]:
             first = _FILE_NAME.fullmatch(body[0]) if body else None
             file = first[1] if first is not None else MAIN
             said = current is not None and (
-                current.functions or current.messages is not None or current.listed is not None
+                current.functions
+                or current.json_files
+                or current.messages is not None
+                or current.listed is not None
             )
             if current is None or file in current.files or said:
                 if current is not None:
@@ -109,10 +116,12 @@ def examples(document: Path) -> Iterator[Example]:
                 current = Example(document, start, namespace)
             current.files[file] = "\n".join(body) + "\n"
             current.fails = current.fails or note == "error"
-        elif kind in ("mcfunction", "messages", "files"):
+        elif kind in ("mcfunction", "messages", "files", "json"):
             assert current is not None, f"{document.name}:{start}: no Beacon source above this"
             if kind == "mcfunction":
                 current.functions.append((start, body))
+            elif kind == "json":
+                current.json_files.append((start, body))
             elif kind == "files":
                 current.listed = [line.strip() for line in body if line.strip()]
             else:
@@ -161,6 +170,20 @@ def test_an_example_does_what_its_page_says(example: Example, tmp_path: Path) ->
             for at in range(len(lines) - len(shown) + 1)
         ), f"{example.document.name}:{line}: no function of this example has these lines"
 
+    written = (
+        []
+        if result.pack is None
+        else [
+            data.decode("utf-8").splitlines()
+            for name, data in result.pack.files.items()
+            if name.endswith(".json")
+        ]
+    )
+    for line, shown in example.json_files:
+        assert shown in written, (
+            f"{example.document.name}:{line}: no JSON file of this example is exactly this"
+        )
+
 
 @pytest.mark.parametrize(
     ("page", "least"),
@@ -207,7 +230,7 @@ def test_a_link_to_a_file_of_the_project_leads_somewhere(document: Path) -> None
 
 
 def test_every_marked_block_is_one_this_file_knows() -> None:
-    known = {"", *KINDS, "toml", "powershell", "sh", "json", "text"}
+    known = {"", *KINDS, "toml", "powershell", "sh", "text"}
     for document in DOCUMENTS:
         inside = False
         for number, line in enumerate(document.read_text(encoding="utf-8").splitlines(), 1):

@@ -1,0 +1,8 @@
+# src/parts/segments.bcon:6  void place()
+summon minecraft:block_display ~ ~ ~ {Tags:["tail","tail_0"],teleport_duration:2,block_state:{Name:"minecraft:lime_wool"},transformation:{translation:[-0.15f,-0.15f,-0.15f],left_rotation:[0f,0f,0f,1f],scale:[0.3f,0.3f,0.3f],right_rotation:[0f,0f,0f,1f]}}
+summon minecraft:block_display ~ ~ ~ {Tags:["tail","tail_1"],teleport_duration:2,block_state:{Name:"minecraft:lime_wool"},transformation:{translation:[-0.15f,-0.15f,-0.15f],left_rotation:[0f,0f,0f,1f],scale:[0.3f,0.3f,0.3f],right_rotation:[0f,0f,0f,1f]}}
+summon minecraft:block_display ~ ~ ~ {Tags:["tail","tail_2"],teleport_duration:2,block_state:{Name:"minecraft:lime_wool"},transformation:{translation:[-0.15f,-0.15f,-0.15f],left_rotation:[0f,0f,0f,1f],scale:[0.3f,0.3f,0.3f],right_rotation:[0f,0f,0f,1f]}}
+summon minecraft:block_display ~ ~ ~ {Tags:["tail","tail_3"],teleport_duration:2,block_state:{Name:"minecraft:lime_wool"},transformation:{translation:[-0.15f,-0.15f,-0.15f],left_rotation:[0f,0f,0f,1f],scale:[0.3f,0.3f,0.3f],right_rotation:[0f,0f,0f,1f]}}
+summon minecraft:block_display ~ ~ ~ {Tags:["tail","tail_4"],teleport_duration:2,block_state:{Name:"minecraft:lime_wool"},transformation:{translation:[-0.15f,-0.15f,-0.15f],left_rotation:[0f,0f,0f,1f],scale:[0.3f,0.3f,0.3f],right_rotation:[0f,0f,0f,1f]}}
+summon minecraft:block_display ~ ~ ~ {Tags:["tail","tail_5"],teleport_duration:2,block_state:{Name:"minecraft:lime_wool"},transformation:{translation:[-0.15f,-0.15f,-0.15f],left_rotation:[0f,0f,0f,1f],scale:[0.3f,0.3f,0.3f],right_rotation:[0f,0f,0f,1f]}}
+data merge entity @e[tag=tail_5,limit=1] {block_state:{Name:"minecraft:white_wool"}}

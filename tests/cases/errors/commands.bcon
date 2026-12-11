@@ -20,9 +20,9 @@ void minecraft_macros() {
     /say ${steps} cannot be mixed with $(name)
 }
 
-# Text in quotes is not a value, and a brace inside it does not end the `${`.
+# Text in single quotes is not a value, and a brace inside it does not end the `${`.
 void quotes() {
-    /say ${"}"}
+    /say ${'}'}
 }
 
 void swallowed() {
