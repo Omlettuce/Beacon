@@ -525,10 +525,10 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     which `tests/test_docs.py` learned to compare a block marked `json` with
     a file of the built pack; the grammar of the Visual Studio Code
     extension colours a `json` file, with a test file of its own.
-  - The extension on the Marketplace is still version 0.1.0. What its
-    grammar learned in milestone 5 (`string`, `import`, `json`) reaches
-    people when a new version of the extension is uploaded, which is the
-    owner's.
+  - What the extension's grammar learned in milestone 5 (`string`,
+    `import`, `json`) reaches people with version 0.2.0 of the extension.
+    The owner said on 2026-12-11 that it is on the Marketplace, which was
+    not checked from here.
   - Run in Minecraft by the owner on 2026-12-11: the `tail` pack, which
     worked as expected, and four functions of the project
     `insertion_outside_commands`: `tests`, `headers`, `moves` and
@@ -635,13 +635,13 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   `tests/cases/projects/insertion_outside_commands` in the game, and section
   7 of `docs/output.md` says what each log showed. Those lines are newer
   than the tag, so they are not in the files of 0.2.0.
-- Left after the release of 0.2.0, all of it the owner's:
-  - Publish a GitHub release for the tag `v0.2.0`, with the changelog
-    entry. There is no tag `v0.1.0`. The files of 0.1.0 were built from
+- The owner said on 2026-12-11 that the two steps left to them were done:
+  a GitHub release for the tag `v0.2.0`, and version 0.2.0 of the extension
+  on the Marketplace. Neither was checked from this machine.
+- Still open after the release of 0.2.0, all of it the owner's, and none of
+  it in the way of other work:
+  - There is no tag `v0.1.0`. The files of 0.1.0 were built from
     `f8a0f5de`.
-  - Upload version 0.2.0 of the extension to the Marketplace. Its grammar
-    learned `string`, `import`, `json` and text in quotes in milestone 5,
-    and its page there still links to the repository's old address.
   - In the game: a selector with a value from the game that finds an
     entity, and the functions `order` and `beside_a_macro_mark`. A check
     with a number to look for: attach the tail of the `tail` pack, run
