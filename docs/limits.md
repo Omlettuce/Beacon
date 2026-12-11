@@ -110,8 +110,9 @@ cannot do, and what to do instead where there is something.
   pasted into. The build says so.
 - **There are no comments inside it.** JSON has none. Write the comment
   above the `json` line.
-- **Nothing made with `json` has been loaded in Minecraft yet.** The tests
-  fix what is written and where.
+- **Only a predicate made with `json` has been loaded in Minecraft so
+  far.** For every other kind of file, the tests fix what is written and
+  where.
 
 ## How source is laid out
 
@@ -172,15 +173,12 @@ Every part of the language has tests that fix the exact commands it builds.
 That shows the output stays the same from one version to the next. It does
 not show that Minecraft runs it as intended.
 
-Eight of the nine example projects were also run in Minecraft 1.21.1. A few
-parts of the language are in none of them and have only been checked by
-reading the commands: `continue`, and leaving a function or a loop from deep
-inside nested blocks, are the main ones. Everything that is worked out
-while building is newer than those runs: constants, text, `const for`,
-`const if`, `import`, JSON files, and `${...}` in a header, a test, a
-selector or a move. The ninth example, `tail`, uses them, and the pack it
-builds has been read but not yet run. A value from the game in a header, a
-test, a selector or a move is in no example, and has not been run either.
+All nine example projects were also run in Minecraft 1.21.1. A few parts of
+the language are in none of them and have only been checked by reading the
+commands: `continue`, and leaving a function or a loop from deep inside
+nested blocks, are the main ones. A value from the game in a header, a test,
+a selector or a move is in no example either. In a test it has been run. In
+a header, a selector and a move it has not.
 Section 7 of
 [what the built datapack looks like](output.md) has the list. If one of them
 misbehaves in the game, please

@@ -529,9 +529,11 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     grammar learned in milestone 5 (`string`, `import`, `json`) reaches
     people when a new version of the extension is uploaded, which is the
     owner's.
-  - Not run in Minecraft: nothing built in milestone 5 has been loaded in
-    the game yet, the `tail` pack, every JSON file and every macro line for
-    a header, a test, a move or a selector included.
+  - Run in Minecraft by the owner on 2026-12-11: the `tail` pack, which
+    worked as expected, and the function `tests` of the project
+    `insertion_outside_commands`, whose log was what its source says. Not
+    run: the macro lines for a header, a move and a selector, and JSON files
+    other than a predicate. Section 7 of `docs/output.md` has the details.
   - `${...}` outside commands is built (5.9): in the header of a block, in
     a Minecraft test, in the move of a loop and in the selector of a
     per-entity value. The lexer splits those four kinds of text into plain
@@ -571,9 +573,11 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     what is worked out while building, with a tested example, and the guide
     points to section 18 from the sections on tests, loops, blocks and
     per-entity values.
-  - All of milestone 5 is committed on the branch `milestone-5`, in three
+  - All of milestone 5 was committed on the branch `milestone-5`, in three
     commits: the features, the note that 0.1.0 is released, and the
-    preparation of 0.2.0. None of them is pushed.
+    preparation of 0.2.0. The owner merged the branch into `main` and
+    pushed it on 2026-12-11 (`c1ad0625`), and pointed `origin` at
+    `Omlettuce/Beacon`.
 - Prepared for the release of milestone 5 (5.10) on 2026-12-11. The owner
   chose that day to prepare the files before trying the packs in Minecraft,
   and to try them before the upload.
@@ -598,28 +602,24 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     under Python 3.13 and 3.14 (1336 passed, 1 skipped). The extension's
     six grammar test files pass, and `npm run package` makes
     `editors/vscode/beacon-language-0.2.0.vsix`.
-  - CI has not run for any of this: the commits are not pushed.
+  - The result of CI for the pushed commits could not be read from this
+    machine.
+  - After the owner's runs in the game, the pages were changed to say what
+    was run and what was not (`docs/output.md` section 7, `docs/limits.md`,
+    section 18 of `docs/guide.md`, `examples/README.md`). Those pages are in
+    the source archive, so the two files of 0.2.0 were built again from that
+    tree and every check above was run again on them, with the same
+    results.
 - Not done in milestone 5 yet (5.10, the owner's):
-  - Try the packs in Minecraft 1.21.1 before the upload. The table in
-    `examples/README.md` has three rows for the `tail` pack. For `${...}` on
-    a value from the game in a header, a test, a move or a selector, the
-    pack to load is `tests/cases/projects/insertion_outside_commands/expected`;
-    its source next to it says what each function does. A file built after
-    any later change is another file: run the check again before uploading
-    it.
-  - When that has been done, take the lines that say milestone 5 was not
-    run in the game out of `docs/limits.md` ("How far it has been tested"),
-    section 7 of `docs/output.md`, section 18 of `docs/guide.md`, the JSON
-    part of `docs/limits.md` and `examples/README.md`, or change them to
-    what was seen.
-  - Merge `milestone-5` into `main` and push it. The links on the PyPI page
-    point at the pages on `main`, so they show the old pages until then.
-  - Upload the two new files in `dist/` to PyPI, tag the commit they were
-    built from as `v0.2.0`, and publish a GitHub release for it with the
-    changelog entry.
+  - Upload the two new files in `dist/` to PyPI. The first try, on
+    2026-12-11, was refused with "403 Forbidden", which is PyPI turning the
+    login down, before it looks at any file. Nothing was uploaded.
+  - Tag the commit the files were built from as `v0.2.0`, and publish a
+    GitHub release for it with the changelog entry. No tag is on GitHub
+    yet, `v0.1.0` included.
   - Upload version 0.2.0 of the extension to the Marketplace. Its grammar
     learned `string`, `import`, `json` and text in quotes in milestone 5,
     and its page there still links to the repository's old address.
-  - `origin` in this checkout still names `WHYBRUHHH/Beacon`.
-    `git remote set-url origin https://github.com/Omlettuce/Beacon.git`
-    points it at the new address.
+  - The functions of `tests/cases/projects/insertion_outside_commands`
+    other than `tests` have not been run in the game: `headers`, `moves`,
+    `selectors`, `order` and `beside_a_macro_mark`.
