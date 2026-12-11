@@ -47,8 +47,8 @@ execute if score #main:dash.if-0 hello.vars matches 1 run function hello:_beacon
 execute if score #main:dash.if-0 hello.vars matches 0 run function hello:_beacon/main/dash/else-0
 ```
 
-**Status.** Version 0.1, the first release, is being prepared. It builds
-packs for Minecraft Java Edition 1.21.1. It is not on PyPI yet.
+**Status.** Version 0.1 is the first release. It builds packs for Minecraft
+Java Edition 1.21.1.
 
 ## What is in version 0.1
 
@@ -73,14 +73,6 @@ Python 3.12 or newer is needed.
 ```
 pip install beaconmc
 ```
-
-> Version 0.1 is not on PyPI yet, so the command above does not find it.
-> Until it is published, install it from a copy of the repository:
->
-> ```
-> git clone https://github.com/WHYBRUHHH/Beacon.git
-> pip install ./Beacon
-> ```
 
 ## A first project
 

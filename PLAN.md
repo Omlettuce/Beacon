@@ -67,7 +67,7 @@ Defaults chosen without asking; change any of them freely:
 | What one build reports | Every mistake it can find in `beacon.toml` and the source files. The hand-written `data/` folder is only read, and the output folder only written, once those have no errors, so a problem there is reported by a later build |
 | A file that cannot be read or written | A build error like any other, at line 1 of the file, with the reason the system gave. For the output folder it points at `output` in `beacon.toml` and says that part of the pack may have been written |
 | Message format | `file:line:column: error: message`, then the source line with a marker under the problem, then an optional hint. Paths are relative to the project folder |
-| Packaging | Hatchling build backend; version `0.1.0.dev0` until the first release; no runtime dependencies. The source archive carries `src/`, `tests/`, `examples/` and `docs/`. `pip install -e ".[release]"` adds `build` and `twine`, which make and check the files for PyPI |
+| Packaging | Hatchling build backend; version `0.1.0` (it was `0.1.0.dev0` until the first release was prepared); no runtime dependencies. The source archive carries `src/`, `tests/`, `examples/` and `docs/`. `pip install -e ".[release]"` adds `build` and `twine`, which make and check the files for PyPI |
 | Editor support, as built | `editors/vscode/`: a TextMate grammar with tests of its own (`npm test` there). It is not part of the Python package. `tests/test_vscode.py` fails when a reserved word is missing from the grammar |
 | Stability before 1.0 | Breaking changes allowed, each listed in a changelog |
 | Parser | Hand-written lexer and recursive descent |
@@ -388,15 +388,38 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     `expected/`, each into `build/<namespace>`, and a second build wrote
     nothing. `tail` stopped with the error that says `const` is planned and
     wrote no pack.
-  - 4.9.2, loading those packs in the game, is the owner's. The packs are
-    byte for byte the ones in `expected/`.
-- Not done in milestone 4 yet:
-  - When 0.1 is published (4.10): the version in `pyproject.toml` is still
-    `0.1.0.dev0`, and the changelog entry is still headed "Unreleased".
-    `README.md` and `docs/getting-started.md` each have a note that says the
-    package is not on PyPI yet, and the README's "Status" line says the same.
-    Take them out then. The README links to the other pages by their full
-    address on GitHub, because PyPI shows the README too.
+  - 4.9.2: the owner loaded the built example packs in the game before this
+    check and said on 2026-12-11 that it counts. The compiler and the
+    `expected/` packs had not changed in between, and the packs of 4.9.1 are
+    byte for byte the ones in `expected/`. They were not loaded again.
+  - 4.9.3: nothing was found that blocks the release.
+- Prepared for the release (4.10) on 2026-12-11:
+  - The version is `0.1.0`, the changelog entry is headed
+    `0.1.0 - 2026-12-11` with an empty "Unreleased" above it, and the notes
+    that said the package was not on PyPI are out of `README.md` and
+    `docs/getting-started.md`. If the upload happens on another day, change
+    the date in the changelog.
+  - `dist/` holds `beaconmc-0.1.0-py3-none-any.whl` and
+    `beaconmc-0.1.0.tar.gz` and nothing else. Both pass `twine check`. The
+    modules in the wheel are the same, byte for byte, as in the wheel on
+    TestPyPI and as in `src/`.
+  - The check of 4.9.1 was run again on that wheel, with Python 3.12 and
+    3.14: every example built into its `expected/` pack. The tests in the
+    unpacked source archive pass against its own copy of the compiler (801
+    passed; the 52 skipped are the ones that need files which are only in
+    the repository).
+- Not done in milestone 4 yet (4.10, the owner's):
+  - Upload the two files in `dist/` to PyPI, with a token from an account
+    on pypi.org. A file built after any later change is another file: run
+    the check again before uploading it.
+  - Tag the commit that holds version `0.1.0` as `v0.1.0` and publish a
+    GitHub release for it with the changelog entry.
+- For after the release:
+  - `CONTRIBUTING.md` is headed "Before version 0.1: issues and discussion
+    only" and says pull requests open once 0.1 is published. The owner
+    decides what it says from then on.
   - `docs/language.md` and `docs/output.md` still say "draft" in their
     titles. Section 10 of the reference lists 26 details the owner has not
     confirmed one by one.
+  - The development environment still reports `0.1.0.dev0` for
+    `beaconmc --version` until `pip install -e ".[dev]"` is run again.
