@@ -54,7 +54,8 @@ _WORD_USES = {
     "false": "is a value",
     "const": "starts a constant, a `const for` or a `const if`",
     "entity": "declares a per-entity value and starts a Minecraft test",
-    "tracks": "ties a per-entity value to a scoreboard criterion",
+    "tracks": "ties a per-entity value to a scoreboard criterion or to the data of an entity",
+    "data": "starts a Minecraft test, as `execute if data` does, and follows `tracks`",
     "if": "starts an `if` statement",
     "else": "follows the block of an `if`",
     "while": "starts a loop",
@@ -78,7 +79,6 @@ def reserved_word_use(word: str) -> str:
     return f"`{word}` {use or 'has a meaning of its own in Beacon'}."
 
 
-# A value that tracks one of these cannot be written to: Minecraft itself keeps it.
 # The functions that are part of Beacon, with the header each would have if it
 # were declared. Apart from `float` and `vec3`, which are types, their names
 # are not reserved: a function a file declares under one of these names is
@@ -121,6 +121,7 @@ ENTITY_FACTS = {
 VECTOR_PARTS = ("x", "y", "z")
 """The names of the three parts of a `vec3`, in order."""
 
+# A value that tracks one of these cannot be written to: Minecraft itself keeps it.
 READ_ONLY_CRITERIA = frozenset({"health", "xp", "level", "food", "air", "armor"})
 
 

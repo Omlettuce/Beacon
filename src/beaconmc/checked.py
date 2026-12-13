@@ -44,6 +44,17 @@ class Variable:
     `vec3`, the starting values of its three parts."""
 
 
+@dataclass(frozen=True)
+class TrackedData:
+    """Where Beacon reads a per-entity value from every tick: `tracks data Health for @a`."""
+
+    path: str
+    """The path in the data of each entity, as `/data get entity` takes it. For one
+    part of a `vec3`, the path of the list with the place of the part: `Motion[0]`."""
+    selector: str
+    """The entities whose data is read."""
+
+
 @dataclass(frozen=True, eq=False)
 class EntityValue:
     """A per-entity value."""
@@ -54,6 +65,9 @@ class EntityValue:
     module: Module
     criterion: str | None
     """The scoreboard criterion it tracks, when it tracks one."""
+    data: TrackedData | None = None
+    """Where in the data of an entity it is read from, when it tracks that. Then
+    Minecraft does not change it, and nothing can be stored in it."""
 
 
 def variable_parts(variable: Variable) -> tuple[Variable, Variable, Variable]:
@@ -70,8 +84,16 @@ def variable_parts(variable: Variable) -> tuple[Variable, Variable, Variable]:
 def value_parts(value: EntityValue) -> tuple[EntityValue, EntityValue, EntityValue]:
     """The three `float`s that a `vec3` per-entity value is made of, each with its objective."""
     assert value.type is Type.VEC3
+    data = value.data
     x, y, z = (
-        EntityValue(f"{value.name}.{part}", Type.FLOAT, value.module, None) for part in VECTOR_PARTS
+        EntityValue(
+            f"{value.name}.{part}",
+            Type.FLOAT,
+            value.module,
+            None,
+            None if data is None else TrackedData(f"{data.path}[{index}]", data.selector),
+        )
+        for index, part in enumerate(VECTOR_PARTS)
     )
     return x, y, z
 

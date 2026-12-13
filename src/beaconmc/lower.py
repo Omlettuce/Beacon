@@ -117,6 +117,7 @@ type _Three = tuple[checked.Expression, checked.Expression, checked.Expression]
 """The three numbers of a vector, each an expression for a `float`."""
 
 SETUP_COMMENT = "Setup: runs first on load. It creates the objectives and the starting values."
+TRACK_COMMENT = "Tracking: runs first every tick. It reads the per-entity values that track data."
 
 
 def lower(namespace: str, program: checked.Program) -> Program:
@@ -135,6 +136,9 @@ def lower(namespace: str, program: checked.Program) -> Program:
     # and only when something calls it.
     functions += [maths.function(namespace, name) for name in maths.FUNCTIONS if name in built_ins]
 
+    track = _track(namespace, program)
+    if track is not None:
+        functions.insert(0, track)
     setup = _setup(namespace, program, functions)
     if setup is not None:
         functions.insert(0, setup)
@@ -144,6 +148,7 @@ def lower(namespace: str, program: checked.Program) -> Program:
         load=tuple(entries[EntryKind.LOAD]),
         tick=tuple(entries[EntryKind.TICK]),
         setup=None if setup is None else setup.id,
+        track=None if track is None else track.id,
         json_files=tuple(
             JsonFile(
                 file.folder,
@@ -216,6 +221,32 @@ def _setup(
         return None
     setup_id = FunctionId(namespace, f"{GENERATED_FOLDER}/setup")
     return Function(setup_id, SETUP_COMMENT, tuple(body))
+
+
+def _track(namespace: str, program: checked.Program) -> Function | None:
+    """The function that reads every per-entity value that tracks data, or `None`.
+
+    Each value, and each part of a `vec3`, is one line: every entity the
+    selector finds stores the number at the path into its own score. A
+    `float` is read times 1000, rounded down. An `int` or a `bool` is read
+    with no scale, so Minecraft rounds a number down and gives the length of
+    a list or of text.
+    """
+    body: list[Instruction] = []
+    for value in program.entity_values:
+        if value.data is None:
+            continue
+        for part in checked.value_parts(value) if value.type is Type.VEC3 else (value,):
+            data = part.data
+            assert data is not None
+            scale = floats.SCALE if part.type is Type.FLOAT else None
+            score = EntityScore("@s", entity_objective(namespace, part))
+            read = ReadData(score, "@s", data.path, scale)
+            body.append(Execute((Modifiers(f"as {data.selector}"),), read))
+    if not body:
+        return None
+    track_id = FunctionId(namespace, f"{GENERATED_FOLDER}/track")
+    return Function(track_id, TRACK_COMMENT, tuple(body))
 
 
 # --- which statements leave --------------------------------------------------

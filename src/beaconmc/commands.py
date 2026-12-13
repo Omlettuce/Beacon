@@ -133,11 +133,8 @@ def _line(instruction: Instruction, namespace: str) -> str:
                 f"scoreboard players operation {_score(target, namespace)} "
                 f"{operation} {_score(source, namespace)}"
             )
-        case ReadData(target, selector, path, scale):
-            return (
-                f"execute store result score {_score(target, namespace)} "
-                f"run data get entity {_text(selector)} {path} {scale}"
-            )
+        case ReadData():
+            return f"execute {_read_data(instruction, namespace)}"
         case StoreCondition(target, condition):
             return (
                 f"execute store success score {_score(target, namespace)} "
@@ -148,6 +145,9 @@ def _line(instruction: Instruction, namespace: str) -> str:
                 _text(part.text) if isinstance(part, Modifiers) else _condition(part, namespace)
                 for part in parts
             ]
+            if isinstance(run, ReadData):
+                # `store` is a part of `execute` as well, so the two are one command.
+                return f"execute {' '.join(written)} {_read_data(run, namespace)}"
             return f"execute {' '.join(written)} run {_line(run, namespace)}"
         case Call(function):
             return f"function {function}"
@@ -167,6 +167,15 @@ def _line(instruction: Instruction, namespace: str) -> str:
             return f"scoreboard objectives add {objective} {criterion}"
         case DefineConstant(value):
             return f"scoreboard players set {_score(Constant(value), namespace)} {value}"
+
+
+def _read_data(instruction: ReadData, namespace: str) -> str:
+    """The `store` and `run` parts of the `execute` command that reads data."""
+    times = "" if instruction.scale is None else f" {instruction.scale}"
+    return (
+        f"store result score {_score(instruction.target, namespace)} "
+        f"run data get entity {_text(instruction.selector)} {instruction.path}{times}"
+    )
 
 
 # --- what the commands need from the game -------------------------------------

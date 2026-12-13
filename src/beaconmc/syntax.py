@@ -393,8 +393,24 @@ class VariableDecl:
 
 
 @dataclass(frozen=True)
+class TrackedData:
+    """`data Health for @a` after `tracks`: where in the data of each entity the value is."""
+
+    path: str
+    """The path as it was written: `Health`, `Inventory[0].count`."""
+    path_parts: tuple[str | Insert, ...]
+    """The plain text of the path and its `${...}` parts, in order."""
+    path_span: Span
+    selector: str
+    """The selector after `for`, as it was written: the entities that are read."""
+    selector_parts: tuple[str | Insert, ...]
+    selector_span: Span
+
+
+@dataclass(frozen=True)
 class EntityDecl:
-    """A per-entity value: `entity int cooldown`, `entity int deaths tracks deathCount`."""
+    """A per-entity value: `entity int cooldown`, `entity int deaths tracks deathCount`,
+    `entity float hp tracks data Health for @a`."""
 
     type: Type
     name: str
@@ -402,6 +418,8 @@ class EntityDecl:
     criterion: str | None
     """The scoreboard criterion after `tracks`, as Minecraft writes it."""
     span: Span
+    data: TrackedData | None = None
+    """What follows `tracks data`, when the value is read from the entity's data."""
 
 
 class EntryKind(Enum):

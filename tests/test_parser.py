@@ -241,6 +241,18 @@ def test_per_entity_values() -> None:
     ]
 
 
+def test_a_per_entity_value_that_tracks_data() -> None:
+    (item,) = parse_text("entity vec3 speed tracks data Motion for @e[type=arrow]\n").items
+    assert isinstance(item, EntityDecl)
+    assert item.criterion is None
+    data = item.data
+    assert data is not None
+    assert (data.path, data.path_parts) == ("Motion", ("Motion",))
+    assert (data.selector, data.selector_parts) == ("@e[type=arrow]", ("@e[type=arrow]",))
+    assert data.path_span.file.text[data.path_span.start : data.path_span.end] == "Motion"
+    assert data.selector_span.start == data.path_span.end + len(" for ")
+
+
 def test_capital_letters_are_allowed_in_the_name_of_a_value() -> None:
     (variable,) = parse_text("int ticksLeft = 0\n").items
     assert isinstance(variable, VariableDecl)

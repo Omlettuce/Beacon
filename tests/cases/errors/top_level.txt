@@ -43,10 +43,10 @@ src/main.bcon:11:11: error: expected the name of a per-entity value, but the lin
       |           ^
   hint: A per-entity value is written `entity int cooldown`.
 
-src/main.bcon:12:24: error: expected a scoreboard criterion after `tracks`, but the line ends here
+src/main.bcon:12:24: error: expected a scoreboard criterion or `data` after `tracks`, but the line ends here
    12 | entity int kills tracks
       |                        ^
-  hint: For example: `tracks deathCount` or `tracks minecraft.killed:minecraft.zombie`.
+  hint: For example: `tracks deathCount`, `tracks minecraft.killed:minecraft.zombie` or `tracks data Health for @a`.
 
 src/main.bcon:13:18: error: a per-entity value cannot have a starting value
    13 | entity int lives = 3

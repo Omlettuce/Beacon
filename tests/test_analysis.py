@@ -310,6 +310,25 @@ def test_the_program_lists_everything_in_the_order_of_the_files() -> None:
     assert program.bodies[1].unit.parameters == ()
 
 
+def test_tracked_data_has_what_is_known_while_building_pasted_in() -> None:
+    program = checked_sources(
+        {
+            "main": (
+                'const string KIND = "zombie"\n'
+                "const int SLOT = 2\n"
+                "entity int count tracks data Inventory[${SLOT}].count for @e[type=${KIND}]\n"
+                "entity vec3 speed tracks data Motion for @e[type=arrow]\n"
+            )
+        }
+    )
+    count, speed = program.entity_values
+    assert count.data == checked.TrackedData("Inventory[2].count", "@e[type=zombie]")
+    assert count.criterion is None
+    assert [part.data for part in checked.value_parts(speed)] == [
+        checked.TrackedData(f"Motion[{index}]", "@e[type=arrow]") for index in range(3)
+    ]
+
+
 # --- statements --------------------------------------------------------------
 
 

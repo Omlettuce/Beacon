@@ -47,7 +47,7 @@ execute if score #main:dash.if-0 hello.vars matches 1 run function hello:_beacon
 execute if score #main:dash.if-0 hello.vars matches 0 run function hello:_beacon/main/dash/else-0
 ```
 
-**Status.** Version 0.2 is the current release. It builds packs for Minecraft
+**Status.** Version 0.3 is the current release. It builds packs for Minecraft
 Java Edition 1.21.1.
 
 ## What is in the language
@@ -101,6 +101,45 @@ void follow() {
 execute as @e[tag=tail_1,limit=1] at @s facing entity @e[tag=tail_0,limit=1] feet run tp @s ^ ^ ^0.1 ~ ~
 execute as @e[tag=tail_2,limit=1] at @s facing entity @e[tag=tail_1,limit=1] feet run tp @s ^ ^ ^0.1 ~ ~
 ```
+
+## Maths for animation
+
+These are new in version 0.3.
+
+- numbers with decimal places: `float speed = 0.25`, with three places
+- `abs`, `min`, `max`, `clamp`, `lerp`, `sqrt`, `sin`, `cos` and `atan2`,
+  with angles in degrees, as Minecraft's own
+- vectors: `vec3 v = vec3(0.0, 1.5, -0.4)`, with `+`, `-`, `*`, `/`, `dot`,
+  `cross`, `length` and `normalize`
+- where an entity is and how it is turned, read and set like a value of
+  your own: `@s.position += velocity`, `@s.yaw += 5`,
+  `@s.direction = target - @s.position`
+- the size and the offset of a display entity: `@s.scale` and
+  `@s.translation`
+
+This moves a block display a little way towards the nearest player every
+tick, and turns it to face them:
+
+```bcon
+on tick {
+    as @e[type=minecraft:block_display,tag=follower] at @s {
+        vec3 way = @p.position + vec3(0.0, 1.5, 0.0) - @s.position
+        if (length(way) > 1.0) {
+            @s.position += normalize(way) * 0.2
+        }
+        @s.direction = way
+    }
+}
+```
+
+Also new in version 0.3:
+
+- a value for each entity that follows a piece of the entity's data, read
+  again every tick: `entity float hp tracks data Health for @a`
+- every Minecraft command you write is checked against the commands of
+  Minecraft 1.21.1 while the pack is built
+- `target` in `beacon.toml` names the Minecraft version
+- `beaconmc lsp` is a language server for editors
 
 ## Install
 

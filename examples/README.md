@@ -12,9 +12,9 @@ beaconmc build examples/hello
 
 writes the datapack into `examples/hello/build/hello/`. Each example builds
 into a folder named for its namespace, inside its `build/` folder, so the
-folder can go into a world as it is. `tail/` and `sway/` need a version
-newer than 0.2.0: `tail/` because its distances are `float` constants, and
-`sway/` because it uses the maths for animation of milestone 7.
+folder can go into a world as it is. `tail/` and `sway/` need version 0.3.0
+or newer: `tail/` because its distances are `float` constants, and `sway/`
+because it uses the maths for animation.
 
 The language they are written in is defined in `docs/language.md`.
 

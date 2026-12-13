@@ -10,9 +10,9 @@ than splitting on spaces:
   parts in the same way.
 - Some text is passed to Minecraft as it is written: a selector, the header
   of a context block (`as @a at @s`), a move in a loop header, a Minecraft
-  test inside parentheses, and the criterion after `tracks`. Each of those is
-  one token. All but the criterion are split into plain text and `${...}`
-  parts as well.
+  test inside parentheses, and the criterion or the data path after
+  `tracks`. Each of those is one token. All but the criterion are split into
+  plain text and `${...}` parts as well.
 - `#` starts a comment, except in a command, inside parentheses, inside the
   brackets of a selector, and in the header of a context block before its
   `{`.
@@ -52,6 +52,7 @@ class TokenKind(Enum):
     MOVE = "a move"
     TEST = "a Minecraft test"
     CRITERION = "a scoreboard criterion"
+    DATA_PATH = "a data path"
     JSON = "`json`"
     RESOURCE = "a folder or the name of a file"
     JSON_TEXT = "the text of a JSON file"
@@ -382,16 +383,78 @@ class _Lexer:
         return len(text)
 
     def _criterion(self, pos: int) -> int:
-        """The word after `tracks`, which is written as Minecraft writes it."""
+        """The word after `tracks`, which is written as Minecraft writes it.
+
+        `data` there is the reserved word, and the path after it is one
+        token: `tracks data Health for @a`. The rest of the line is read as
+        usual.
+        """
         text = self._text
         while pos < len(text) and text[pos] in _SPACE:
             pos += 1
         end = pos
         while end < len(text) and text[end] not in _SPACE and text[end] != "\n":
             end += 1
+        if text[pos:end] == "data":
+            self._add(TokenKind.KEYWORD, pos, end)
+            return self._data_path(end)
         if end > pos:
             self._add(TokenKind.CRITERION, pos, end)
         return end
+
+    def _data_path(self, pos: int) -> int:
+        """The path after `tracks data`, as `/data get entity` takes it: `Inventory[0].count`.
+
+        It ends at a space or a `#` outside brackets and quotes. A `${...}`
+        in it is split off, as in a selector.
+        """
+        text = self._text
+        while pos < len(text) and text[pos] in _SPACE:
+            pos += 1
+        start = pos
+        opened: list[int] = []  # where each bracket that is still open is
+        unclosed: int | None = None  # where a quote that does not end on the line starts
+        while pos < len(text) and text[pos] != "\n":
+            char = text[pos]
+            after = self._skip_insertion(pos, escaped=2)
+            if after is not None:
+                pos = after
+                continue
+            if char in _QUOTES:
+                after = self._skip_quoted(pos, inserts=True)
+                if text[after - 1] != char or after == pos + 1:
+                    unclosed = pos
+                pos = after
+                continue
+            if char in "[{":
+                opened.append(pos)
+            elif char in "]}" and opened:
+                opened.pop()
+            elif not opened and (char in _SPACE or char == "#"):
+                break
+            pos += 1
+        if pos == start:
+            return pos
+        if unclosed is None and not opened:
+            self._minecraft_text(TokenKind.DATA_PATH, start, pos, "data path")
+            return pos
+        if unclosed is not None:
+            self._diagnostics.error(
+                f"this `{text[unclosed]}` is never closed",
+                self._span(unclosed, unclosed + 1),
+                "Text in quotes in a data path ends on the same line: "
+                '`Inventory[{id:"minecraft:stone"}].count`.',
+            )
+        else:
+            self._diagnostics.error(
+                f"this `{text[opened[0]]}` is never closed",
+                self._span(opened[0], opened[0] + 1),
+                "The brackets of a data path close on the same line, before `for`: "
+                "`Inventory[0].count`.",
+            )
+        span = self._span(start, pos)
+        self._tokens.append(Token(TokenKind.DATA_PATH, text[start:pos], span, reported=True))
+        return pos
 
     def _skip_quoted(self, pos: int, *, inserts: bool = False) -> int:
         """The offset after the quoted text that starts at `pos`, staying on the line.
@@ -433,7 +496,8 @@ class _Lexer:
     def _minecraft_text(self, kind: TokenKind, start: int, end: int, place: str) -> None:
         """Add a token of text for Minecraft, split into plain text and `${...}` parts.
 
-        `place` names it in a message: "header", "move", "test" or "selector".
+        `place` names it in a message: "header", "move", "test", "selector"
+        or "data path".
         """
         origins = self._origins
         inside = range(start, end)

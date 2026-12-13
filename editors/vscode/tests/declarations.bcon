@@ -31,6 +31,20 @@ entity int zombie_kills tracks minecraft.killed:minecraft.zombie
 #          ^^^^^^^^^^^^ variable.other.entity-value.beacon
 #                       ^^^^^^ keyword.other.tracks.beacon
 #                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ support.class.criterion.beacon
+entity float hp tracks data Health for @a   # read every tick
+# <------ storage.modifier.entity.beacon
+#      ^^^^^ storage.type.beacon
+#            ^^ variable.other.entity-value.beacon
+#               ^^^^^^ keyword.other.tracks.beacon
+#                      ^^^^ keyword.other.data.beacon
+#                           ^^^^^^ support.variable.data-path.beacon
+#                                  ^^^ keyword.other.for.beacon
+#                                      ^^ variable.language.selector.beacon
+#                                           ^^^^^^^^^^^^^^^^^^ comment.line.number-sign.beacon
+entity int stacks tracks data Inventory[{Slot: 0b}].count for @e[type=zombie]
+#                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^ support.variable.data-path.beacon
+#                                                         ^^^ keyword.other.for.beacon
+#                                                             ^^ variable.language.selector.beacon
 
 on load {
 # <-- keyword.control.entry.beacon

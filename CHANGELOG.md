@@ -11,6 +11,14 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-13
+
+Maths for animation: numbers with decimal places, maths functions, vectors,
+and where an entity is, how it is turned and how a display entity is drawn.
+A value for each entity can follow the entity's data. The Minecraft
+commands in a program are checked, the Minecraft version is a setting, and
+an editor gets help from a language server.
+
 ### Added
 
 - Numbers with decimal places: the type `float`. A number with a point, such
@@ -102,14 +110,26 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   the rest it shows the type and says that every entity has the value. The
   Visual Studio Code extension colours `float`, `vec3` and numbers with a
   point.
+- A value for each entity can follow a piece of the entity's data, read
+  every tick as `/execute store` would:
+  `entity float hp tracks data Health for @a`. After `tracks data` come
+  the path, as `/data get entity` takes it, then `for` and the entities
+  to read. Beacon reads them first in every tick, in the function
+  `_beacon/track`, before the `on tick` blocks. A `float` keeps three
+  decimal places, an `int` rounds down and counts the entries of a list,
+  and a `vec3` reads a list of three numbers such as `Motion`. Storing
+  into such a value is a build error. Section 11 of
+  [the guide](docs/guide.md) shows it. The Visual Studio Code extension
+  colours the path.
 - The build checks Minecraft commands. Every line that starts with `/` is
   read against the list of commands of Minecraft 1.21.1, the one the game's
   own data generator writes, and a command the game would refuse is reported
   with its place and a hint: a misspelt command or word, a command that
   stops early or runs on too long, a number outside what the command takes,
-  a selector, position or piece of NBT that is put together wrongly. The
-  check does not look up what a command names, and it leaves JSON text,
-  blocks and items with their states, NBT paths and particles to Minecraft.
+  a selector, position, piece of NBT or NBT path that is put together
+  wrongly. The check does not look up what a command names, and it leaves
+  JSON text, blocks and items with their states, and particles to
+  Minecraft.
   [Known limits](docs/limits.md#commands) has the list.
 - `mod_commands` in `beacon.toml` names the commands that mods add, as in
   `mod_commands = ["power", "origin"]`. A command that starts with one of
@@ -155,6 +175,8 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   command. If it is a command of a mod, name it in `mod_commands`. If
   Minecraft does accept it, that is a bug in the check: please report it,
   and list the command's first word in `mod_commands` until it is fixed.
+- A word after `tracks` that is not a criterion is reported with
+  "expected a scoreboard criterion or `data` after `tracks`".
 - A setting in `beacon.toml` that Beacon does not know is still an error,
   and its hint now lists `target` and `mod_commands` among the settings.
 - The Visual Studio Code extension needs Visual Studio Code 1.91 or newer.

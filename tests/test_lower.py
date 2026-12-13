@@ -225,6 +225,53 @@ def test_setup_creates_what_the_program_uses_and_nothing_else() -> None:
     ]
 
 
+def test_values_that_track_data_are_read_first_every_tick() -> None:
+    source = (
+        "entity float hp tracks data Health for @a\n"
+        "entity int stacks tracks data Inventory for @a\n"
+        "entity bool ground tracks data OnGround for @e[type=pig]\n"
+        "entity vec3 speed tracks data Motion for @e[type=arrow]\n"
+        "entity int deaths tracks deathCount\n"
+        "\n"
+        "on tick {\n"
+        "    /say hi\n"
+        "}\n"
+    )
+    program = lower_sources({"main": source})
+    setup, track = program.functions[:2]
+    assert setup.id == program.setup
+    assert track.id == program.track
+    assert str(track.id) == "demo:_beacon/track"
+    # Each part of a `vec3` is read on its own. A `float` is read times 1000,
+    # and an `int` or a `bool` with no scale.
+    assert [show(instruction) for instruction in track.body] == [
+        "context as @a: @s.demo.main.hp = data @s Health * 1000",
+        "context as @a: @s.demo.main.stacks = data @s Inventory",
+        "context as @e[type=pig]: @s.demo.main.ground = data @s OnGround",
+        "context as @e[type=arrow]: @s.demo.main.speed.x = data @s Motion[0] * 1000",
+        "context as @e[type=arrow]: @s.demo.main.speed.y = data @s Motion[1] * 1000",
+        "context as @e[type=arrow]: @s.demo.main.speed.z = data @s Motion[2] * 1000",
+    ]
+    assert [show(instruction) for instruction in setup.body] == [
+        "objective demo.main.hp dummy",
+        "objective demo.main.stacks dummy",
+        "objective demo.main.ground dummy",
+        "objective demo.main.speed.x dummy",
+        "objective demo.main.speed.y dummy",
+        "objective demo.main.speed.z dummy",
+        "objective demo.main.deaths deathCount",
+    ]
+    # The tag lists it before the `on tick` blocks.
+    assert dump(program).endswith("tag tick\n  demo:_beacon/track\n  demo:_beacon/main/tick-0\n")
+    assert check(program) == []
+
+
+def test_no_tracking_function_without_values_that_track_data() -> None:
+    program = lower_sources({"main": "entity int deaths tracks deathCount\n"})
+    assert program.track is None
+    assert [str(function.id) for function in program.functions] == ["demo:_beacon/setup"]
+
+
 def test_setup_without_variables() -> None:
     source = "entity int cooldown\n\nvoid f() {\n    @s.cooldown = 100\n}\n"
     (setup, _) = lower_sources({"main": source}).functions
@@ -429,6 +476,8 @@ def test_every_built_project_is_put_together_right(project: Path) -> None:
     used = {str(entry) for entry in (*program.load, *program.tick)}
     if program.setup is not None:
         used.add(str(program.setup))
+    if program.track is not None:
+        used.add(str(program.track))
     for function in program.functions:
         used |= _called(function)
     made = {

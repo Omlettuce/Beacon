@@ -1,0 +1,79 @@
+src/main.bcon:7:25: error: expected a data path after `tracks data`, but the line ends here
+    7 | entity int a tracks data
+      |                         ^
+  hint: Write where in the data of the entity the value is, as `/data get entity` takes it, and which entities to read: `tracks data Health for @a`.
+
+src/main.bcon:8:32: error: expected `for` and a selector after the data path, but the line ends here
+    8 | entity int b tracks data Health
+      |                                ^
+  hint: Name the entities whose data is read every tick, as in `tracks data Health for @a`.
+
+src/main.bcon:9:36: error: expected a selector after `for`, but the line ends here
+    9 | entity int c tracks data Health for
+      |                                    ^
+  hint: For example: `tracks data Health for @a` or `tracks data Health for @e[type=zombie]`.
+
+src/main.bcon:10:37: error: expected a selector after `for`, not `zombies`
+   10 | entity int d tracks data Health for zombies
+      |                                     ^^^^^^^
+  hint: For example: `tracks data Health for @a` or `tracks data Health for @e[type=zombie]`.
+
+src/main.bcon:11:35: error: this `[` is never closed
+   11 | entity int e tracks data Inventory[0 for @a
+      |                                   ^
+  hint: The brackets of a data path close on the same line, before `for`: `Inventory[0].count`.
+
+src/main.bcon:12:40: error: this `"` is never closed
+   12 | entity int f tracks data Inventory[{id:"stone}] for @a
+      |                                        ^
+  hint: Text in quotes in a data path ends on the same line: `Inventory[{id:"minecraft:stone"}].count`.
+
+src/main.bcon:15:60: error: `team` is a variable, so it cannot be used in the selector after `tracks data`
+   15 | entity int g tracks data Health for @e[type=${KIND},team=${team}]
+      |                                                            ^^^^
+  hint: Beacon reads the data of these entities every tick in a function of its own, so a `${...}` in the selector can only hold numbers, constants, text and calculations on them.
+
+src/main.bcon:16:38: error: `team` is a variable, so it cannot be used in the path after `tracks data`
+   16 | entity int h tracks data Inventory[${team}] for @a
+      |                                      ^^^^
+  hint: Beacon reads the path every tick in a function of its own, so a `${...}` in it can only hold numbers, constants, text and calculations on them.
+
+src/main.bcon:19:40: error: a selector has no test called `typ` in Minecraft 1.21.1
+   19 | entity int i tracks data Health for @e[typ=zombie]
+      |                                        ^^^
+  hint: Did you mean `type`?
+
+src/main.bcon:20:35: error: expected `.` or `[` here, not `]`
+   20 | entity int j tracks data Inventory] for @a
+      |                                   ^
+  hint: A path is names joined by `.`, with `[0]`, `[]` or `[{...}]` after a list, and `{...}` after a name to pick by what is inside: `Inventory[{Slot:0b}].count`.
+
+src/main.bcon:21:37: error: a selector has no test called `limt` in Minecraft 1.21.1
+   21 | entity int k tracks data Health for @e[type=${KIND},limt=1]
+      |                                     ^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Did you mean `limit`? With its `${...}` parts filled in, it reads `@e[type=zombie,limt=1]`.
+
+src/main.bcon:22:36: error: `first` is not a place in a list
+   22 | entity int l tracks data Inventory[first] for @a
+      |                                    ^^^^^
+  hint: Inside `[` and `]` goes a whole number such as `0` or `-1`, nothing for every entry, or NBT in braces to pick entries by what is inside.
+
+src/main.bcon:26:5: error: `hp` is read from `Health` in the data of the entity, so nothing can be stored in it
+   26 |     @s.hp = 5.0
+      |     ^^^^^
+  hint: Beacon reads it again every tick. To change the entity, use a command, as in `/data modify entity @s Health set value ...`. Minecraft does not let a command change the data of a player.
+
+src/main.bcon:27:5: error: `hp` is read from `Health` in the data of the entity, so nothing can be stored in it
+   27 |     @a.hp += 1.0
+      |     ^^^^^
+  hint: Beacon reads it again every tick. To change the entity, use a command, as in `/data modify entity @s Health set value ...`. Minecraft does not let a command change the data of a player.
+
+src/main.bcon:28:5: error: `speed` is read from `Motion` in the data of the entity, so nothing can be stored in it
+   28 |     @s.speed = vec3(0.0, 1.0, 0.0)
+      |     ^^^^^^^^
+  hint: Beacon reads it again every tick. To change the entity, use a command, as in `/data modify entity @s Motion set value ...`. Minecraft does not let a command change the data of a player.
+
+src/main.bcon:29:5: error: `speed.y` is read from `Motion[1]` in the data of the entity, so nothing can be stored in it
+   29 |     @s.speed.y = 1.0
+      |     ^^^^^^^^^^
+  hint: Beacon reads it again every tick. To change the entity, use a command, as in `/data modify entity @s Motion[1] set value ...`. Minecraft does not let a command change the data of a player.

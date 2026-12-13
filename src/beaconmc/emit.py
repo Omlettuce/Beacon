@@ -97,11 +97,12 @@ def build_pack(
         made_from[name] = file
 
     # The functions each tag runs. Hand-written entries go in between: after
-    # the compiler's own setup, before the user's blocks.
+    # the compiler's own setup and reading of tracked data, before the user's blocks.
     setup = [] if program.setup is None else [str(program.setup)]
+    track = [] if program.track is None else [str(program.track)]
     tags: dict[str, tuple[list[str], list[str]]] = {
         f"{tag_folder}/load.json": (setup, [str(entry) for entry in program.load]),
-        f"{tag_folder}/tick.json": ([], [str(entry) for entry in program.tick]),
+        f"{tag_folder}/tick.json": (track, [str(entry) for entry in program.tick]),
     }
 
     taken = {name.lower() for name in files}

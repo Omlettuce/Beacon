@@ -70,6 +70,7 @@ For a short version of this page, see "Where things end up" in
 |---|---|---|
 | Function `name` in `src/<path>.bcon` | `<namespace>:<path>/<name>` | `cooldown:main/dash` |
 | Setup | `<namespace>:_beacon/setup` | `cooldown:_beacon/setup` |
+| Tracking, when a per-entity value tracks data | `<namespace>:_beacon/track` | `mypack:_beacon/track` |
 | `sqrt`, `sin`, `cos`, `atan2`, `length` or `normalize`, when the pack uses it | `<namespace>:_beacon/built-in/<name>` | `tail:_beacon/built-in/sin` |
 | An `on load` block | `<namespace>:_beacon/<path>/load-<n>` | `cooldown:_beacon/main/load-0` |
 | An `on tick` block | `<namespace>:_beacon/<path>/tick-<n>` | `cooldown:_beacon/main/tick-0` |
@@ -160,6 +161,12 @@ The setup function has no place in the source, so its comment is always
 # Setup: runs first on load. It creates the objectives and the starting values.
 ```
 
+Neither has the tracking function (section 5), whose comment is always
+
+```
+# Tracking: runs first every tick. It reads the per-entity values that track data.
+```
+
 ## 3. Scores
 
 ### 3.1 Variables
@@ -232,6 +239,7 @@ Each per-entity value has its own objective, named
 |---|---|---|
 | `entity int cooldown` in `src/main.bcon`, namespace `cooldown` | `cooldown.main.cooldown` | `dummy` |
 | `entity int deaths tracks deathCount` in `src/game/players.bcon`, namespace `arena` | `arena.game.players.deaths` | `deathCount` |
+| `entity float hp tracks data Health for @a` in `src/main.bcon`, namespace `mypack` | `mypack.main.hp` | `dummy` |
 
 This is the name to use in a raw command, for example
 `@a[scores={cooldown.main.cooldown=1..}]`.
@@ -330,7 +338,7 @@ when the project has nothing for it. In this order it:
 1. creates the objective `<namespace>.vars`, when anything in the pack uses a
    score in it
 2. creates the objective of every per-entity value, with criterion `dummy` or
-   the criterion it tracks
+   the criterion it tracks (`dummy` for a value that tracks data)
 3. sets every number that a command needs as a score (section 3.1), smallest
    first: `scoreboard players set #2 <namespace>.vars 2`
 4. sets every top-level variable that has a starting value
@@ -344,13 +352,38 @@ bottom, the same order as entry blocks.
 Creating an objective that already exists does nothing, so running setup again
 is safe.
 
+`<namespace>:_beacon/track` reads the per-entity values that track data
+(`docs/language.md`, section 3.1). It is the first entry of the
+`minecraft:tick` function tag, so those values are new before anything
+else in the tick runs, and it is only generated when the project declares
+such a value. It has one line for each value and three for a `vec3`, in
+the order of the files and from the top. For
+`entity float hp tracks data Health for @a`,
+`entity int stacks tracks data Inventory for @a` and
+`entity vec3 speed tracks data Motion for @e[type=arrow]` it is
+
+```
+# Tracking: runs first every tick. It reads the per-entity values that track data.
+execute as @a store result score @s mypack.main.hp run data get entity @s Health 1000
+execute as @a store result score @s mypack.main.stacks run data get entity @s Inventory
+execute as @e[type=arrow] store result score @s mypack.main.speed.x run data get entity @s Motion[0] 1000
+execute as @e[type=arrow] store result score @s mypack.main.speed.y run data get entity @s Motion[1] 1000
+execute as @e[type=arrow] store result score @s mypack.main.speed.z run data get entity @s Motion[2] 1000
+```
+
+A `float` and each part of a `vec3` are read with the scale 1000, and an
+`int` or a `bool` with none.
+
 Order of the tag entries (confirmed by the owner on 2026-12-07, when the
 emitter was built):
 
 | Tag | Entries, in order |
 |---|---|
 | `load` | `_beacon/setup`; then the entries of a hand-written `load.json` in the project's `data/` folder; then every `on load` block |
-| `tick` | The entries of a hand-written `tick.json`; then every `on tick` block |
+| `tick` | `_beacon/track`; then the entries of a hand-written `tick.json`; then every `on tick` block |
+
+`_beacon/track` was put first in the tick tag on 2026-12-13, when values
+that track data were built. The owner confirmed the rest of the order.
 
 When the project's `data/` folder has its own
 `data/minecraft/tags/function/load.json` or `tick.json`:
@@ -372,6 +405,8 @@ Known limits:
   (`/scoreboard objectives remove <name>`) and reload.
 - Beacon never removes an objective. One that is no longer declared stays in
   worlds where it was created.
+- A value that tracks data is read for the entities its selector finds
+  that tick. One that the selector no longer finds keeps its last value.
 
 ## 6. How some constructs are written
 
@@ -1072,6 +1107,14 @@ Not run in the game:
   its feet. That a `data get` of a number the game keeps in 32 bits can
   read one thousandth low follows from rounding down, and was worked out,
   not seen.
+- Per-entity values that track data (2026-12-13). No line of
+  `_beacon/track` has been run in Minecraft. `tests/test_tracked_data.py`
+  runs the function in the stand-in for the scoreboard and checks the
+  scores it leaves, from tick to tick. The stand-in takes on trust what
+  `data get` gives: a number rounded down after the scale, and 0 when
+  the path finds nothing. The first is what the Minecraft Wiki says, as
+  above; the second was not looked up. That a list gives how many entries
+  it has is from how `data get` is known to work, and was not tried.
 - `${...}` on a value from the game in a selector, where an entity has the
   tag (milestone 5). These are macro lines that start with `$scoreboard`.
   The run of `selectors` above had no entity for them to find. The same

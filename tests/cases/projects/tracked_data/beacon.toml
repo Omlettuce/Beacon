@@ -1,0 +1,2 @@
+namespace = "tracked"
+description = "Per-entity values read from the data of entities every tick"

@@ -200,7 +200,9 @@ class ReadData:
     """The entity. It has to be one that the selector cannot find several of."""
     path: str
     """Where the number is in the entity's data: `Pos[0]`, `Rotation[1]`."""
-    scale: int
+    scale: int | None
+    """`None` writes no scale. Minecraft then rounds a number down, and gives the
+    length of a list or of text, and the number of entries in a compound."""
 
 
 @dataclass(frozen=True)
@@ -328,6 +330,8 @@ class Program:
     """The functions made from `on tick` blocks, in the order they run."""
     setup: FunctionId | None = None
     """The function that creates objectives and starting values. It runs first on load."""
+    track: FunctionId | None = None
+    """The function that reads the per-entity values that track data. It runs first every tick."""
     json_files: tuple[JsonFile, ...] = ()
     """The JSON files the source declares, which go into the pack as they are."""
 
@@ -381,7 +385,8 @@ def show(instruction: Instruction) -> str:
         case Operation(target, operator, source):
             return f"{_show_operand(target)} {operator} {_show_operand(source)}"
         case ReadData(target, selector, path, scale):
-            return f"{_show_operand(target)} = data {_show_text(selector)} {path} * {scale}"
+            times = "" if scale is None else f" * {scale}"
+            return f"{_show_operand(target)} = data {_show_text(selector)} {path}{times}"
         case StoreCondition(target, condition):
             return f"{_show_operand(target)} = {_show_condition(condition)}"
         case Execute(parts, run):
@@ -428,7 +433,8 @@ def dump(program: Program) -> str:
         lines += ["", f"function {function.id}", f"  # {function.comment}"]
         lines += [f"  {show(instruction)}" for instruction in function.body]
     load = [*([program.setup] if program.setup is not None else []), *program.load]
-    for name, tag in (("load", load), ("tick", list(program.tick))):
+    tick = [*([program.track] if program.track is not None else []), *program.tick]
+    for name, tag in (("load", load), ("tick", tick)):
         lines += ["", f"tag {name}"]
         lines += [f"  {entry}" for entry in tag] or ["  (nothing)"]
     for file in program.json_files:
@@ -545,6 +551,8 @@ def check(program: Program) -> list[str]:
     setup = functions.get(program.setup) if program.setup is not None else None
     if program.setup is not None and setup is None:
         problems.append(f"setup: {program.setup} is not a function of the program")
+    if program.track is not None and program.track not in functions:
+        problems.append(f"track: {program.track} is not a function of the program")
     objectives: set[str] = set()
     constants: set[int] = set()
     for instruction in setup.body if setup is not None else ():
@@ -623,7 +631,7 @@ def _check_instruction(
             yield from _check_target(target, shown)
             if not _show_text(selector).strip() or not path.strip():
                 yield f"`{shown}`: reading data needs an entity and a path"
-            if scale < 1:
+            if scale is not None and scale < 1:
                 yield f"`{shown}`: the scale has to be 1 or more"
         case StoreCondition(target=target, condition=condition):
             yield from _check_target(target, shown)

@@ -1,6 +1,6 @@
 # Beacon language reference (draft)
 
-This is the working definition of the Beacon language as of version 0.2,
+This is the working definition of the Beacon language as of version 0.3,
 which targets Minecraft Java Edition 1.21.1. It records what was agreed in
 milestones 1, 5 and 7.
 
@@ -20,10 +20,12 @@ JSON files (`json`) and `${...}` outside commands are new in version 0.2.0
 (milestone 5). They are in sections 2.5, 2.8, 3.1, 3.3 and 6.
 
 The check of raw commands (section 2.9) and the settings `mod_commands` and
-`target` are newer than version 0.2.0. So are numbers with decimal places,
-the type `float`, the maths functions, vectors, the type `vec3`, and where
-an entity is and how it is turned (milestone 7). They are in sections 2.5,
-2.7, 4.2, 4.5 to 4.8 and 5.
+`target` are new in version 0.3.0. So are numbers with decimal places, the
+type `float`, the maths functions, vectors, the type `vec3`, and where an
+entity is, how it is turned and how a display entity is drawn (milestone
+7). They are in sections 2.5, 2.7, 4.2, 4.5 to 4.8 and 5. So is a
+per-entity value that follows the data of an entity, `tracks data`, in
+section 3.1.
 
 The last section, "Details this draft filled in", lists the points that follow
 from the agreed decisions but were not each confirmed by the owner. Review
@@ -373,7 +375,14 @@ build error. Text that holds `$(` cannot be pasted in beside a value from the
 game.
 
 Apart from its `${...}` parts, the text is still passed to Minecraft
-unchecked. The check of section 2.9 reads raw commands only.
+unchecked. The check of section 2.9 reads raw commands, and the path and
+the selector after `tracks data`.
+
+**After `tracks data`.** The path and the selector of a per-entity value
+that tracks data (section 3.1) take a `${...}` too, but only one that is
+known while building. Beacon reads them every tick in a function of its
+own, where no variable of the program is at hand, so a variable, a
+per-entity value or a function call there is a build error.
 
 ### 2.9 How a command is checked
 
@@ -414,6 +423,7 @@ game.
 | Selector | The letter after `@`; the name of each test between the brackets and that it has an `=`; that nothing follows the `]`. Where a command takes one entity only, or players only, a selector that can match more is reported |
 | Position, rotation | Three coordinates, or two; each one a number, or `~` or `^` with a number; `^` not mixed with the others; whole numbers for a block position |
 | NBT | Braces and brackets, `name:value` pairs, commas, and quotes around text that needs them |
+| NBT path | Names joined by `.`, with quotes around a name that needs them; after a list `[0]`, `[-1]`, `[]` or `[{...}]`; `{...}` only first or straight after a name, with NBT inside it as above |
 | A name such as `minecraft:stone`, a function, a dimension | The characters it may have, and at most one `:` |
 | Time | A number that is not negative, with `t`, `s` or `d` or nothing after it, and not shorter than the command allows |
 | Range | `5`, `1..5`, `1..` or `..5`, where the command takes whole numbers |
@@ -428,7 +438,7 @@ refuse.
   builds.
 - The inside of these kinds of value, which are only measured from their
   first character to their last: text written as JSON, as in `tellraw`; a
-  block or an item with its states and components; an NBT path; a particle
+  block or an item with its states and components; a particle
   with its options; an item slot; a scoreboard criterion or display slot.
 - The values of the tests in a selector. `@e[distance=near]` builds.
 - Whether a function is allowed to run the command. The game's list does not
@@ -481,7 +491,8 @@ top_item      = variable | entity_value | function | entry_block | constant
               | import | json_file
 
 variable      = type NAME [ "=" expression ]
-entity_value  = "entity" type NAME [ "tracks" CRITERION ]
+entity_value  = "entity" type NAME [ "tracks" tracked ]
+tracked       = CRITERION | "data" DATA_PATH "for" SELECTOR
 function      = ( type | "void" ) NAME "(" [ parameters ] ")" block
 parameters    = type NAME { "," type NAME }
 entry_block   = "on" ( "load" | "tick" ) block
@@ -492,7 +503,8 @@ json_file     = "json" FOLDER FILE_NAME JSON_TEXT
 type          = "int" | "float" | "bool"
 ```
 
-`FOLDER`, `FILE_NAME` and `JSON_TEXT` are described under "JSON files" below.
+`FOLDER`, `FILE_NAME` and `JSON_TEXT` are described under "JSON files"
+below, and `DATA_PATH` under "Per-entity values that track data".
 
 Only declarations may appear at the top level of a file. Statements go inside
 functions and entry blocks. All top-level names in one file must be different.
@@ -595,6 +607,7 @@ void begin() {
 ```
 entity int cooldown
 entity int zombie_kills tracks minecraft.killed:minecraft.zombie
+entity float hp tracks data Health for @a
 ```
 
 - Each entity has its own copy. It is read and written through a selector:
@@ -608,13 +621,57 @@ entity int zombie_kills tracks minecraft.killed:minecraft.zombie
 - A tracked value can be written as well as read, except when Minecraft itself
   forbids it. Writing to a value that tracks `health`, `xp`, `level`, `food`,
   `air` or `armor` is a build error.
-- A `float` cannot have `tracks`. Minecraft counts a criterion in whole
-  numbers, and a `float` is kept as its number of thousandths. Track an
-  `int`, and write `float(@s.hits)` where a `float` is needed.
+- `tracks data` reads the value from the data of the entity instead,
+  every tick. It is described below.
+- A `float` cannot track a criterion. Minecraft counts a criterion in
+  whole numbers, and a `float` is kept as its number of thousandths.
+  Track an `int`, and write `float(@s.hits)` where a `float` is needed. A
+  `float` can track data.
 - A per-entity value can be a `vec3`, as in `entity vec3 push`
-  (section 4.7). It cannot have `tracks` either.
+  (section 4.7). It cannot track a criterion either, and it can track
+  data.
 - `position`, `yaw`, `pitch` and `direction` need no declaration: every
   entity has them (section 4.8).
+
+**Per-entity values that track data**
+
+```
+entity float hp tracks data Health for @a
+entity int stacks tracks data Inventory for @a
+entity bool ground tracks data OnGround for @e[type=pig]
+entity vec3 speed tracks data Motion for @e[type=arrow]
+entity int first_count tracks data Inventory[{Slot: 0b}].count for @a
+```
+
+- After `tracks data` comes `DATA_PATH`, a place in the data of an entity
+  written as `/data get entity` takes it, then `for` and a selector. The
+  path ends at the first space or `#` that is not inside brackets,
+  braces or quotes, so `Inventory[{Slot: 0b}].count` is one path.
+- Every tick, Beacon reads the path for each entity the selector finds,
+  as `/execute as @a store result score @s ... run data get entity @s
+  Health 1000` would for `hp`. This runs before anything else in the
+  tick, so an `on tick` block sees the values of this tick
+  (`docs/output.md`, section 5).
+- An `int` or a `bool` is read as `data get` reads it without a scale: a
+  number is rounded down, a list or a compound gives how many entries it
+  has, and text gives how many characters. A `bool` is meant for a tag
+  that is `0b` or `1b`, such as `OnGround`.
+- A `float` is read with the scale 1000, so it keeps three decimal
+  places. Its path has to lead to a number.
+- A `vec3` reads a list of three numbers: `speed` above reads
+  `Motion[0]`, `Motion[1]` and `Motion[2]`, each as a `float`.
+- An entity whose data has nothing at the path reads 0. An entity that
+  the selector does not find is not read, and keeps the value it had.
+- The value is read as any per-entity value is (section 4.4), through a
+  selector that can match one entity.
+- Nothing can be stored in it. Storing into it, or into one part of a
+  `vec3` that tracks data, is a build error through any selector. To
+  change the entity, use a command such as
+  `/data modify entity @s Health set value 10.0f`. Minecraft does not let
+  a command change the data of a player.
+- The path and the selector are read the way a command is (section 2.9),
+  and a mistake in either is a build error. Each can hold a `${...}`
+  that is known while building (section 2.8).
 
 **Functions**
 
@@ -1165,6 +1222,9 @@ side is worked out once, before anything is stored.
 The selector can hold `${...}`, as in `@e[tag=tail_${i},limit=1].health`
 (section 2.8).
 
+A value that tracks data (section 3.1) is read the same way. Nothing can
+be stored in it.
+
 Where an entity is and how it is turned are read and stored the same way,
 with names that need no declaration: `@s.position`, `@s.yaw`, `@s.pitch`
 and `@s.direction` (section 4.8).
@@ -1325,8 +1385,9 @@ vec3 between(vec3 a, vec3 b) {         # a parameter, and what a function gives 
   three scores (see [what the built datapack looks like](output.md)).
 - A `vec3` variable without a starting value keeps its three numbers across
   `/reload`, as any variable does.
-- A per-entity `vec3` cannot have `tracks`: Minecraft counts a criterion as
-  one whole number.
+- A per-entity `vec3` cannot track a criterion: Minecraft counts one as
+  one whole number. It can track data, a list of three numbers such as
+  `Motion` (section 3.1).
 
 **The operators.** In the table `a` and `b` are `vec3`s and `n` is a number.
 
@@ -1681,11 +1742,11 @@ parameters reads them from scores that the caller would have to set by hand
 
 The build-time features were agreed on 2026-12-11 and built in milestone 5.
 They are in the sections above (2.5, 2.8, 3.1, 3.3 and 6) and in version
-0.2.0. What is still planned:
+0.2.0. The maths for animation of milestone 7 is in sections 4.5 to 4.8
+and in version 0.3.0. What is still planned:
 
 | Feature | Agreed form |
 |---|---|
-| Maths for animation | milestone 7. Decimal numbers, the maths functions, vectors, and where an entity is, how it is turned and how a display entity is drawn are built (sections 4.5 to 4.8), and not released yet. |
 | `recursive` functions | milestone 9 |
 
 ## 9. Limits of v0.1
@@ -1730,7 +1791,8 @@ one. Each can be changed.
    (section 2.3).
 5. A backslash that ends the last line of a file is a build error
    (section 2.7).
-6. `tracks` takes one word (section 3.1).
+6. `tracks` takes one word (section 3.1). `tracks data` takes a path,
+   `for` and a selector: see point 165.
 7. A top-level variable's starting value is a plain number, `true` or `false`
    (section 3.1). Since milestone 5 it can be anything that is worked out
    while building: see point 29.
@@ -2046,7 +2108,8 @@ build warns about `float half = 7 / 2`. These points fill in the rest:
      the other side of a sum. `float(a / b)` gives none (section 4.5).
 114. A whole number that does not fit in a `float` is a build error where a
      `float` is wanted: `float big = 3000000` (section 4.5).
-115. A per-entity `float` cannot have `tracks` (section 3.1).
+115. A per-entity `float` cannot track a criterion (section 3.1). It can
+     track data: see point 166.
 116. The counting constant of a `const for` may be a `float` (section 3.3).
 117. `*=` and `/=` on a per-entity `float` through a selector that can match
      several entities are build errors unless they come to one command
@@ -2132,8 +2195,9 @@ and `direction` as well. These points fill in the rest:
      In a JSON file it is a list. A whole number is written without a
      point, as for a `float`, so a place with a whole `x` or `z` means the
      middle of a block to Minecraft.
-146. A per-entity `vec3` cannot have `tracks`, and the constant that counts
-     the steps of a `const for` cannot be a `vec3`.
+146. A per-entity `vec3` cannot track a criterion, and the constant that
+     counts the steps of a `const for` cannot be a `vec3`. A `vec3` can
+     track data: see point 167.
 147. A `vec3` is three scores, named after the variable with `.x`, `.y` and
      `.z` added, and a per-entity `vec3` is three objectives. A function
      gives a `vec3` back in `#return.x`, `#return.y` and `#return.z`
@@ -2184,6 +2248,44 @@ built (task 7.6, 2026-12-13). The owner chose the names `scale` and
 164. A line that stores `scale` or `translation` with a value from the
      game is a macro function of its own, as a `tp` is
      (`docs/output.md`, section 6).
+
+Points 165 to 175 were filled in when per-entity values that track the
+data of an entity were built (2026-12-13). The owner asked for them and
+chose the form `tracks data <path> for <selector>`, that the entities the
+selector finds are read every tick and no others, and that storing into
+such a value is a build error.
+
+165. The path ends at the first space or `#` outside brackets, braces and
+     quotes, and `for` follows it. A bracket, brace or quote of the path
+     that is not closed on the line is a build error at that character.
+166. An `int` and a `bool` are read with no scale, as `data get` reads
+     them: a number is rounded down, and a list, a compound or text gives
+     how many entries or characters it has. A `float` is read with the
+     scale 1000, and its path has to lead to a number.
+167. A `vec3` reads `<path>[0]`, `<path>[1]` and `<path>[2]`, so a
+     per-entity `vec3` can track data. It still cannot track a criterion.
+168. The values are read in a function of their own, `_beacon/track`,
+     which is the first entry of the tick tag: before a hand-written
+     `tick.json` and before the `on tick` blocks, as setup is first on
+     load (`docs/output.md`, section 5). A pack with no such value has no
+     such function.
+169. Each value is one line of that function, and a `vec3` three. The
+     line runs for every entity the selector finds.
+170. An entity whose data has nothing at the path reads 0, because a
+     `data get` that fails leaves 0 in the score. This has not been tried
+     in Minecraft.
+171. An entity the selector stops finding keeps the value it had last,
+     and an entity it never found reads 0.
+172. A `${...}` in the path or the selector has to be known while
+     building (section 2.8). The two are checked as the raw command
+     `execute as <selector> run data get entity @s <path>` would be.
+173. Storing into such a value, or into one part of a `vec3` that tracks
+     data, is a build error through any selector, with a hint to use
+     `/data modify`.
+174. `data` after `tracks` always starts a path. No scoreboard criterion
+     is called `data`.
+175. An NBT path in a raw command is checked too, by the same rules as
+     the path after `tracks data` (section 2.9).
 
 Two points that were open after milestone 3 were decided by the owner on
 2026-12-08, and are no longer part of this list:

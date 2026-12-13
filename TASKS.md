@@ -340,7 +340,9 @@ of them has been run in Minecraft: the last four "Status" entries of
 `PLAN.md` say what was checked instead. The owner's decisions for the maths
 functions (7.4), vectors (7.5) and display entities (7.6) are in the same
 section of `PLAN.md`. The vector type is called `vec3`, and the example of
-7.6 is `examples/sway`.
+7.6 is `examples/sway`. Task 7.8 was added on 2026-12-13 at the owner's
+request, and its decisions are under "Settled for `tracks data`" in
+`PLAN.md`. It is in version 0.3.0 with the rest.
 
 - [x] **7.1 Design the decimal type** (owner) (needs 4.10)
   - [x] 7.1.1 Scale factor, range and overflow behaviour
@@ -360,6 +362,9 @@ section of `PLAN.md`. The vector type is called `vec3`, and the example of
 - [x] **7.6 Display-entity helpers and a procedural animation example** (needs 7.5)
   - [x] 7.6.1 Measure how many commands the example runs per tick
 - [ ] **7.7 Tests, documentation and release** (needs 7.6)
+- [x] **7.8 Per-entity values that track the data of an entity** (needs 7.5)
+  - [x] 7.8.1 Choose the form, when it is read and whether it can be stored into (owner)
+  - [x] 7.8.2 Read the path every tick before the `on tick` blocks, and check it as a command
 
 ## Milestone 8: More versions
 

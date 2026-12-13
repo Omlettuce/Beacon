@@ -61,6 +61,10 @@ _COORDINATE_HINT = (
 )
 _ANGLE_HINT = "An angle is a number, or `~` with a number straight after it, as in `~90`."
 _NBT_HINT = "NBT is written in braces, as in `{Invisible:1b}`."
+_PATH_HINT = (
+    "A path is names joined by `.`, with `[0]`, `[]` or `[{...}]` after a list, and "
+    "`{...}` after a name to pick by what is inside: `Inventory[{Slot:0b}].count`."
+)
 _NBT_QUOTES_HINT = (
     "In NBT, text that has anything but letters, digits, `_`, `-`, `.` and `+` in it "
     'goes in quotes, as in `"minecraft:stone"`.'
@@ -317,6 +321,15 @@ class _Nbt:
             return error.problem
         return None
 
+    def compound_at(self, at: int) -> int:
+        """Read NBT in braces that starts at `at`, and say where it ends.
+
+        A mistake in it raises `_NbtError`.
+        """
+        self._at = at
+        self._compound()
+        return self._at
+
     def _fail(self, message: str, start: int, end: int, hint: str | None = None) -> None:
         raise _NbtError(Problem(message, self._base + start, self._base + max(end, start), hint))
 
@@ -411,6 +424,101 @@ class _Nbt:
         self._at += 1
 
 
+class _NbtPath:
+    """Reads an NBT path the way Minecraft does: `Inventory[{Slot:0b}].components`.
+
+    A path is a list of parts. A part is a name, in quotes or not, which may
+    have `{...}` straight after it; `[0]`, `[]` or `[{...}]`; or, only as the
+    first part, `{...}`. A `.` comes before each name after the first. What
+    is inside braces is read as NBT is.
+    """
+
+    def __init__(self, text: str, base: int) -> None:
+        self._text = text
+        self._base = base  # where the text starts in the command
+        self._at = 0
+
+    def check(self) -> Problem | None:
+        text = self._text
+        try:
+            first = True
+            while self._at < len(text):
+                self._part(first=first)
+                first = False
+                following = text[self._at : self._at + 1]
+                if following and following not in "[{":
+                    if following != ".":
+                        self._fail(
+                            f"expected `.` or `[` here, not `{following}`",
+                            self._at,
+                            self._at + 1,
+                        )
+                    self._at += 1
+        except _NbtError as error:
+            return error.problem
+        return None
+
+    def _fail(self, message: str, start: int, end: int, hint: str | None = _PATH_HINT) -> None:
+        raise _NbtError(Problem(message, self._base + start, self._base + max(end, start), hint))
+
+    def _part(self, *, first: bool) -> None:
+        text = self._text
+        char = text[self._at]
+        if char == "[":
+            self._index()
+        elif char == "{":
+            if not first:
+                self._fail(
+                    "`{` here needs a name before it",
+                    self._at,
+                    self._at + 1,
+                    "Braces after a name pick it by what is inside, as in "
+                    '`SelectedItem{id:"minecraft:stone"}`. In a list, write them inside '
+                    "`[...]`: `Inventory[{Slot:0b}]`.",
+                )
+            self._compound()
+        else:
+            if char in _QUOTES:
+                close = _closing_quote(text, self._at)
+                self._at = len(text) if close is None else close + 1
+            else:
+                start = self._at
+                while self._at < len(text) and text[self._at] not in " \"'[]{}.":
+                    self._at += 1
+                if self._at == start:
+                    self._fail(f"a name is missing before `{char}`", start, start + 1)
+            if text[self._at : self._at + 1] == "{":
+                self._compound()
+
+    def _index(self) -> None:
+        """`[0]`, `[-1]`, `[]` or `[{Slot:0b}]`."""
+        text = self._text
+        self._at += 1
+        if text[self._at : self._at + 1] == "{":
+            self._compound()
+        elif text[self._at : self._at + 1] != "]":
+            found = _INT.match(text, self._at)
+            end = self._at if found is None else found.end()
+            if found is None or text[end : end + 1] != "]":
+                close = text.find("]", self._at)
+                end = len(text) if close == -1 else close
+                self._fail(
+                    f"`{text[self._at : end]}` is not a place in a list",
+                    self._at,
+                    end,
+                    "Inside `[` and `]` goes a whole number such as `0` or `-1`, nothing for "
+                    "every entry, or NBT in braces to pick entries by what is inside.",
+                )
+            self._at = end
+        if text[self._at : self._at + 1] != "]":
+            self._fail("expected `]` here", self._at, self._at + 1)
+        self._at += 1
+
+    def _compound(self) -> None:
+        """NBT in braces, read as `_Nbt` reads it."""
+        self._at = _Nbt(self._text, self._base).compound_at(self._at)
+
+
 class CommandChecker:
     """Checks raw commands for one target version and one project."""
 
@@ -433,6 +541,7 @@ class CommandChecker:
             "minecraft:int_range": self._range,
             "minecraft:nbt_compound_tag": self._nbt,
             "minecraft:nbt_tag": self._nbt,
+            "minecraft:nbt_path": self._nbt_path,
             "minecraft:objective": self._unquoted,
             "minecraft:rotation": self._position,
             "minecraft:score_holder": self._entity,
@@ -747,6 +856,9 @@ class CommandChecker:
                 _NBT_HINT,
             )
         return _Nbt(value, start).check()
+
+    def _nbt_path(self, node: Node, value: str, start: int) -> Problem | None:
+        return _NbtPath(value, start).check()
 
     def _entity(self, node: Node, value: str, start: int) -> Problem | None:
         if value.startswith("@"):

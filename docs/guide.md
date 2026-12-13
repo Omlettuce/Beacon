@@ -650,6 +650,39 @@ criterion, written as in `/scoreboard objectives add`. `zombie_kills` above
 goes up by itself each time the player kills a zombie, and you can still set
 it back.
 
+**`tracks data`** reads the value from the data of an entity instead, as
+`/execute store` with `/data get` does. It is new in version 0.3. After
+`data` comes the path, as `/data get entity` takes it, then `for` and the
+entities to read:
+
+```bcon
+entity float hp tracks data Health for @a
+
+on tick {
+    as @a {
+        if (@s.hp < 6.0) {
+            /effect give @s minecraft:regeneration 1 1 true
+        }
+    }
+}
+```
+
+Beacon reads it for every player at the start of each tick, before your
+`on tick` blocks, in a function of its own:
+
+```mcfunction
+# Tracking: runs first every tick. It reads the per-entity values that track data.
+execute as @a store result score @s mypack.main.hp run data get entity @s Health 1000
+```
+
+A `float` keeps three decimal places of the number. An `int` rounds it
+down, and counts the entries of a list:
+`entity int stacks tracks data Inventory for @a` is how many stacks a
+player carries. A `vec3` reads a list of three numbers, such as `Motion`.
+Nothing can be stored in such a value, because Beacon reads it again every
+tick. Change the entity with `/data modify` instead, which Minecraft does
+not allow on a player.
+
 **Writing** can go through any selector: `@a.cooldown = 0` sets it for every
 player. **Reading** needs a selector that can only match one entity, which
 is `@s`, `@p`, `@r`, `@n`, or one with `limit=1`:
@@ -1379,6 +1412,8 @@ one. The tests fix its commands, and section 7 of
 [what the built datapack looks like](output.md) says what each run showed.
 
 ## 19. Numbers with decimal places
+
+Numbers with decimal places, and sections 20 to 22, are new in version 0.3.
 
 A `float` is a number with three decimal places. It is for what a whole
 number is too coarse for: a speed in blocks, a height, a part of a turn.

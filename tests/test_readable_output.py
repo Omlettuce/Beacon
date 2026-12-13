@@ -34,6 +34,7 @@ PROJECTS = sorted(
 )
 
 SETUP_COMMENT = "# Setup: runs first on load. It creates the objectives and the starting values."
+TRACK_COMMENT = "# Tracking: runs first every tick. It reads the per-entity values that track data."
 HEADER = re.compile(r"# (src/[a-z0-9_/]+\.bcon):([0-9]+)  (.+)")
 
 # A generated function with no header of its own says what it is instead.
@@ -78,6 +79,9 @@ def test_every_generated_function_starts_by_naming_its_source_line(project: Path
         first = lines[0]
         if name.endswith("/function/_beacon/setup.mcfunction"):
             assert first == SETUP_COMMENT
+            continue
+        if name.endswith("/function/_beacon/track.mcfunction"):
+            assert first == TRACK_COMMENT
             continue
         if f"/function/_beacon/{maths.FOLDER}/" in name:
             # A maths function that is part of Beacon is not made from a line

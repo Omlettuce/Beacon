@@ -68,6 +68,7 @@ from beaconmc.syntax import (
     StringLiteral,
     Test,
     TopItem,
+    TrackedData,
     Type,
     Unary,
     VariableDecl,
@@ -685,15 +686,19 @@ class _Parser:
         self._check_value_name(name, "a per-entity value")
 
         criterion: str | None = None
+        data: TrackedData | None = None
         if self._at_keyword("tracks"):
             self._advance()
-            if not self._at(TokenKind.CRITERION):
+            if self._at_keyword("data"):
+                data = self._tracked_data()
+            elif not self._at(TokenKind.CRITERION):
                 self._fail(
-                    "expected a scoreboard criterion after `tracks`",
-                    "For example: `tracks deathCount` or "
-                    "`tracks minecraft.killed:minecraft.zombie`.",
+                    "expected a scoreboard criterion or `data` after `tracks`",
+                    "For example: `tracks deathCount`, "
+                    "`tracks minecraft.killed:minecraft.zombie` or `tracks data Health for @a`.",
                 )
-            criterion = self._advance().text
+            else:
+                criterion = self._advance().text
         elif self._at_operator("="):
             self._error(
                 "a per-entity value cannot have a starting value",
@@ -703,7 +708,37 @@ class _Parser:
             )
         self._end_statement()
         return EntityDecl(
-            Type(token.text), name.text, name.span, criterion, first.span.to(name.span)
+            Type(token.text), name.text, name.span, criterion, first.span.to(name.span), data
+        )
+
+    def _tracked_data(self) -> TrackedData:
+        """`data Health for @a` after `tracks`: a path in the data of each entity, and which."""
+        self._advance()
+        if not self._at(TokenKind.DATA_PATH):
+            self._fail(
+                "expected a data path after `tracks data`",
+                "Write where in the data of the entity the value is, as `/data get entity` "
+                "takes it, and which entities to read: `tracks data Health for @a`.",
+            )
+        path = self._advance()
+        path_parts = self._minecraft_text(path, "data path")
+        if not self._at_keyword("for"):
+            self._fail(
+                "expected `for` and a selector after the data path",
+                "Name the entities whose data is read every tick, as in "
+                f"`tracks data {path.text} for @a`.",
+            )
+        self._advance()
+        if not self._at(TokenKind.SELECTOR):
+            self._fail(
+                "expected a selector after `for`",
+                f"For example: `tracks data {path.text} for @a` or "
+                f"`tracks data {path.text} for @e[type=zombie]`.",
+            )
+        selector = self._advance()
+        selector_parts = self._minecraft_text(selector, "selector")
+        return TrackedData(
+            path.text, path_parts, path.span, selector.text, selector_parts, selector.span
         )
 
     def _entry_block(self) -> EntryBlock:

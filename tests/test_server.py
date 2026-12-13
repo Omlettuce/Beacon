@@ -670,6 +670,20 @@ def test_hover_on_a_name_where_it_is_declared(editor: Editor, needle: str, text:
     assert shown(hover(editor, "src/main.bcon", needle)) == text
 
 
+def test_hover_on_a_value_that_tracks_data(editor: Editor) -> None:
+    text = MAIN.replace(
+        "entity int lives tracks deathCount\n",
+        "entity int lives tracks deathCount\nentity float hp tracks data Health for @a\n",
+    ).replace("    /say ${total} of ${N}\n", "    /say ${@s.hp}\n")
+    editor.open("src/main.bcon", text)
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+    declared = "```beacon\nentity float hp tracks data Health for @a\n```\n"
+    assert shown(hover(editor, "src/main.bcon", "hp tracks")) == declared + "A per-entity value."
+    assert shown(hover(editor, "src/main.bcon", "@s.hp", into=3)) == (
+        declared + "A per-entity value, declared on line 6."
+    )
+
+
 def test_hover_on_an_import(editor: Editor) -> None:
     editor.open("src/main.bcon")
     assert shown(hover(editor, "src/main.bcon", "game.round as r")) == (

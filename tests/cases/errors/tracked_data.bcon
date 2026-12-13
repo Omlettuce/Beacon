@@ -1,0 +1,31 @@
+int team = 1
+const string KIND = "zombie"
+entity float hp tracks data Health for @a
+entity vec3 speed tracks data Motion for @e[type=arrow]
+
+# What follows `tracks data`: a path, `for` and a selector.
+entity int a tracks data
+entity int b tracks data Health
+entity int c tracks data Health for
+entity int d tracks data Health for zombies
+entity int e tracks data Inventory[0 for @a
+entity int f tracks data Inventory[{id:"stone}] for @a
+
+# The path and the selector are read every tick, by a function of their own.
+entity int g tracks data Health for @e[type=${KIND},team=${team}]
+entity int h tracks data Inventory[${team}] for @a
+
+# Both are read against Minecraft's own list of commands.
+entity int i tracks data Health for @e[typ=zombie]
+entity int j tracks data Inventory] for @a
+entity int k tracks data Health for @e[type=${KIND},limt=1]
+entity int l tracks data Inventory[first] for @a
+
+# Nothing can be stored in a value that tracks data.
+void writes() {
+    @s.hp = 5.0
+    @a.hp += 1.0
+    @s.speed = vec3(0.0, 1.0, 0.0)
+    @s.speed.y = 1.0
+    float fine = @s.hp + @s.speed.y
+}

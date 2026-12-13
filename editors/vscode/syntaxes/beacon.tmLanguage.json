@@ -259,15 +259,37 @@
       ]
     },
     "entity-declaration": {
-      "comment": "`entity int cooldown`, optionally followed by `tracks` and a scoreboard criterion.",
-      "match": "^\\s*(entity)\\s+(int|float|bool|vec3)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?(?:\\s+(tracks)\\b(?:\\s+(\\S+))?)?",
-      "captures": {
-        "1": { "name": "storage.modifier.entity.beacon" },
-        "2": { "name": "storage.type.beacon" },
-        "3": { "name": "variable.other.entity-value.beacon" },
-        "4": { "name": "keyword.other.tracks.beacon" },
-        "5": { "name": "support.class.criterion.beacon" }
-      }
+      "comment": "`entity int cooldown`, optionally followed by `tracks` and a scoreboard criterion, or by `tracks data`, a path in the data of the entity, `for` and a selector.",
+      "patterns": [
+        {
+          "comment": "`entity float hp tracks data Health for @a`. A bracket in the path may hold spaces.",
+          "begin": "^\\s*(entity)\\s+(int|float|bool|vec3)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(tracks)\\s+(data)\\b(?:[ \\t]+((?:[^\\s#\\[{\"]|\\[[^\\]\\n]*\\]|\\{[^}\\n]*\\}|\"[^\"\\n]*\")+))?(?:[ \\t]+(for)\\b)?",
+          "beginCaptures": {
+            "1": { "name": "storage.modifier.entity.beacon" },
+            "2": { "name": "storage.type.beacon" },
+            "3": { "name": "variable.other.entity-value.beacon" },
+            "4": { "name": "keyword.other.tracks.beacon" },
+            "5": { "name": "keyword.other.data.beacon" },
+            "6": { "name": "support.variable.data-path.beacon" },
+            "7": { "name": "keyword.other.for.beacon" }
+          },
+          "end": "(?=\\n)",
+          "patterns": [
+            { "include": "#selector" },
+            { "include": "#comment" }
+          ]
+        },
+        {
+          "match": "^\\s*(entity)\\s+(int|float|bool|vec3)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?(?:\\s+(tracks)\\b(?:\\s+(\\S+))?)?",
+          "captures": {
+            "1": { "name": "storage.modifier.entity.beacon" },
+            "2": { "name": "storage.type.beacon" },
+            "3": { "name": "variable.other.entity-value.beacon" },
+            "4": { "name": "keyword.other.tracks.beacon" },
+            "5": { "name": "support.class.criterion.beacon" }
+          }
+        }
+      ]
     },
     "import-declaration": {
       "comment": "`import game.players`, optionally followed by `as` and the name this file uses for the other file.",

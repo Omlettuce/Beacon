@@ -1,6 +1,6 @@
 # Known limits
 
-Beacon is young, and small on purpose. This page lists what version 0.2
+Beacon is young, and small on purpose. This page lists what version 0.3
 cannot do, and what to do instead where there is something.
 
 ## Minecraft
@@ -108,10 +108,10 @@ cannot do, and what to do instead where there is something.
   walking keeps their speed and may end up a little off. This is from how
   Minecraft 1.21.1 is known to work and has not been tried. Other entities
   go exactly where the vector says.
-- **Nothing of a `float`, of the maths functions, of a `vec3` or of
-  `position`, `yaw`, `pitch`, `direction`, `scale` and `translation` has
-  been run in Minecraft yet**, and neither has the example
-  `examples/sway`. The tests run their commands in a stand-in for the
+- **Nothing of a `float`, of the maths functions, of a `vec3`, of
+  `position`, `yaw`, `pitch`, `direction`, `scale` and `translation`, or
+  of `tracks data` has been run in Minecraft yet**, and neither has the
+  example `examples/sway`. The tests run their commands in a stand-in for the
   scoreboard.
 - **Dividing by zero is not caught in the game.** Nothing stops, and the
   result means nothing.
@@ -129,6 +129,18 @@ cannot do, and what to do instead where there is something.
 - **Reading a per-entity value needs a selector that matches one entity**:
   `@s`, `@p`, `@r`, `@n`, or one with `limit=1`. To read it for many, use an
   `as` block and read `@s` inside it.
+- **A value that tracks data cannot be stored into.** Beacon reads
+  `entity float hp tracks data Health for @a` from the entity every tick.
+  Change the entity with `/data modify` instead, which Minecraft does not
+  allow on a player.
+- **A value that tracks data is read every tick, for every entity its
+  selector finds.** Each value is one command, and a `vec3` three, run
+  for each of those entities. Keep the selector narrow: `@e[type=arrow]`,
+  not `@e`. An entity that the selector stops finding keeps the value it
+  had last, and one whose data has nothing at the path reads 0.
+- **The path and the selector after `tracks data` cannot use the game.**
+  A `${...}` in them has to be a number, a constant, text or a
+  calculation on those.
 
 ## Functions
 
@@ -159,14 +171,14 @@ cannot do, and what to do instead where there is something.
 
 - **A command is checked, but not all of it.** A line that starts with `/`
   is read against the list of commands of Minecraft 1.21.1: its words, its
-  numbers, selectors, positions and NBT. These parts are not looked into,
+  numbers, selectors, positions, NBT and NBT paths. These parts are not looked into,
   and a mistake in one shows up when Minecraft loads the pack. Look in
   `logs/latest.log`.
   - JSON text, as in `tellraw` and `title`.
   - A block or an item with its states and components, as in
     `minecraft:chest[facing=north]`.
-  - An NBT path, a particle with its options, an item slot, a scoreboard
-    criterion and a display slot.
+  - A particle with its options, an item slot, a scoreboard criterion and
+    a display slot.
   - The values of the tests in a selector. `@e[distance=near]` builds. The
     names of the tests are checked.
 - **Nothing that is named is looked up.** Whether a function, an objective,
@@ -266,11 +278,8 @@ src/main.bcon:1:1: error: `recursive` cannot be used yet
 What is planned, in this order:
 
 1. An add-on for the Origins mod.
-2. A release of the maths for animation: decimal numbers, the maths
-   functions, vectors, and where an entity is, how it is turned and how a
-   display entity is drawn are built and not released.
-3. More Minecraft versions.
-4. Functions that may call themselves, and checking of more of each
+2. More Minecraft versions.
+3. Functions that may call themselves, and checking of more of each
    command.
 
 ## Editor support

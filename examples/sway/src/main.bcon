@@ -9,7 +9,7 @@
 # walks. To make up for that, every segment is sent ahead, the way the
 # player moves, by as far as the player goes in that many ticks.
 #
-# It needs a version newer than 0.2.0.
+# It needs version 0.3.0 or newer.
 #
 # Give yourself a tail with: /function sway:main/attach
 # Remove it with:            /function sway:main/detach

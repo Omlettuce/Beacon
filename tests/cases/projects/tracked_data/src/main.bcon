@@ -1,0 +1,27 @@
+# Values that Beacon reads from the data of entities, once a tick, before
+# the hand-written tick functions and the `on tick` blocks.
+const string FLYING = "arrow"
+entity float hp tracks data Health for @a
+entity int stacks tracks data Inventory for @a   # a list: how many stacks
+entity bool ground tracks data OnGround for @e[type=pig]
+entity vec3 speed tracks data Motion for @e[type=${FLYING}]
+entity int first_count tracks data Inventory[{Slot: 0b}].count for @a
+
+on tick {
+    as @a {
+        if (@s.hp < 6.0) {
+            /effect give @s minecraft:regeneration 1 1 true
+        }
+    }
+    as @e[type=pig] {
+        if (!@s.ground) {
+            /say I am flying
+        }
+    }
+}
+
+void report() {
+    /tellraw @s "Health ${@s.hp}, stacks ${@s.stacks}, first slot ${@s.first_count}"
+    vec3 v = @e[type=arrow,limit=1].speed
+    /say ${v} and ${@s.mobs.zombie.fire}
+}

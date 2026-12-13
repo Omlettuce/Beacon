@@ -439,6 +439,30 @@ Savings seen in the compiler and not taken, for a later task:
 - Moving and turning an entity in the same tick are two `tp` lines; one
   `tp @s X Y Z facing ...` would do both. That needs a way to write it.
 
+### Settled for `tracks data` (2026-12-13)
+
+The owner asked for a per-entity value that follows the data of an
+entity all the time, as `/execute store` would, and chose each of these
+from options that were put to them (task 7.8).
+
+| Decision | Choice |
+|---|---|
+| How it is written | `entity float hp tracks data Health for @a`: `tracks data`, the path as `/data get entity` takes it, then `for` and a selector. `data` was a reserved word already, as a Minecraft test. The other options were a word of its own in place of `tracks`, `reads`, which would have been reserved, and a path in quotes after `tracks` |
+| When and for whom | Every tick, for the entities the selector finds and no others, in a function of Beacon's own that runs before the `on tick` blocks. The selector is required. The other options were every entity in the world, with no selector, and a `data get` at the moment the value is read, as for `@s.position`, which a raw selector or the sidebar would see out of date |
+| Storing into it | A build error, with a hint to use `/data modify`. Minecraft does not let a command change a player's data. The other options were to write the value into the entity's data, with the kind of number named on the line, and to change the score only, until the next tick reads the data again |
+
+What was filled in when it was built is points 165 to 175 of section 10
+of `docs/language.md`. The main ones:
+
+| Point | Choice |
+|---|---|
+| The scale | 1000 for a `float` and for each part of a `vec3`, none for an `int` and a `bool`. Without a scale `data get` rounds a number down and gives how many entries a list or a compound has, so `tracks data Inventory` counts stacks |
+| `vec3` | Reads a list of three numbers, `Motion[0]` to `Motion[2]`. A per-entity `vec3` could not have `tracks` before; it still cannot track a criterion |
+| The function | `_beacon/track`, first in the tick tag, before a hand-written `tick.json`, as setup is first on load. The objective is `dummy`, made by setup |
+| `${...}` | Known while building only, in the path and in the selector, since the function has no variable of the program at hand |
+| Mistakes | The path and the selector are checked as `execute as <selector> run data get entity @s <path>` would be. One wrong line keeps Minecraft from loading the whole function, so that every tracked value would stop. For that the command check learnt to read NBT paths, which raw commands get too |
+| An entity that is not there | One that the selector stops finding keeps its last value. One whose data has nothing at the path reads 0, as a `data get` that fails stores 0. That was not tried in Minecraft |
+
 Illustration of the decisions above (full programs are in `examples/`):
 
 ```
@@ -551,6 +575,7 @@ The names used in the built pack are in `docs/output.md`.
 |---|---|
 | `int` or `bool` variable | A score in the objective `<namespace>.vars`, held by a fake player named after the variable |
 | Per-entity value | Its own objective, `<namespace>.<file>.<name>` |
+| `tracks data` | One line of `<namespace>:_beacon/track`, the first entry of the tick tag: `execute as <selector> store result score @s <objective> run data get entity @s <path> 1000`, without the scale for an `int` or a `bool`, and three lines for a `vec3` |
 | `float` variable | A score like an `int`, which holds the number of thousandths. `+`, `-`, `%` and comparisons are the commands of an `int`. Lowering writes `*` and `/` out in several commands that cannot overflow, and picks the short form when the other number is whole or fixed |
 | A `float` in `${...}` | From the game: stored with `execute store result storage ... double 0.001`, and filled in by the macro. Known while building: pasted as text by the analysis stage |
 | `vec3` variable | Three scores, the holder of the variable with `.x`, `.y` and `.z` added, each a `float`. A per-entity `vec3` is three objectives. Every sum is the sum on `float`s for each part, and every part is worked out before the first is stored when the value reads what it is stored into |
@@ -1391,3 +1416,65 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   - The package `beacon-language-0.4.0.vsix` was built here and installed
     in the owner's own Visual Studio Code, in place of 0.3.0 from the
     Marketplace. It is not on the Marketplace.
+- Per-entity values that track the data of an entity were built on
+  2026-12-13, at the owner's request: task 7.8. The owner chose the form
+  `entity float hp tracks data Health for @a`, reading every tick for the
+  entities the selector finds, and that storing into such a value is a
+  build error ("Settled for `tracks data`" above). The owner chose to
+  ship it in 0.3.0.
+  - Built: a token for the path in the lexer, which ends at a space or a
+    `#` outside brackets, braces and quotes; `TrackedData` in the syntax
+    and the checked tree; the analysis pastes in what is known while
+    building, checks the path and the selector as a command, and refuses
+    a store; lowering writes `_beacon/track`, which `Program.track`
+    names and the emitter puts first in the tick tag. `ReadData` takes no
+    scale for an `int` or a `bool`. An `Execute` that runs a `ReadData` is
+    one command, `execute as ... store result score ... run data get`. The
+    command check reads an NBT path the way Minecraft does, so
+    `Inventory]` is an error in a raw command too. The grammar of the
+    Visual Studio Code extension colours the path, and hover shows the
+    whole declaration.
+  - Checked: a test project with its pack (`tracked_data`, with a
+    hand-written tick tag merged in), the 16 messages of
+    `tests/cases/errors/tracked_data.bcon`, tests of each stage, and
+    `tests/test_tracked_data.py`, which runs `_beacon/track` in the
+    stand-in for the scoreboard for two ticks. The example in section 11
+    of the guide is built by `tests/test_docs.py`. 2403 tests pass and 1
+    is skipped under Python 3.12 on Windows, with Ruff and Pyright clean,
+    and `npm test` passes in `editors/vscode/`. Python 3.13 and 3.14 were
+    not run. The language server was not tried in the real editor; its
+    code did not change, only the text hover shows.
+  - Not run in Minecraft. Taken on trust: that a `data get` which finds
+    nothing leaves 0 in the score, and that a list without a scale gives
+    how many entries it has.
+- Version 0.3.0 was prepared on 2026-12-13, at the owner's request to build
+  an update for PyPI. It holds everything under "Unreleased" until then:
+  the check of raw commands, `mod_commands`, `target`, the language server,
+  milestone 7 up to task 7.6, and `tracks data` (7.8). Task 7.7 is not
+  ticked: the upload, the tag and the GitHub release are the owner's.
+  - The version is 0.3.0 in pyproject.toml, the changelog entry is dated,
+    the README has a section on what is new in 0.3, and the pages say "new
+    in version 0.3" where they said "newer than 0.2.0".
+  - A first build was made from a separate worktree of commit `c8d20c4`
+    with only the version changes, while `tracks data` was still being
+    built in the folder. The owner then chose to ship `tracks data` in
+    0.3.0 too, so that build was set aside and never put in `dist/`.
+  - The files in `dist/` were built from the folder once `tracks data` and
+    its pages were in. Before that build Ruff and Pyright were clean, 2403
+    tests passed and 1 was skipped under Python 3.12, 3.13 and 3.14, and
+    `npm test` passed in `editors/vscode/`. `python -m build` made
+    `beaconmc-0.3.0-py3-none-any.whl` and `beaconmc-0.3.0.tar.gz`, and
+    `twine check` passed both. The source archive holds exactly the files
+    git tracks or would add, and nothing else. The wheel was installed in
+    a new virtual environment: `beaconmc --version` said 0.3.0; it built
+    `examples/sway`, `examples/tail` and the test project `tracked_data`
+    the same as their `expected/` folders; a broken path after
+    `tracks data` failed the build with its message; `beaconmc init` and
+    `build` worked; and `beaconmc lsp` reported the same message and
+    answered a hover on a tracked value.
+  - Left for the owner: commit, merge `milestone-7` into `main` and push,
+    since the README on PyPI links to the pages on `main`; upload with
+    `twine upload dist/beaconmc-0.3.0*`; tag the commit `v0.3.0` and
+    publish a GitHub release. The work was not committed when the files
+    were built, so the commit should hold the tree as it was then. Nothing
+    of milestone 7 has been run in Minecraft, and CI has not run it.

@@ -1,0 +1,6 @@
+{
+  "pack": {
+    "pack_format": 48,
+    "description": "Per-entity values read from the data of entities every tick"
+  }
+}

@@ -111,6 +111,7 @@ def test_names() -> None:
         (Return(None), "return"),
         (Return(Set(X, 0)), "return after set #main:x 0"),
         (ReadData(X, "@s", "Pos[0]", 1000), "#main:x = data @s Pos[0] * 1000"),
+        (ReadData(X, "@s", "Inventory", None), "#main:x = data @s Inventory"),
         (
             ReadData(COOLDOWN, Template(("@e[tag=t", 0, ",limit=1]")), "Rotation[1]", 1000),
             "@s.demo.main.cooldown = data @e[tag=t<0>,limit=1] Rotation[1] * 1000",
@@ -369,6 +370,10 @@ def test_the_parts_of_a_program_must_fit_together() -> None:
     ]
     assert check(Program("demo", (go,), (), (), SETUP)) == [
         "setup: demo:_beacon/setup is not a function of the program"
+    ]
+    track = FunctionId("demo", "_beacon/track")
+    assert check(Program("demo", (go,), (), (), track=track)) == [
+        "track: demo:_beacon/track is not a function of the program"
     ]
     elsewhere = function(FunctionId("other", "main/go"))
     assert check(Program("demo", (elsewhere,), (), ())) == [

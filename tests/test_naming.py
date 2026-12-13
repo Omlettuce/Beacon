@@ -50,8 +50,11 @@ def test_every_reserved_word_says_what_it_is_for(word: str) -> None:
 def test_what_some_reserved_words_are_for() -> None:
     assert reserved_word_use("while") == "`while` starts a loop."
     assert reserved_word_use("at") == "`at` starts a block, as Minecraft's `execute at` does."
+    assert reserved_word_use("biome") == (
+        "`biome` starts a Minecraft test, as `execute if biome` does."
+    )
     assert reserved_word_use("data") == (
-        "`data` starts a Minecraft test, as `execute if data` does."
+        "`data` starts a Minecraft test, as `execute if data` does, and follows `tracks`."
     )
 
 

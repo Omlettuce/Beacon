@@ -21,6 +21,7 @@ HEADER = TokenKind.HEADER
 MOVE = TokenKind.MOVE
 TEST = TokenKind.TEST
 CRITERION = TokenKind.CRITERION
+DATA_PATH = TokenKind.DATA_PATH
 COMMAND = TokenKind.COMMAND
 NEWLINE = TokenKind.NEWLINE
 ERROR = TokenKind.ERROR
@@ -595,6 +596,65 @@ def test_the_criterion_after_tracks_is_one_token() -> None:
 
 def test_tracks_at_the_end_of_a_line_has_no_criterion() -> None:
     assert kinds("entity int deaths tracks\n") == [KEYWORD, KEYWORD, NAME, KEYWORD, NEWLINE]
+
+
+def test_the_path_after_tracks_data_is_one_token() -> None:
+    assert lex_text("entity float hp tracks data Health for @a  # every tick\n")[0] == [
+        (KEYWORD, "entity"),
+        (KEYWORD, "float"),
+        (NAME, "hp"),
+        (KEYWORD, "tracks"),
+        (KEYWORD, "data"),
+        (DATA_PATH, "Health"),
+        (KEYWORD, "for"),
+        (SELECTOR, "@a"),
+        (NEWLINE, "\n"),
+    ]
+
+
+def test_a_data_path_runs_on_over_spaces_inside_brackets_and_quotes() -> None:
+    tokens, _ = lex_text(
+        'entity int n tracks data Inventory[{Slot: 0b}].components."a b".x for @a\n'
+    )
+    assert tokens[5] == (DATA_PATH, 'Inventory[{Slot: 0b}].components."a b".x')
+    assert tokens[6] == (KEYWORD, "for")
+
+
+def test_a_data_path_has_its_insertions_split_off() -> None:
+    diagnostics = Diagnostics()
+    tokens = lex(
+        SourceFile("src/main.bcon", "entity int n tracks data Inventory[${SLOT}] for @a\n"),
+        diagnostics,
+    )
+    path = tokens[5]
+    assert path.kind is DATA_PATH
+    assert path.parts[0] == "Inventory["
+    assert isinstance(path.parts[1], Insertion)
+    assert path.parts[2] == "]"
+
+
+def test_tracks_data_at_the_end_of_a_line_has_no_path() -> None:
+    assert kinds("entity int n tracks data  # nothing yet\n") == [
+        KEYWORD, KEYWORD, NAME, KEYWORD, KEYWORD, NEWLINE
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("entity int n tracks data Inventory[0 for @a\n", "this `[` is never closed"),
+        ("entity int n tracks data Health{ for @a\n", "this `{` is never closed"),
+        ('entity int n tracks data a[{id:"stone}] for @a\n', 'this `"` is never closed'),
+    ],
+)
+def test_a_data_path_that_is_not_closed(text: str, message: str) -> None:
+    diagnostics = Diagnostics()
+    tokens = lex(SourceFile("src/main.bcon", text), diagnostics)
+    assert [item.message for item in diagnostics.in_order()] == [message]
+    # The path takes the rest of the line, and the parser says nothing more.
+    assert tokens[5].kind is DATA_PATH
+    assert tokens[5].reported
+    assert tokens[6].kind is NEWLINE
 
 
 def test_the_header_of_a_context_block_is_one_token() -> None:

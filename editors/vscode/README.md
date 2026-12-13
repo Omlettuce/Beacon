@@ -55,8 +55,8 @@ colouring, which works on its own:
 ## What it needs
 
 The colours need nothing. For the rest the extension runs the command
-`beaconmc lsp` in the background, so Beacon has to be installed, in a
-version newer than 0.2.0:
+`beaconmc lsp` in the background, so Beacon has to be installed, in
+version 0.3.0 or newer:
 
 ```
 pip install beaconmc

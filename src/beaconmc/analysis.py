@@ -194,6 +194,16 @@ _JSON_FILE = _BuildTime(
     "A JSON file is written while the pack is built, so a `${...}` in it can only hold "
     "numbers, constants, text and calculations on them.",
 )
+_DATA_PATH = _BuildTime(
+    "the path after `tracks data`",
+    "Beacon reads the path every tick in a function of its own, so a `${...}` in it can "
+    "only hold numbers, constants, text and calculations on them.",
+)
+_DATA_SELECTOR = _BuildTime(
+    "the selector after `tracks data`",
+    "Beacon reads the data of these entities every tick in a function of its own, so a "
+    "`${...}` in the selector can only hold numbers, constants, text and calculations on them.",
+)
 _START_VALUE = _BuildTime(
     "the starting value of a top-level variable",
     "The starting value is worked out while building. To start from something that is "
@@ -474,7 +484,12 @@ def constant_shown(type_: Type | None, name: str, value: _Constant | None) -> st
 
 def entity_shown(decl: syntax.EntityDecl) -> str:
     """A per-entity value as its declaration reads."""
-    tracks = f" tracks {decl.criterion}" if decl.criterion is not None else ""
+    if decl.data is not None:
+        tracks = f" tracks data {decl.data.path} for {decl.data.selector}"
+    elif decl.criterion is not None:
+        tracks = f" tracks {decl.criterion}"
+    else:
+        tracks = ""
     return f"entity {decl.type.value} {decl.name}{tracks}"
 
 
@@ -641,9 +656,14 @@ class _Analyser:
                             )
                         if item.type is Type.VEC3:
                             self._check_vector_value(item)
+                        data = (
+                            None
+                            if item.data is None
+                            else _Checker(self, module).tracked_data(item.data)
+                        )
                         if isinstance(first, EntitySymbol) and first.decl is item:
                             self.entity_values[path] = checked.EntityValue(
-                                item.name, item.type, module, item.criterion
+                                item.name, item.type, module, item.criterion, data
                             )
                     case syntax.FunctionDecl():
                         unit = self._function(module, item)
@@ -1370,18 +1390,66 @@ class _Checker:
 
     def _text(self, literal: syntax.StringLiteral) -> checked.Text | None:
         """Put text in quotes together. What its `${...}` parts hold is pasted in."""
+        text = self._known_text(literal.parts, _TEXT_INSERT)
+        return None if text is None else checked.Text(text)
+
+    def _known_text(
+        self, written: tuple[str | syntax.Insert, ...], place: _BuildTime
+    ) -> str | None:
+        """Text whose `${...}` parts must be known while building, with them pasted in."""
         pieces: list[str] = []
         failed = False
-        for part in literal.parts:
+        for part in written:
             if isinstance(part, str):
                 pieces.append(part)
                 continue
-            value = self.constant_value(part.value, _TEXT_INSERT)
+            value = self.constant_value(part.value, place)
             if value is None:
                 failed = True
             else:
                 pieces.append(_pasted(value))
-        return None if failed else checked.Text("".join(pieces))
+        return None if failed else "".join(pieces)
+
+    def tracked_data(self, data: syntax.TrackedData) -> checked.TrackedData | None:
+        """What follows `tracks data`, with its `${...}` parts pasted in and checked."""
+        path = self._known_text(data.path_parts, _DATA_PATH)
+        selector = self._known_text(data.selector_parts, _DATA_SELECTOR)
+        if path is None or selector is None or not self._check_tracking(data, path, selector):
+            return None
+        return checked.TrackedData(path, selector)
+
+    def _check_tracking(self, data: syntax.TrackedData, path: str, selector: str) -> bool:
+        """Read the line that reads a tracked value against Minecraft's own list.
+
+        A line Minecraft refuses stops it from loading the whole function
+        that reads every tracked value each tick, so a mistake in the
+        selector or the path is reported here. The result says whether the
+        line fits.
+        """
+        checker = self._analyser.commands
+        if checker is None:
+            return True
+        before, between = "execute as ", " run data get entity @s "
+        text = f"{before}{selector}{between}{path}"
+        problem = checker.check(text)
+        if problem is None:
+            return True
+        offset = len(before) + len(selector) + len(between)
+        if problem.start >= offset:
+            span, written, pasted = data.path_span, data.path, path
+        else:
+            span, written, pasted, offset = data.selector_span, data.selector, selector, len(before)
+        hint = None if problem.hint is None else shown(problem.hint)
+        if written == pasted:
+            # The text is as it was written, so the mistake can be pointed at.
+            start = min(span.start + max(problem.start - offset, 0), span.end)
+            end = min(max(span.start + problem.end - offset, start), span.end)
+            span = Span(span.file, start, end)
+        else:
+            reads = f"With its `${{...}}` parts filled in, it reads `{pasted}`."
+            hint = reads if hint is None else f"{hint} {reads}"
+        self._error(shown(problem.message), span, hint)
+        return False
 
     def _entity_read(self, ref: syntax.EntityRef) -> checked.Expression | None:
         value = self._entity_thing(ref)
@@ -2446,6 +2514,16 @@ class _BodyChecker(_Checker):
                             "which only Minecraft can change",
                             ref.span,
                             "It can be read, but nothing can be stored in it.",
+                        )
+                    elif entity_value.data is not None:
+                        path = entity_value.data.path
+                        self._error(
+                            f"`{entity_value.name}` is read from `{path}` in the data of "
+                            "the entity, so nothing can be stored in it",
+                            ref.span,
+                            "Beacon reads it again every tick. To change the entity, use a "
+                            f"command, as in `/data modify entity @s {path} set value ...`. "
+                            "Minecraft does not let a command change the data of a player.",
                         )
                     else:
                         target = checked.EntityTarget(

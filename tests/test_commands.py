@@ -156,6 +156,17 @@ def is_positive(score: Slot | EntityScore) -> Condition:
             "run data get entity @e[tag=goal,limit=1] Rotation[1] 1000",
         ),
         (
+            # With no scale, the game rounds a number down and counts a list.
+            ReadData(COOLDOWN, "@s", "Inventory", None),
+            "execute store result score @s demo.main.cooldown run data get entity @s Inventory",
+        ),
+        (
+            # Under `execute as`, the `store` goes into the same command.
+            Execute((Modifiers("as @a"),), ReadData(COOLDOWN, "@s", "Health", 1000)),
+            "execute as @a store result score @s demo.main.cooldown "
+            "run data get entity @s Health 1000",
+        ),
+        (
             # A `float` is stored as a decimal number: its score divided by 1000.
             StoreMacroArgument(1, X, decimal=True),
             "execute store result storage demo:_beacon macro.v1 double 0.001 "
@@ -312,6 +323,7 @@ NEEDS: list[tuple[Instruction, set[str]]] = [
     (Execute((is_positive(X),), Return(Call(GO))), {"commands", "return", "return_run"}),
     (StoreMacroArgument(0, X), {"commands", "storage"}),
     (ReadData(X, "@s", "Pos[0]", 1000), {"commands", "data"}),
+    (Execute((Modifiers("as @a"),), ReadData(X, "@s", "Air", None)), {"commands", "data"}),
     (
         ReadData(X, Template(("@e[tag=t", 0, ",limit=1]")), "Pos[0]", 1000),
         {"commands", "data", "macros"},

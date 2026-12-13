@@ -211,7 +211,7 @@ class Scoreboard:
             case ReadData(target=target, selector=selector, path=path, scale=scale):
                 # A command that fails stores 0, and so does a number that is not there.
                 number = self._data.get((self._text(selector), path), 0.0)
-                self._store(target, math.floor(number * scale))
+                self._store(target, math.floor(number * (1 if scale is None else scale)))
             case StoreCondition(target=target, condition=condition):
                 self._scores[self._place(target)] = int(self._holds(condition))
             case RawCommand(text=text):
