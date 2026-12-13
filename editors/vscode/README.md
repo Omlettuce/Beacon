@@ -14,11 +14,16 @@ that end in `.bcon`, and to the `beacon.toml` of a project.
   `Ctrl`+click works on a function, a variable, a constant, a per-entity
   value, and on an `import`, which opens the file it names.
 - Says what a name is when the pointer rests on it: its declaration, and
-  the file and line that has it.
+  the file and line that has it. On a function that is part of Beacon, such
+  as `sin`, and on what every entity has, such as `@s.position`, it shows
+  what the function takes and gives, or the type.
 - Completes names: the variables and parameters that can be used at that
   place, what the file declares, the files of the project, what a file holds
-  after `game.round.`, the per-entity values after `@s.`, and the words of
-  the language.
+  after `game.round.`, the functions that are part of Beacon, such as
+  `floor` and `sin`, and the words of the language. After `@s.` it offers
+  the per-entity values and what every entity has: `position`, `yaw`,
+  `pitch`, `direction`, `scale` and `translation`. After the name of a
+  `vec3` it offers `x`, `y` and `z`.
 - Completes Minecraft commands on a line that starts with `/`: the commands
   and the words that can follow, as `players` after `scoreboard`; game
   modes, colours and other values that are one word from a list; selectors,
@@ -122,7 +127,7 @@ newer is needed:
 cd editors/vscode
 npm install
 npm run package
-code --install-extension beacon-language-0.3.0.vsix
+code --install-extension beacon-language-0.4.0.vsix
 ```
 
 The last step can also be done inside Visual Studio Code: open the Extensions

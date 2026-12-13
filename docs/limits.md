@@ -282,10 +282,8 @@ jumps to where a name is declared, says what a name is and completes names.
 - It completes the words of a Minecraft command ("Commands" above) and
   does not explain them. Inside a command, the names of a Beacon file are
   completed only in a `${...}`.
-- After a selector it offers `position`, `yaw`, `pitch`, `direction`,
-  `scale` and `translation`, and after the name of a `vec3` it offers `x`,
-  `y` and `z`. It does not
-  say what those are when the pointer is on them.
+- With the pointer on a part of a vector, such as `here.x` or
+  `@s.position.y`, it says what the whole vector is, not the part.
 - It does not rename a name everywhere, list where a name is used, or
   format a file.
 - A `.bcon` file that is not under `src/` of a project is checked on its

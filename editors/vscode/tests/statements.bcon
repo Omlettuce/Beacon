@@ -117,3 +117,49 @@ int clamp(int x) {
 #                                ^^^^^ constant.language.boolean.beacon
     return total
 }
+
+# Numbers with a point, vectors and what every entity has.
+void sway(float t, vec3 velocity) {
+    const for (float s = 0.0; s <= 1.0; s += 0.25) {
+#   ^^^^^ storage.modifier.beacon
+#         ^^^ keyword.control.beacon
+#              ^^^^^ storage.type.beacon
+#                    ^ variable.other.beacon
+#                        ^^^ constant.numeric.decimal.beacon
+#                                  ^^^ constant.numeric.decimal.beacon
+#                                            ^^^^ constant.numeric.decimal.beacon
+        /say ${s}
+    }
+    vec3 here = @s.position + @s.direction * sin(t * 2.5)
+#   ^^^^ storage.type.beacon
+#        ^^^^ variable.other.beacon
+#               ^^ variable.language.selector.beacon
+#                 ^ punctuation.accessor.beacon
+#                  ^^^^^^^^ variable.other.property.beacon
+#                                ^^^^^^^^^ variable.other.property.beacon
+#                                            ^^^ entity.name.function.beacon
+#                                                    ^^^ constant.numeric.decimal.beacon
+    @s.position.y = 70.5
+#      ^^^^^^^^ variable.other.property.beacon
+#               ^ variable.other.property.beacon
+#                 ^ keyword.operator.assignment.beacon
+#                   ^^^^ constant.numeric.decimal.beacon
+    @e[tag=part].position += velocity / 2
+#   ^^ variable.language.selector.beacon
+#      ^^^ entity.other.attribute-name.beacon
+#                ^^^^^^^^ variable.other.property.beacon
+#                         ^^ keyword.operator.assignment.beacon
+#                                       ^ constant.numeric.integer.beacon
+    float dx = here.x - lerp(0.0, length(velocity), 0.1)
+#   ^^^^^ storage.type.beacon
+#         ^^ variable.other.beacon
+#              ^^^^ variable.other.beacon
+#                   ^ variable.other.property.beacon
+#                       ^^^^ entity.name.function.beacon
+#                                 ^^^^^^ entity.name.function.beacon
+#                                                   ^^^ constant.numeric.decimal.beacon
+    @s.yaw += round(dx) + abs(-1)
+#      ^^^ variable.other.property.beacon
+#             ^^^^^ entity.name.function.beacon
+#                         ^^^ entity.name.function.beacon
+}

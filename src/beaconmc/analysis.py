@@ -1845,7 +1845,9 @@ class _Checker:
         It is worked out now when its argument is known while building.
         """
         name = call.parts[0]
-        self._use(call.name_span, None, "a function that is part of Beacon", BUILT_IN_FUNCTIONS[name])
+        self._use(
+            call.name_span, None, "a function that is part of Beacon", BUILT_IN_FUNCTIONS[name]
+        )
         arguments = [self._expression(argument) for argument in call.arguments]
         takes = _ARGUMENT_COUNTS.get(name, 1)
         if len(arguments) != takes:

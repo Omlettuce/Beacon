@@ -1358,3 +1358,36 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   - Next in milestone 7: tests, documentation and release (7.7). Before a
     release the owner may want to run `examples/sway` and the test packs of
     the milestone in Minecraft.
+- The Visual Studio Code extension was brought up to date with milestone 7
+  on 2026-12-13, when the owner asked whether it was.
+  - Found: the grammar on the branch already coloured `float`, `vec3` and
+    numbers with a point, and the language server completed the new names.
+    Hover showed nothing on a function that is part of Beacon, such as
+    `sin`, or on `@s.position` and the other values every entity has. The
+    Marketplace's public listing, read from here, has had version 0.3.0 of
+    the extension since 2026-12-11 15:53 UTC: the one that starts the
+    language server, with the grammar from before milestone 7. PyPI's
+    newest Beacon is still 0.2.0, which has no `beaconmc lsp`, so the
+    published extension tells everyone to run `pip install --upgrade
+    beaconmc`, which cannot help them yet. The entry on the language server
+    above warned of exactly that.
+  - Built: hover on such a name shows its header or its type, and says that
+    the function is part of Beacon or that every entity has the value. A
+    `Use` from the analysis has `declared` set to `None` for it, and go to
+    definition gives nothing there. The extension is version 0.4.0, since
+    the Marketplace does not take 0.3.0 again. Its README says what is
+    completed and what hover shows. One line of `docs/limits.md` said the
+    editor does not say what `position` and the rest are; it now says that
+    on `here.x` it shows the whole vector.
+  - Checked: grammar tests for vectors, what every entity has, calls of
+    functions that are part of Beacon and a `float` `const for`, and tests
+    of the analysis and the server. All tests pass under Python 3.12 on
+    Windows, with Ruff and Pyright clean, and `npm test` passes; 3.13 and
+    3.14 were not run. Tried in the real editor with a separate profile and
+    a script: the hover texts on `sin`, `floor`, `@s.position`,
+    `@s.position.y` and a declared `@s.yaw`, no definition for `sin` and
+    `@s.position`, and the scopes the editor gives `float`, `vec3`, `2.5`
+    and `70.5`.
+  - The package `beacon-language-0.4.0.vsix` was built here and installed
+    in the owner's own Visual Studio Code, in place of 0.3.0 from the
+    Marketplace. It is not on the Marketplace.

@@ -97,8 +97,11 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   and the vector functions where a name is completed, each with its header.
   After a selector it offers `position`, `yaw`, `pitch`, `direction`,
   `scale` and `translation`, and after the name of a `vec3` it offers `x`,
-  `y` and `z`. The Visual Studio
-  Code extension colours `float`, `vec3` and numbers with a point.
+  `y` and `z`. With the pointer on one of those functions it shows the same
+  header and says that the function is part of Beacon. On `@s.position` and
+  the rest it shows the type and says that every entity has the value. The
+  Visual Studio Code extension colours `float`, `vec3` and numbers with a
+  point.
 - The build checks Minecraft commands. Every line that starts with `/` is
   read against the list of commands of Minecraft 1.21.1, the one the game's
   own data generator writes, and a command the game would refuse is reported
