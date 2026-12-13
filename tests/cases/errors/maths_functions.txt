@@ -1,0 +1,174 @@
+src/main.bcon:4:25: error: `sqrt` needs a number that is not below zero, but this is -4.0
+    4 | const float ROOT = sqrt(-4.0)
+      |                         ^^^^
+  hint: A number below zero has no square root. In the game, `sqrt` gives 0 for one.
+
+src/main.bcon:5:27: error: the lowest value of this `clamp` is 10, which is above its highest value, 0
+    5 | const int KEPT = clamp(5, 10, 0)
+      |                           ^^
+  hint: `clamp(x, low, high)` keeps `x` from `low` to `high`. Swap the two values.
+
+src/main.bcon:6:20: error: this works out to 3000000.0, which does not fit in a `float`
+    6 | const float WIDE = lerp(0.0, 2000000.0, 1.5)
+      |                    ^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: A `float` holds numbers from -2147483.648 to 2147483.647, with three decimal places.
+
+src/main.bcon:7:21: error: this works out to 4000000.0, which does not fit in a `float`
+    7 | const float APART = lerp(-2000000.0, 2000000.0, 0.5)
+      |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: A `float` holds numbers from -2147483.648 to 2147483.647, with three decimal places.
+
+src/main.bcon:8:24: error: `count` is a variable, so it cannot be used in the value of a constant
+    8 | const float TURN = sin(count)
+      |                        ^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:11:15: error: `abs` takes 1 argument, but this call gives 0
+   11 |     float a = abs()
+      |               ^^^^^
+  hint: `abs(x)` is a number without its sign: `abs(-2.5)` is 2.5 and `abs(3)` is 3.
+
+src/main.bcon:12:15: error: `min` takes 2 arguments, but this call gives 1
+   12 |     float b = min(speed)
+      |               ^^^^^^^^^^
+  hint: `min(a, b)` is the smaller of two numbers: `min(3, 7)` is 3.
+
+src/main.bcon:13:15: error: `max` takes 2 arguments, but this call gives 3
+   13 |     float c = max(speed, 1.0, 2.0)
+      |               ^^^^^^^^^^^^^^^^^^^^
+  hint: `max(a, b)` is the larger of two numbers: `max(3, 7)` is 7.
+
+src/main.bcon:14:15: error: `clamp` takes 3 arguments, but this call gives 2
+   14 |     float d = clamp(speed, 0)
+      |               ^^^^^^^^^^^^^^^
+  hint: `clamp(x, low, high)` keeps a number from `low` to `high`: `clamp(15, 0, 10)` is 10 and `clamp(-3, 0, 10)` is 0.
+
+src/main.bcon:15:15: error: `lerp` takes 3 arguments, but this call gives 2
+   15 |     float e = lerp(speed, 1.0)
+      |               ^^^^^^^^^^^^^^^^
+  hint: `lerp(a, b, t)` is the number that is the share `t` of the way from `a` to `b`: `lerp(10.0, 20.0, 0.25)` is 12.5.
+
+src/main.bcon:16:15: error: `sqrt` takes 1 argument, but this call gives 2
+   16 |     float f = sqrt(speed, 2.0)
+      |               ^^^^^^^^^^^^^^^^
+  hint: `sqrt(x)` is the square root of a number: `sqrt(6.25)` is 2.5.
+
+src/main.bcon:17:15: error: `sin` takes 1 argument, but this call gives 0
+   17 |     float g = sin()
+      |               ^^^^^
+  hint: `sin(angle)` is the sine of an angle in degrees: `sin(30.0)` is 0.5.
+
+src/main.bcon:18:15: error: `cos` takes 1 argument, but this call gives 2
+   18 |     float h = cos(1.0, 2.0)
+      |               ^^^^^^^^^^^^^
+  hint: `cos(angle)` is the cosine of an angle in degrees: `cos(60.0)` is 0.5.
+
+src/main.bcon:19:15: error: `atan2` takes 2 arguments, but this call gives 1
+   19 |     float i = atan2(speed)
+      |               ^^^^^^^^^^^^
+  hint: `atan2(y, x)` is the angle, in degrees, of the direction that goes `x` along and `y` up: `atan2(1.0, 1.0)` is 45.0.
+
+src/main.bcon:23:19: error: `abs` needs a number here, but this is a `bool`
+   23 |     float a = abs(ready)
+      |                   ^^^^^
+  hint: `abs(x)` is a number without its sign: `abs(-2.5)` is 2.5 and `abs(3)` is 3.
+
+src/main.bcon:24:26: error: `min` needs a number here, but this is a `bool`
+   24 |     float b = min(speed, ready)
+      |                          ^^^^^
+  hint: `min(a, b)` is the smaller of two numbers: `min(3, 7)` is 3.
+
+src/main.bcon:25:20: error: `sqrt` needs a number here, but this is a `string`
+   25 |     float c = sqrt("four")
+      |                    ^^^^^^
+  hint: `sqrt(x)` is the square root of a number: `sqrt(6.25)` is 2.5.
+
+src/main.bcon:26:19: error: `sin` needs a number here, but this is a `bool`
+   26 |     float d = sin(ready)
+      |                   ^^^^^
+  hint: `sin(angle)` is the sine of an angle in degrees: `sin(30.0)` is 0.5.
+
+src/main.bcon:27:21: error: `atan2` needs a number here, but this is a `bool`
+   27 |     float e = atan2(ready, "one")
+      |                     ^^^^^
+  hint: `atan2(y, x)` is the angle, in degrees, of the direction that goes `x` along and `y` up: `atan2(1.0, 1.0)` is 45.0.
+
+src/main.bcon:27:28: error: `atan2` needs a number here, but this is a `string`
+   27 |     float e = atan2(ready, "one")
+      |                            ^^^^^
+  hint: `atan2(y, x)` is the angle, in degrees, of the direction that goes `x` along and `y` up: `atan2(1.0, 1.0)` is 45.0.
+
+src/main.bcon:28:28: error: `clamp` needs a number here, but this is a `bool`
+   28 |     float f = clamp(speed, false, 1.0)
+      |                            ^^^^^
+  hint: `clamp(x, low, high)` keeps a number from `low` to `high`: `clamp(15, 0, 10)` is 10 and `clamp(-3, 0, 10)` is 0.
+
+src/main.bcon:29:30: error: `lerp` needs a number here, but this is a `bool`
+   29 |     float g = lerp(1.0, 2.0, ready)
+      |                              ^^^^^
+  hint: `lerp(a, b, t)` is the number that is the share `t` of the way from `a` to `b`: `lerp(10.0, 20.0, 0.25)` is 12.5.
+
+src/main.bcon:30:19: error: there is no variable called `missing` here
+   30 |     float h = max(missing, 1.0)
+      |                   ^^^^^^^
+  hint: Check the spelling, or declare it first, as in `int missing = 0`.
+
+src/main.bcon:34:13: error: `a` is an `int`, but this value is a `float`
+   34 |     int a = min(count, 1.5)
+      |             ^^^^^^^^^^^^^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:35:13: error: `b` is an `int`, but this value is a `float`
+   35 |     int b = sqrt(count)
+      |             ^^^^^^^^^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:36:13: error: `c` is an `int`, but this value is a `float`
+   36 |     int c = abs(speed)
+      |             ^^^^^^^^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:37:20: warning: this division is done on whole numbers, so it rounds down before it becomes a `float`
+   37 |     float d = sqrt(count / 2)
+      |                    ^^^^^^^^^
+  hint: Dividing one `int` by another gives an `int`, rounded down. To keep the decimal places, make one side a `float` first, as in `float(a) / b`. If rounding down is what you want, write `float(a / b)` and this warning goes away.
+
+src/main.bcon:40:14: error: `e` is a `bool`, but this value is a `float`
+   40 |     bool e = cos(speed)
+      |              ^^^^^^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:44:5: error: `sqrt` gives a value, and this line does nothing with it
+   44 |     sqrt(speed)
+      |     ^^^^^^^^^^^
+  hint: Store the value or use it, as in `float result = sqrt(...)`.
+
+src/main.bcon:45:5: error: `min` gives a value, and this line does nothing with it
+   45 |     min(count, 2)
+      |     ^^^^^^^^^^^^^
+  hint: Store the value or use it, as in `int result = min(...)`.
+
+src/main.bcon:46:5: error: `abs` gives a value, and this line does nothing with it
+   46 |     abs(speed)
+      |     ^^^^^^^^^^
+  hint: Store the value or use it, as in `float result = abs(...)`.
+
+src/main.bcon:50:20: error: `sqrt` needs a number that is not below zero, but this is -0.001
+   50 |     float a = sqrt(-0.001)
+      |                    ^^^^^^
+  hint: A number below zero has no square root. In the game, `sqrt` gives 0 for one.
+
+src/main.bcon:51:28: error: the lowest value of this `clamp` is 2.0, which is above its highest value, 1.0
+   51 |     float b = clamp(speed, 2.0, 1.0)
+      |                            ^^^
+  hint: `clamp(x, low, high)` keeps `x` from `low` to `high`. Swap the two values.
+
+src/main.bcon:52:26: error: the lowest value of this `clamp` is 5, which is above its highest value, 2
+   52 |     int c = clamp(count, 5, 1 + 1)
+      |                          ^
+  hint: `clamp(x, low, high)` keeps `x` from `low` to `high`. Swap the two values.
+
+src/main.bcon:55:24: error: `sqrt` needs a number that is not below zero, but this is -1.0, in the copy where `i` is -1
+   55 |         float r = sqrt(i)
+      |                        ^
+  hint: A number below zero has no square root. In the game, `sqrt` gives 0 for one.

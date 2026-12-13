@@ -1,0 +1,60 @@
+float speed = 2.5
+int count = 3
+bool ready = true
+const float ROOT = sqrt(-4.0)
+const int KEPT = clamp(5, 10, 0)
+const float WIDE = lerp(0.0, 2000000.0, 1.5)
+const float APART = lerp(-2000000.0, 2000000.0, 0.5)
+const float TURN = sin(count)
+
+void counts() {
+    float a = abs()
+    float b = min(speed)
+    float c = max(speed, 1.0, 2.0)
+    float d = clamp(speed, 0)
+    float e = lerp(speed, 1.0)
+    float f = sqrt(speed, 2.0)
+    float g = sin()
+    float h = cos(1.0, 2.0)
+    float i = atan2(speed)
+}
+
+void kinds() {
+    float a = abs(ready)
+    float b = min(speed, ready)
+    float c = sqrt("four")
+    float d = sin(ready)
+    float e = atan2(ready, "one")
+    float f = clamp(speed, false, 1.0)
+    float g = lerp(1.0, 2.0, ready)
+    float h = max(missing, 1.0)
+}
+
+void types() {
+    int a = min(count, 1.5)
+    int b = sqrt(count)
+    int c = abs(speed)
+    float d = sqrt(count / 2)
+    int fine = clamp(count, 0, 10)
+    float also_fine = max(count, 2)
+    bool e = cos(speed)
+}
+
+void unused() {
+    sqrt(speed)
+    min(count, 2)
+    abs(speed)
+}
+
+void values() {
+    float a = sqrt(-0.001)
+    float b = clamp(speed, 2.0, 1.0)
+    int c = clamp(count, 5, 1 + 1)
+    float fine = clamp(speed, count, 1.0)
+    const for (int i = -1; i < 2; i += 1) {
+        float r = sqrt(i)
+    }
+    const if (false) {
+        float never = sqrt(-1.0)
+    }
+}

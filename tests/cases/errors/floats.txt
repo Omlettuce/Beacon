@@ -1,0 +1,221 @@
+src/main.bcon:2:13: error: `whole` is an `int`, but its starting value is a `float`
+    2 | int whole = 1.5
+      |             ^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:3:13: error: this works out to 3000000.0, which does not fit in a `float`
+    3 | float big = 3000000
+      |             ^^^^^^^
+  hint: A `float` holds numbers from -2147483.648 to 2147483.647, with three decimal places.
+
+src/main.bcon:4:23: error: this works out to 4000000.0, which does not fit in a `float`
+    4 | const float TOO_BIG = 2000000.0 * 2
+      |                       ^^^^^^^^^^^^^
+  hint: A `float` holds numbers from -2147483.648 to 2147483.647, with three decimal places.
+
+src/main.bcon:5:19: error: `COUNT` is an `int`, but its value is a `float`
+    5 | const int COUNT = 2.5
+      |                   ^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:6:26: error: this divides by zero
+    6 | const float NONE = 1.0 / 0.0
+      |                          ^^^
+
+src/main.bcon:7:15: warning: this division is done on whole numbers, so it rounds down before it becomes a `float`
+    7 | float third = 1 / 3
+      |               ^^^^^
+  hint: Dividing one `int` by another gives an `int`, rounded down. To keep the decimal places, make one side a `float` first, as in `float(a) / b`. If rounding down is what you want, write `float(a / b)` and this warning goes away.
+
+src/main.bcon:9:1: error: `hits` is a `float`, so it cannot track `deathCount`
+    9 | entity float hits tracks deathCount
+      | ^^^^^^^^^^^^^^^^^
+  hint: Minecraft counts a criterion in whole numbers, and a `float` is held as its number of thousandths. Declare it as `entity int hits tracks deathCount`, and write `float(@s.hits)` where a `float` is needed.
+
+src/main.bcon:12:12: error: `rounded` returns an `int`, but this value is a `float`
+   12 |     return x
+      |            ^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:19:15: error: a `float` keeps 3 decimal places, and this number has more
+   19 |     float a = 0.12345
+      |               ^^^^^^^
+  hint: The nearest it can hold is `0.123`.
+
+src/main.bcon:20:15: error: a `float` keeps 3 decimal places, and this number has more
+   20 |     float b = -0.0004
+      |               ^^^^^^^
+  hint: The nearest it can hold is `0.0`.
+
+src/main.bcon:21:15: error: this number is too big for a `float`
+   21 |     float c = 2147483.648
+      |               ^^^^^^^^^^^
+  hint: A `float` holds numbers from -2147483.648 to 2147483.647, with three decimal places.
+
+src/main.bcon:22:15: error: this number is too big for a `float`
+   22 |     float d = -2147483.649
+      |               ^^^^^^^^^^^^
+  hint: A `float` holds numbers from -2147483.648 to 2147483.647, with three decimal places.
+
+src/main.bcon:23:15: error: expected a value, not `1.2.3`
+   23 |     float e = 1.2.3
+      |               ^^^^^
+  hint: A number with a decimal point is digits, one point and digits again, as in `0.5`. Nothing follows it.
+
+src/main.bcon:24:15: error: expected a value, not `0.5f`
+   24 |     float f = 0.5f
+      |               ^^^^
+  hint: A number with a decimal point is digits, one point and digits again, as in `0.5`. Nothing follows it.
+
+src/main.bcon:25:15: error: expected a value, not `.`
+   25 |     float g = .5
+      |               ^
+  hint: A number with a decimal point has a digit on both sides of the point: write `0.5`, not `.5`.
+
+src/main.bcon:26:16: error: expected the end of the line, not `.`
+   26 |     float h = 5.
+      |                ^
+  hint: A number with a decimal point has a digit on both sides of the point: write `5.0`, not `5.`.
+
+src/main.bcon:27:16: error: expected a value, not `.`
+   27 |     float i = -.25
+      |                ^
+  hint: A number with a decimal point has a digit on both sides of the point: write `0.25`, not `.25`.
+
+src/main.bcon:33:13: error: `n` is an `int`, but this value is a `float`
+   33 |     int n = speed
+      |             ^^^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:34:9: error: `n` is an `int`, but this value is a `float`
+   34 |     n = speed * 2
+      |         ^^^^^^^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:35:10: error: `n` is an `int`, but this value is a `float`
+   35 |     n += 0.5
+      |          ^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:36:9: error: `int(...)` does not turn a value into an `int`
+   36 |     n = int(speed)
+      |         ^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:37:14: error: `bool(...)` does not turn a value into a `bool`
+   37 |     bool b = bool(speed)
+      |              ^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:38:11: error: the argument for `n` must be an `int`, but this is a `float`
+   38 |     takes(speed)
+      |           ^^^^^
+  hint: `takes` is declared as `void takes(int n)`. To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:39:18: warning: this division is done on whole numbers, so it rounds down before it becomes a `float`
+   39 |     float half = n / 2
+      |                  ^^^^^
+  hint: Dividing one `int` by another gives an `int`, rounded down. To keep the decimal places, make one side a `float` first, as in `float(a) / b`. If rounding down is what you want, write `float(a / b)` and this warning goes away.
+
+src/main.bcon:42:25: warning: this division is done on whole numbers, so it rounds down before it becomes a `float`
+   42 |     float sum = speed + n / 2
+      |                         ^^^^^
+  hint: Dividing one `int` by another gives an `int`, rounded down. To keep the decimal places, make one side a `float` first, as in `float(a) / b`. If rounding down is what you want, write `float(a / b)` and this warning goes away.
+
+src/main.bcon:46:19: error: `floor` rounds a `float`, but this is an `int`
+   46 |     int n = floor(3)
+      |                   ^
+  hint: An `int` is a whole number already, so there is nothing to round.
+
+src/main.bcon:47:15: error: `round` rounds a `float`, but this is an `int`
+   47 |     n = round(n / 2)
+      |               ^^^^^
+  hint: Dividing one `int` by another gives an `int`, rounded down. To keep the decimal places, make one side a `float` first, as in `float(a) / b`.
+
+src/main.bcon:48:14: error: `ceil` rounds a `float`, but this is a `bool`
+   48 |     n = ceil(true)
+      |              ^^^^
+  hint: `ceil(x)` rounds a `float` up to an `int`: `ceil(2.1)` is 3 and `ceil(-2.1)` is -2.
+
+src/main.bcon:49:9: error: `floor` takes 1 argument, but this call gives 2
+   49 |     n = floor(speed, 1)
+      |         ^^^^^^^^^^^^^^^
+  hint: `floor(x)` rounds a `float` down to an `int`: `floor(2.7)` is 2 and `floor(-2.7)` is -3.
+
+src/main.bcon:50:9: error: `floor` takes 1 argument, but this call gives 0
+   50 |     n = floor()
+      |         ^^^^^^^
+  hint: `floor(x)` rounds a `float` down to an `int`: `floor(2.7)` is 2 and `floor(-2.7)` is -3.
+
+src/main.bcon:51:21: error: `float` needs a number, but this is a `bool`
+   51 |     float f = float(true)
+      |                     ^^^^
+  hint: `float(n)` makes a `float` of an `int`: `float(3)` is 3.0.
+
+src/main.bcon:52:5: error: `floor` gives a value, and this line does nothing with it
+   52 |     floor(speed)
+      |     ^^^^^^^^^^^^
+  hint: Store the value or use it, as in `int result = floor(...)`.
+
+src/main.bcon:53:10: error: expected the name of a variable after `float`, not `(`
+   53 |     float(n)
+      |          ^
+  hint: A variable is written `float name = 0.0`.
+
+src/main.bcon:57:5: error: `@e[tag=a]` can match several entities, so `*=` by this value cannot be done for all of them at once
+   57 |     @e[tag=a].reach *= speed
+      |     ^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: This takes more than one command for each entity. Do it inside an `as` block, where `@s` is one entity at a time. For example: `as @e[tag=a] { @s.reach *= ... }`. Multiplying or dividing by a whole number works for several entities at once.
+
+src/main.bcon:58:5: error: `@e[tag=a]` can match several entities, so `/=` by this value cannot be done for all of them at once
+   58 |     @e[tag=a].reach /= 1.5
+      |     ^^^^^^^^^^^^^^^^^^^^^^
+  hint: This takes more than one command for each entity. Do it inside an `as` block, where `@s` is one entity at a time. For example: `as @e[tag=a] { @s.reach /= ... }`. Multiplying or dividing by a whole number works for several entities at once.
+
+src/main.bcon:61:21: error: a `float` cannot be divided by a number this big
+   61 |     speed = speed / 300000.001
+      |                     ^^^^^^^^^^
+  hint: Dividing by a number with decimal places is exact from -214748.364 to 214748.364. Dividing by a whole number has no such limit.
+
+src/main.bcon:62:14: error: a `float` cannot be divided by a number this big
+   62 |     speed /= 300000.001
+      |              ^^^^^^^^^^
+  hint: Dividing by a number with decimal places is exact from -214748.364 to 214748.364. Dividing by a whole number has no such limit.
+
+src/main.bcon:67:9: error: the condition of an `if` must be a `bool`, but this is a `float`
+   67 |     if (speed) {
+      |         ^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:69:14: error: `&&` needs a `bool` on both sides, but the left side is a `float`
+   69 |     bool b = speed && true
+      |              ^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:70:15: error: `!` needs a `bool`, but this is a `float`
+   70 |     bool c = !speed
+      |               ^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:71:20: error: `==` compares two values of the same type, but the left side is a `float` and the right side is a `bool`
+   71 |     bool d = speed == true
+      |                    ^^
+
+src/main.bcon:72:14: error: `+=` needs a number, but this value is a `bool`
+   72 |     speed += true
+      |              ^^^^
+
+src/main.bcon:76:39: error: `i` is an `int`, but this value is a `float`
+   76 |     const for (int i = 0; i < 3; i += 0.5) {
+      |                                       ^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:78:24: error: `i` is an `int`, but this value is a `float`
+   78 |     const for (int i = 0.0; i < 3; i += 1) {
+      |                        ^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:80:46: error: this works out to 4294966.0, which does not fit in a `float`, in the copy where `t` is 2147483.0
+   80 |     const for (float t = 2147483.0; t > 0.0; t *= 2.0) {
+      |                                              ^^^^^^^^
+  hint: A `float` holds numbers from -2147483.648 to 2147483.647, with three decimal places.

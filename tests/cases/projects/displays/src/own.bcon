@@ -1,0 +1,7 @@
+# A value that this file declares comes before what every entity has.
+entity vec3 scale
+
+void kept() {
+    @s.scale = vec3(1.0, 2.0, 3.0)
+    @s.scale *= 2
+}

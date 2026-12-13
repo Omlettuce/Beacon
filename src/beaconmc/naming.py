@@ -12,7 +12,7 @@ _FOLDER_NAME = re.compile(r"[a-z0-9_.-]+(/[a-z0-9_.-]+)*")
 PATH_NAME_RULE = "use `a-z`, `0-9` and `_`, and start with a letter"
 VALUE_NAME_RULE = "use letters, digits and `_`, and start with a letter"
 
-TYPE_WORDS = frozenset({"int", "bool", "string"})
+TYPE_WORDS = frozenset({"int", "float", "bool", "string", "vec3"})
 
 # The words that start a context block or a move. They are Minecraft's `execute` modifiers.
 MODIFIER_WORDS = frozenset(
@@ -45,8 +45,10 @@ RESERVED_WORDS = (
 
 _WORD_USES = {
     "int": "is a type",
+    "float": "is a type",
     "bool": "is a type",
     "string": "is the type of text, which only a constant can hold",
+    "vec3": "is the type of three numbers kept together, such as a position",
     "void": "starts a function that gives no value",
     "true": "is a value",
     "false": "is a value",
@@ -77,6 +79,48 @@ def reserved_word_use(word: str) -> str:
 
 
 # A value that tracks one of these cannot be written to: Minecraft itself keeps it.
+# The functions that are part of Beacon, with the header each would have if it
+# were declared. Apart from `float` and `vec3`, which are types, their names
+# are not reserved: a function a file declares under one of these names is
+# the one that a call in that file means. `abs`, `min`, `max` and `clamp`
+# give an `int` when every argument is one, and `lerp` takes two vectors too.
+BUILT_IN_FUNCTIONS = {
+    "floor": "int floor(float x)",
+    "round": "int round(float x)",
+    "ceil": "int ceil(float x)",
+    "float": "float float(int n)",
+    "abs": "float abs(float x)",
+    "min": "float min(float a, float b)",
+    "max": "float max(float a, float b)",
+    "clamp": "float clamp(float x, float low, float high)",
+    "lerp": "float lerp(float a, float b, float t)",
+    "sqrt": "float sqrt(float x)",
+    "sin": "float sin(float degrees)",
+    "cos": "float cos(float degrees)",
+    "atan2": "float atan2(float y, float x)",
+    "vec3": "vec3 vec3(float x, float y, float z)",
+    "dot": "float dot(vec3 a, vec3 b)",
+    "cross": "vec3 cross(vec3 a, vec3 b)",
+    "length": "float length(vec3 v)",
+    "normalize": "vec3 normalize(vec3 v)",
+}
+
+# What every entity has, read and set after a selector as a per-entity value
+# is: `@s.position`. The last two are the size and the offset of a display
+# entity. A per-entity value that a file declares under one of these names
+# is the one that the name means in that file.
+ENTITY_FACTS = {
+    "position": "vec3 position",
+    "yaw": "float yaw",
+    "pitch": "float pitch",
+    "direction": "vec3 direction",
+    "scale": "vec3 scale",
+    "translation": "vec3 translation",
+}
+
+VECTOR_PARTS = ("x", "y", "z")
+"""The names of the three parts of a `vec3`, in order."""
+
 READ_ONLY_CRITERIA = frozenset({"health", "xp", "level", "food", "air", "armor"})
 
 

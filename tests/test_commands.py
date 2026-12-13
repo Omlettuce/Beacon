@@ -31,6 +31,7 @@ from beaconmc.ir import (
     Operation,
     Program,
     RawCommand,
+    ReadData,
     Return,
     ScoreCompare,
     ScoreMatches,
@@ -84,6 +85,18 @@ def is_positive(score: Slot | EntityScore) -> Condition:
             "scoreboard players operation #main:x demo.vars %= #-1 demo.vars",
         ),
         (
+            Operation(X, "<", Constant(20)),
+            "scoreboard players operation #main:x demo.vars < #20 demo.vars",
+        ),
+        (
+            Operation(X, ">", Y),
+            "scoreboard players operation #main:x demo.vars > #main:f.y demo.vars",
+        ),
+        (
+            Operation(X, "><", Y),
+            "scoreboard players operation #main:x demo.vars >< #main:f.y demo.vars",
+        ),
+        (
             Operation(COOLDOWN, "-=", PIGS),
             "scoreboard players operation @s demo.main.cooldown "
             "-= @e[type=pig,limit=1] demo.game.mobs.age",
@@ -130,6 +143,22 @@ def is_positive(score: Slot | EntityScore) -> Condition:
         (
             StoreMacroArgument(0, X),
             "execute store result storage demo:_beacon macro.v0 int 1 "
+            "run scoreboard players get #main:x demo.vars",
+        ),
+        (
+            # Where an entity is, as the score of a `float`: the game rounds down.
+            ReadData(X, "@s", "Pos[0]", 1000),
+            "execute store result score #main:x demo.vars run data get entity @s Pos[0] 1000",
+        ),
+        (
+            ReadData(COOLDOWN, "@e[tag=goal,limit=1]", "Rotation[1]", 1000),
+            "execute store result score @s demo.main.cooldown "
+            "run data get entity @e[tag=goal,limit=1] Rotation[1] 1000",
+        ),
+        (
+            # A `float` is stored as a decimal number: its score divided by 1000.
+            StoreMacroArgument(1, X, decimal=True),
+            "execute store result storage demo:_beacon macro.v1 double 0.001 "
             "run scoreboard players get #main:x demo.vars",
         ),
         (
@@ -228,6 +257,11 @@ TAGGED = EntityScore(Template(("@e[tag=t", 0, ",limit=1]")), "demo.main.cooldown
             "$execute store success score #main:f.y demo.vars if entity @e[distance=..$(v0)]",
         ),
         (
+            ReadData(X, Template(("@e[tag=t", 0, ",limit=1]")), "Pos[2]", 1000),
+            "$execute store result score #main:x demo.vars "
+            "run data get entity @e[tag=t$(v0),limit=1] Pos[2] 1000",
+        ),
+        (
             Execute(
                 (Modifiers(Template(("as @e[tag=t", 0, "] positioned ~ ~", 1, " ~"))),), Call(GO)
             ),
@@ -277,6 +311,11 @@ NEEDS: list[tuple[Instruction, set[str]]] = [
     (Return(Set(X, 1)), {"commands", "return", "return_run"}),
     (Execute((is_positive(X),), Return(Call(GO))), {"commands", "return", "return_run"}),
     (StoreMacroArgument(0, X), {"commands", "storage"}),
+    (ReadData(X, "@s", "Pos[0]", 1000), {"commands", "data"}),
+    (
+        ReadData(X, Template(("@e[tag=t", 0, ",limit=1]")), "Pos[0]", 1000),
+        {"commands", "data", "macros"},
+    ),
     (MacroCall(MACRO), {"commands", "macros"}),
     (MacroCommand(("say ", 0)), {"commands", "macros"}),
     # A header with a value from the game makes its line a macro line.

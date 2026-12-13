@@ -1,0 +1,5 @@
+{
+    "condition": "minecraft:location_check",
+    "predicate": {"position": {"y": {"min": 1}}},
+    "offset": [-0.5, 1.25, -0.25]
+}

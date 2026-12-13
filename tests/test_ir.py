@@ -25,6 +25,7 @@ from beaconmc.ir import (
     Origin,
     Program,
     RawCommand,
+    ReadData,
     Return,
     ScoreCompare,
     ScoreMatches,
@@ -109,7 +110,13 @@ def test_names() -> None:
         ),
         (Return(None), "return"),
         (Return(Set(X, 0)), "return after set #main:x 0"),
+        (ReadData(X, "@s", "Pos[0]", 1000), "#main:x = data @s Pos[0] * 1000"),
+        (
+            ReadData(COOLDOWN, Template(("@e[tag=t", 0, ",limit=1]")), "Rotation[1]", 1000),
+            "@s.demo.main.cooldown = data @e[tag=t<0>,limit=1] Rotation[1] * 1000",
+        ),
         (StoreMacroArgument(1, X), "argument 1 = #main:x"),
+        (StoreMacroArgument(1, X, decimal=True), "argument 1 = #main:x as float"),
         (MacroCall(MACRO), "call macro demo:_beacon/main/go/macro-0"),
         (MacroCommand(("say ", 0, " of ", 1)), "macro say <0> of <1>"),
         (AddObjective("demo.vars", "dummy"), "objective demo.vars dummy"),
@@ -182,6 +189,8 @@ def test_operands_are_the_scores_an_instruction_uses_itself() -> None:
         Constant(5),
     ]
     assert list(operands(StoreMacroArgument(0, Y))) == [Y]
+    # The score that takes the number. What is read is not a score.
+    assert list(operands(ReadData(Y, "@s", "Pos[0]", 1000))) == [Y]
     assert list(operands(Call(GO))) == []
     assert list(operands(RawCommand("say hi"))) == []
 
@@ -230,6 +239,8 @@ WRONG_TARGET = cast("Slot", Constant(2))
         ((Add(WRONG_TARGET, 1),), "`add 2 1`: a constant cannot be written to"),
         ((Operation(X, "**=", Y),), "`#main:x **= #main:f.y`: `**=` is not an operation"),
         ((Operation(WRONG_TARGET, "=", X),), "`2 = #main:x`: a constant cannot be written to"),
+        # A swap writes to both of its scores.
+        ((Operation(X, "><", WRONG_TARGET),), "`#main:x >< 2`: a constant cannot be written to"),
         (
             (StoreCondition(Y, Condition(False, ScoreMatches(X, 5, 1))),),
             "`#main:f.y = if #main:x in 5..1`: the range 5..1 is not a range of scores",
@@ -275,6 +286,22 @@ WRONG_TARGET = cast("Slot", Constant(2))
             "only setup may run `objective demo.more dummy`",
         ),
         ((DefineConstant(7),), "only setup may run `constant 7`"),
+        (
+            (ReadData(X, " ", "Pos[0]", 1000),),
+            "`#main:x = data   Pos[0] * 1000`: reading data needs an entity and a path",
+        ),
+        (
+            (ReadData(X, "@s", "", 1000),),
+            "`#main:x = data @s  * 1000`: reading data needs an entity and a path",
+        ),
+        (
+            (ReadData(X, "@s", "Pos[0]", 0),),
+            "`#main:x = data @s Pos[0] * 0`: the scale has to be 1 or more",
+        ),
+        (
+            (ReadData(EntityScore("@s", "demo.main.unknown"), "@s", "Pos[0]", 1000),),
+            "setup does not create objective demo.main.unknown",
+        ),
         ((Operation(X, "+=", Constant(9)),), "setup does not define constant 9"),
         (
             (Set(EntityScore("@s", "demo.main.unknown"), 1),),
@@ -396,6 +423,9 @@ def test_the_text_and_the_arguments_of_an_instruction() -> None:
     assert list(texts(RawCommand("say hi"))) == ["say hi"]
     assert list(texts(MacroCommand(("say ", 0)))) == [Template(("say ", 0))]
     assert list(texts(StoreMacroArgument(0, COOLDOWN))) == ["@s"]
+    # The entity that is read, then the one whose score takes the number.
+    assert list(texts(ReadData(COOLDOWN, TAGGED, "Pos[0]", 1000))) == [TAGGED, "@s"]
+    assert list(texts(ReadData(X, "@p", "Pos[0]", 1000))) == ["@p"]
     assert list(texts(Call(GO))) == []
     # The arguments count what is inside an instruction too.
     assert arguments(nested) == {0, 1}

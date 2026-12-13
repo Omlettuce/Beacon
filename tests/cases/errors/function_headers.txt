@@ -28,7 +28,7 @@ src/main.bcon:18:17: error: expected a parameter, or `)`, not `{`
       |                 ^
   hint: A parameter is written with its type first, as in `int speed`.
 
-src/main.bcon:21:14: error: expected the type of the parameter, `int` or `bool`, not `speed`
+src/main.bcon:21:14: error: expected the type of the parameter: `int`, `float`, `bool` or `vec3`, not `speed`
    21 | void no_type(speed) {
       |              ^^^^^
   hint: A parameter is written with its type first, as in `int speed`.

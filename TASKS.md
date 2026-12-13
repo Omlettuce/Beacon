@@ -334,23 +334,31 @@ in `PLAN.md`.
 
 ## Milestone 7: Maths for animation
 
-- [ ] **7.1 Design the decimal type** (owner) (needs 4.10)
-  - [ ] 7.1.1 Scale factor, range and overflow behaviour
-  - [ ] 7.1.2 Literal syntax and conversion to and from `int`
-- [ ] **7.2 Decimal type in the checker and lowering** (needs 7.1, 3.7, 3.10)
-  - [ ] 7.2.1 Addition, subtraction and comparison
-  - [ ] 7.2.2 Multiplication and division with rescaling
-- [ ] **7.3 Inserting decimals into commands as real decimal numbers** (needs 7.2, 3.16)
-- [ ] **7.4 Maths functions** (needs 7.2, 5.3)
-  - [ ] 7.4.1 `abs`, `min`, `max`, `clamp`, `lerp`
-  - [ ] 7.4.2 `sqrt`
-  - [ ] 7.4.3 `sin`, `cos`, `atan2`
-- [ ] **7.5 Vectors** (needs 7.3, 7.4)
-  - [ ] 7.5.1 A three-part vector type with add, subtract, scale, dot, cross, length, normalise
-  - [ ] 7.5.2 Reading an entity's position and rotation into a vector
-  - [ ] 7.5.3 Applying a vector back to an entity
-- [ ] **7.6 Display-entity helpers and a procedural animation example** (needs 7.5)
-  - [ ] 7.6.1 Measure how many commands the example runs per tick
+What was decided in 7.1 is under "Settled for milestone 7" in `PLAN.md`. The
+type is called `float`. Tasks 7.2 to 7.6 are built and tested, and nothing
+of them has been run in Minecraft: the last four "Status" entries of
+`PLAN.md` say what was checked instead. The owner's decisions for the maths
+functions (7.4), vectors (7.5) and display entities (7.6) are in the same
+section of `PLAN.md`. The vector type is called `vec3`, and the example of
+7.6 is `examples/sway`.
+
+- [x] **7.1 Design the decimal type** (owner) (needs 4.10)
+  - [x] 7.1.1 Scale factor, range and overflow behaviour
+  - [x] 7.1.2 Literal syntax and conversion to and from `int`
+- [x] **7.2 Decimal type in the checker and lowering** (needs 7.1, 3.7, 3.10)
+  - [x] 7.2.1 Addition, subtraction and comparison
+  - [x] 7.2.2 Multiplication and division with rescaling
+- [x] **7.3 Inserting decimals into commands as real decimal numbers** (needs 7.2, 3.16)
+- [x] **7.4 Maths functions** (needs 7.2, 5.3)
+  - [x] 7.4.1 `abs`, `min`, `max`, `clamp`, `lerp`
+  - [x] 7.4.2 `sqrt`
+  - [x] 7.4.3 `sin`, `cos`, `atan2`
+- [x] **7.5 Vectors** (needs 7.3, 7.4)
+  - [x] 7.5.1 A three-part vector type with add, subtract, scale, dot, cross, length, normalise
+  - [x] 7.5.2 Reading an entity's position and rotation into a vector
+  - [x] 7.5.3 Applying a vector back to an entity
+- [x] **7.6 Display-entity helpers and a procedural animation example** (needs 7.5)
+  - [x] 7.6.1 Measure how many commands the example runs per tick
 - [ ] **7.7 Tests, documentation and release** (needs 7.6)
 
 ## Milestone 8: More versions

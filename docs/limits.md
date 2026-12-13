@@ -14,11 +14,8 @@ cannot do, and what to do instead where there is something.
 
 ## Values
 
-- **`int` and `bool` are the only types of value in the game.** There are no
-  decimal numbers, no lists and no positions, and no text that changes while
-  the game runs.
-  - For a decimal, keep the number in a smaller unit: ticks in place of
-    seconds, hundredths of a block in place of blocks.
+- **`int`, `float`, `bool` and `vec3` are the only types of value in the
+  game.** There are no lists, and no text that changes while the game runs.
   - Text is fixed when the pack is built. A `string` constant holds it, and
     `${...}` writes it into a command. A variable, a per-entity value and a
     parameter cannot be a `string`, and a function cannot give one back.
@@ -28,13 +25,101 @@ cannot do, and what to do instead where there is something.
   2147483647. In the game, a result outside that range wraps round.
 - **`/` and `%` round down**, as Minecraft's own scoreboard division does.
   `-7 / 2` is `-4`.
+- **A `float` has three decimal places** and goes from -2147483.648 to
+  2147483.647. It is a score that holds the number of thousandths. A number
+  written with more decimal places is a build error, and a result is
+  rounded down to the third place: `1.0 / 3` is `0.333`.
+- **Dividing by a `float` from the game is right up to 214748.364** either
+  way. Beyond that the answer is wrong and nothing reports it. Dividing by
+  a whole number has no such limit.
+- **Multiplying and dividing two `float`s from the game cost 13 and 19
+  commands.** By a whole number it is one command, and by a fixed number
+  such as `1.5` it is seven. Section 19 of [the guide](guide.md) has the
+  table.
+- **`*=` and `/=` on a `float` of several entities at once work only when
+  they are one command**, as in `@a.reach *= 2`. For any other number, use
+  an `as` block and change `@s` inside it.
+- **A `float` from the game is put into a command as Minecraft writes it**:
+  `.3` for 0.3, and for some numbers a tail of digits, as in
+  `4.068000000000001`. Commands read both as the same number. In text a
+  player reads they show, so round what you show: `${round(x)}`.
+- **The maths functions are close, not exact.** `sqrt` is within 0.001,
+  `sin` and `cos` within 0.0006, and `atan2` within 0.005 of a degree. Round
+  values such as `sin(30.0)` and `sqrt(6.25)` are exact.
+- **`sqrt`, `sin`, `cos` and `atan2` take many commands**: 32, 19, 19 and 40
+  for each use. In a function that runs every tick for many entities that
+  adds up. Work a value out once and keep it in a variable when it is used
+  again.
+- **`sqrt` of a number below zero gives 0 in the game.** When the number is
+  known while building, it is a build error.
+- **A sum inside a maths function can leave the range of a `float`.**
+  `lerp(a, b, t)` works out `b - a`, and `sqrt(x * x + y * y)` works out
+  two squares, so `x` and `y` have to stay below about 1000 for that one.
+  Nothing stops in the game when a sum does not fit, and the result means
+  nothing.
+- **A `vec3` cannot be compared**, with `==` or with `<`. Compare a part,
+  as in `a.y < b.y`, or a length, as in `length(a - b) < 0.5`. It has no
+  `%` either, and two vectors are not multiplied with `*`: there are `dot`
+  and `cross`.
+- **A vector takes three times the commands of a `float`.** `a *= speed`
+  with a `float` from the game is 39 commands, `dot` is 44 and `cross` is
+  87. `length` is 58 and `normalize` is 57. Section 21 of
+  [the guide](guide.md) has the table.
+- **`length` is exact to 0.001 only for a vector with no part beyond
+  2000.0** either way. For a longer one it is within 8 parts in 100000: a
+  length of 10000 is within 0.8. A length beyond 2147483.647 does not fit,
+  and the number that comes out means nothing.
+- **`normalize` of a vector that is all zeros gives that vector**, which
+  has no length. Check `length(v) > 0.0` first when that matters.
+- **A vector that is written into a command as a place can land in the
+  middle of a block.** `${v}` writes a whole number without a point, and
+  Minecraft reads a whole `x` or `z` of a place as the middle of that
+  block: `tp @s 8 64 -3` goes to 8.5 64 -2.5. To put an entity at a
+  vector, write `@s.position = v`, which is exact. After a `~` or a `^` a
+  whole number is exact too.
+- **Where Minecraft wants the place of a block, it wants whole numbers.**
+  Write the parts rounded: `${floor(v.x)} ${floor(v.y)} ${floor(v.z)}`.
+- **Where an entity is and how it is turned are rounded down to three
+  decimal places when they are read.** `@s.position = @s.position` can
+  move an entity by up to a thousandth of a block.
+- **Reading `@s.direction` costs 88 commands**, because it takes two sines
+  and two cosines, and each part is within 0.002. Storing it is a `tp` and
+  costs 5, but it takes `=` and the whole vector only: write
+  `@s.direction = @s.direction + turn`, or turn by an angle with
+  `@s.yaw += 10`.
+- **`*=`, `/=` and `%=` on `position`, `yaw` and `pitch` need one entity.**
+  `=`, `+=` and `-=` work for every entity a selector finds. On `scale` and
+  `translation` everything but `=` needs one entity, because Minecraft can
+  only set them.
+- **`@s.scale` and `@s.translation` are for display entities.** On another
+  entity reading them gives 0 and storing them does nothing. The other
+  parts of a display entity's `transformation`, its two turns, have no
+  name in Beacon: change them with a `/data` command.
+- **An angle, a size or an offset can read back a thousandth low.**
+  Minecraft keeps them less exactly than a `float`, and reading rounds
+  down: a scale of 0.35 reads as 0.349. Keep a value that changes every
+  tick in a variable of your own and store it from there.
+- **How long a display entity takes to glide is set in `/summon`**, with
+  `teleport_duration` and `interpolation_duration`. Beacon has no names
+  for them.
+- **A player may land a little beside the place.** Beacon moves an entity
+  with `tp` and numbers after `~`. Minecraft moves a player by such a
+  command from where the player's own game has them, so a player who is
+  walking keeps their speed and may end up a little off. This is from how
+  Minecraft 1.21.1 is known to work and has not been tried. Other entities
+  go exactly where the vector says.
+- **Nothing of a `float`, of the maths functions, of a `vec3` or of
+  `position`, `yaw`, `pitch`, `direction`, `scale` and `translation` has
+  been run in Minecraft yet**, and neither has the example
+  `examples/sway`. The tests run their commands in a stand-in for the
+  scoreboard.
 - **Dividing by zero is not caught in the game.** Nothing stops, and the
   result means nothing.
 - **A calculation on numbers and constants alone is done while building**,
   and there it has to have an answer. `10 / 0` is a build error, and so is a
-  result that does not fit in an `int`.
-- **A constant is an `int`, a `bool` or a `string`.** It cannot hold a decimal
-  number or a list.
+  result that does not fit in an `int`, or in a `float` for a `float`.
+- **A constant is an `int`, a `float`, a `bool`, a `vec3` or a `string`.**
+  It cannot hold a list.
 - **The starting value of a variable at the top of a file cannot use the
   game.** It can be a number, `true`, `false`, a constant or a calculation on
   those. For a value that is read in the game, set the variable in an
@@ -181,7 +266,9 @@ src/main.bcon:1:1: error: `recursive` cannot be used yet
 What is planned, in this order:
 
 1. An add-on for the Origins mod.
-2. Decimal numbers, positions and maths for animation.
+2. A release of the maths for animation: decimal numbers, the maths
+   functions, vectors, and where an entity is, how it is turned and how a
+   display entity is drawn are built and not released.
 3. More Minecraft versions.
 4. Functions that may call themselves, and checking of more of each
    command.
@@ -192,8 +279,13 @@ The Visual Studio Code extension colours `.bcon` files. With Beacon
 installed it also shows the mistakes a build would report while you type,
 jumps to where a name is declared, says what a name is and completes names.
 
-- It does not complete or explain Minecraft's commands. Inside a command,
-  names are completed only in a `${...}`.
+- It completes the words of a Minecraft command ("Commands" above) and
+  does not explain them. Inside a command, the names of a Beacon file are
+  completed only in a `${...}`.
+- After a selector it offers `position`, `yaw`, `pitch`, `direction`,
+  `scale` and `translation`, and after the name of a `vec3` it offers `x`,
+  `y` and `z`. It does not
+  say what those are when the pointer is on them.
 - It does not rename a name everywhere, list where a name is used, or
   format a file.
 - A `.bcon` file that is not under `src/` of a project is checked on its

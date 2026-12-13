@@ -12,8 +12,9 @@ beaconmc build examples/hello
 
 writes the datapack into `examples/hello/build/hello/`. Each example builds
 into a folder named for its namespace, inside its `build/` folder, so the
-folder can go into a world as it is. `tail/` needs version 0.2.0 or
-newer.
+folder can go into a world as it is. `tail/` and `sway/` need a version
+newer than 0.2.0: `tail/` because its distances are `float` constants, and
+`sway/` because it uses the maths for animation of milestone 7.
 
 The language they are written in is defined in `docs/language.md`.
 
@@ -27,7 +28,8 @@ The language they are written in is defined in `docs/language.md`.
 | `maths/` | parameters, return values, calling into another file, rounding of `/` and `%` | 3 |
 | `raycast/` | a loop that moves forward every time it repeats; a tag inside a test | 3 |
 | `multifile/` | functions, variables and per-entity values reached by folder path; `break`; `!` and `\|\|` on a Minecraft test | 3 |
-| `tail/` | what is worked out while building: constants and text, `const for`, `const if`, `import`, a predicate declared with `json`, `${...}` in the header of a block; a command continued with backslashes | 5 |
+| `tail/` | what is worked out while building: constants, `float` constants and text, `const for`, `const if`, `import`, a predicate declared with `json`, `${...}` in the header of a block; a command continued with backslashes | 5 |
+| `sway/` | an animation that runs every tick: `vec3` sums, `sin` and `cos`, where a player is and how they are turned, moving and turning display entities, their size and offset, and making up for the ticks a display entity glides | 7 |
 
 ## Expected datapacks
 
@@ -39,7 +41,7 @@ what `beaconmc build` writes.
 | Example | Where its `expected/` pack came from |
 |---|---|
 | `cooldown/`, `maths/`, `raycast/` | Written by hand in milestone 1, before the compiler could build them. The compiler now builds the same commands; the one line that differs is the comment at the top of `_beacon/setup`, which was changed to the compiler's wording. |
-| `hello/`, `mixed/`, `countdown/`, `kill_counter/`, `multifile/`, `tail/` | Written by the compiler, then read through by hand against the source. |
+| `hello/`, `mixed/`, `countdown/`, `kill_counter/`, `multifile/`, `tail/`, `sway/` | Written by the compiler, then read through by hand against the source. |
 
 What has been run in Minecraft:
 
@@ -51,7 +53,9 @@ What has been run in Minecraft:
   task 3.18.2 in `TASKS.md`, ticked on 2026-12-08. The table includes the two
   lines added to the maths demo.
 - The owner ran the `tail` pack on 2026-12-11, and it behaved as the three
-  rows for it in the table below say.
+  rows for it in the table below say. Its three distances were text then
+  and are `float` constants since 2026-12-12. The pack they build is the
+  same, file for file.
 
 The naming rules the packs follow are in `docs/output.md`.
 
@@ -98,6 +102,9 @@ Each pack has its own namespace, so they can all be loaded at once.
 | tail | `/function tail:main/attach`, then walk and turn | Six small blocks in a chain behind your back: five lime, and a white one at the tip. The chain follows you and bends as you turn. |
 | tail | Sneak | The chain starts lower on your back while you sneak |
 | tail | `/function tail:main/detach` | The blocks are gone |
+| sway | `/function sway:main/attach`, then stand still | Six lime blocks in a line behind your back, each a little smaller than the one before it, swinging from side to side in a wave that runs down the line |
+| sway | Walk, run and turn | The line stays on your back and turns with you. It does not drag behind or run ahead; if it does, `AHEAD` in `src/main.bcon` is the number to change |
+| sway | `/function sway:main/detach` | The blocks are gone |
 
 If a command does nothing or shows red text, the game log (`logs/latest.log`)
 names the function and the line that failed to load.

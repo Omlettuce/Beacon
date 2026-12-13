@@ -103,3 +103,46 @@ import game.rounds as r   # a note
 #                  ^^ keyword.control.as.beacon
 #                     ^ entity.name.namespace.beacon
 #                         ^^^^^^^^ comment.line.number-sign.beacon
+
+# Numbers with decimal places.
+float speed = 1.5
+# <----- storage.type.beacon
+#     ^^^^^ variable.other.beacon
+#             ^^^ constant.numeric.decimal.beacon
+const float GAP = -0.25
+#     ^^^^^ storage.type.beacon
+#                  ^^^^ constant.numeric.decimal.beacon
+entity float reach
+#      ^^^^^ storage.type.beacon
+#            ^^^^^ variable.other.entity-value.beacon
+float area(float width, int count) {
+# <----- storage.type.beacon
+#     ^^^^ entity.name.function.beacon
+#          ^^^^^ storage.type.beacon
+#                ^^^^^ variable.parameter.beacon
+    return width * float(count) + 2
+#                  ^^^^^ storage.type.beacon
+#                                 ^ constant.numeric.integer.beacon
+}
+
+# Vectors.
+vec3 home = vec3(0.5, 64.0, -2.25)
+# <---- storage.type.beacon
+#    ^^^^ variable.other.beacon
+#           ^^^^ storage.type.beacon
+#                ^^^ constant.numeric.decimal.beacon
+const vec3 UP = vec3(0.0, 1.0, 0.0)
+#     ^^^^ storage.type.beacon
+#               ^^^^ storage.type.beacon
+entity vec3 push
+#      ^^^^ storage.type.beacon
+#           ^^^^ variable.other.entity-value.beacon
+vec3 between(vec3 a, vec3 b) {
+# <---- storage.type.beacon
+#    ^^^^^^^ entity.name.function.beacon
+#            ^^^^ storage.type.beacon
+#                 ^ variable.parameter.beacon
+#                    ^^^^ storage.type.beacon
+    return (a + b) / 2
+#                    ^ constant.numeric.integer.beacon
+}

@@ -16,6 +16,19 @@ straight into the place its value is wanted, and only gets a temporary score
 when that would read a value that was already overwritten, or when a function
 call could change it in between.
 
+**Decimal numbers.** A `float` is the score of its number of thousandths
+(`floats.py`). Adding, subtracting, comparing and the remainder are the same
+commands as for an `int`. Multiplying and dividing are not: the plain product
+of two such scores is a thousand times too big, and would not fit in a score
+long before the answer stops fitting. `_scale` writes them so that the answer
+is right whenever it fits.
+
+**Vectors.** A `vec3` is three `float`s, each in a score of its own, named
+after the vector with `.x`, `.y` or `.z` added. Nothing in the pack holds a
+vector as one thing. `_split` takes a vector expression apart into three
+expressions for numbers, and from there on each part is worked out, stored
+and inserted the way a number is.
+
 **Conditions.** A condition becomes the `if` and `unless` parts of one
 `execute`, which needs all of them to hold. That is `&&`. Anything else
 (`||`, or a right-hand side that calls a function and so must not run when
@@ -35,7 +48,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 
-from beaconmc import checked
+from beaconmc import checked, floats, maths
 from beaconmc.callgraph import has_call
 from beaconmc.ir import (
     GENERATED_FOLDER,
@@ -62,6 +75,7 @@ from beaconmc.ir import (
     Origin,
     Program,
     RawCommand,
+    ReadData,
     Return,
     ScoreCompare,
     ScoreMatches,
@@ -76,10 +90,31 @@ from beaconmc.ir import (
     variables_objective,
     walk,
 )
-from beaconmc.syntax import EntryKind
+from beaconmc.naming import VECTOR_PARTS
+from beaconmc.syntax import EntryKind, Span, Type
 
 RESULT = Slot("return")
 """Where a function leaves its result."""
+RESULT_PARTS = (Slot("return.x"), Slot("return.y"), Slot("return.z"))
+"""Where a function leaves a result that is a `vec3`."""
+
+DATA_PATHS = {
+    "x": "Pos[0]",
+    "y": "Pos[1]",
+    "z": "Pos[2]",
+    "yaw": "Rotation[0]",
+    "pitch": "Rotation[1]",
+    **{
+        f"{name}.{part}": f"transformation.{name}[{index}]"
+        for name in ("scale", "translation")
+        for index, part in enumerate(VECTOR_PARTS)
+    },
+}
+"""Where in the data of an entity Minecraft keeps each number of where it is,
+how it is turned, and how a display entity is drawn."""
+
+type _Three = tuple[checked.Expression, checked.Expression, checked.Expression]
+"""The three numbers of a vector, each an expression for a `float`."""
 
 SETUP_COMMENT = "Setup: runs first on load. It creates the objectives and the starting values."
 
@@ -88,11 +123,17 @@ def lower(namespace: str, program: checked.Program) -> Program:
     """Lower a whole project."""
     functions: list[Function] = []
     entries: dict[EntryKind, list[FunctionId]] = {kind: [] for kind in EntryKind}
+    built_ins: set[str] = set()
     for body in program.bodies:
-        made = _UnitLowerer(namespace, body.unit).lower(body.block)
+        lowerer = _UnitLowerer(namespace, body.unit)
+        made = lowerer.lower(body.block)
         functions += made
+        built_ins |= lowerer.built_ins
         if body.unit.entry is not None:
             entries[body.unit.entry].append(made[0].id)
+    # A maths function that takes a function of its own is in the pack once,
+    # and only when something calls it.
+    functions += [maths.function(namespace, name) for name in maths.FUNCTIONS if name in built_ins]
 
     setup = _setup(namespace, program, functions)
     if setup is not None:
@@ -149,21 +190,28 @@ def _setup(
     body: list[Instruction] = []
     if program.variables or any(not isinstance(operand, EntityScore) for operand in used):
         body.append(AddObjective(variables_objective(namespace), "dummy"))
+    # A `vec3` is three numbers, each with an objective or a score of its own.
     body += [
-        AddObjective(entity_objective(namespace, value), value.criterion or "dummy")
+        AddObjective(entity_objective(namespace, part), value.criterion or "dummy")
         for value in program.entity_values
+        for part in (checked.value_parts(value) if value.type is Type.VEC3 else (value,))
     ]
     constants = {operand.value for operand in used if isinstance(operand, Constant)}
     body += [DefineConstant(value) for value in sorted(constants)]
+    scores = [
+        part
+        for variable in program.variables
+        for part in (
+            checked.variable_parts(variable) if variable.type is Type.VEC3 else (variable,)
+        )
+    ]
     body += [
         Set(variable_slot(variable), variable.start)
-        for variable in program.variables
-        if variable.start is not None
+        for variable in scores
+        if isinstance(variable.start, int)
     ]
     # Adding 0 creates the score the first time and leaves it alone afterwards.
-    body += [
-        Add(variable_slot(variable), 0) for variable in program.variables if variable.start is None
-    ]
+    body += [Add(variable_slot(variable), 0) for variable in scores if variable.start is None]
     if not body:
         return None
     setup_id = FunctionId(namespace, f"{GENERATED_FOLDER}/setup")
@@ -302,6 +350,16 @@ def _moves(moves: Sequence[checked.MinecraftText]) -> checked.MinecraftText | No
     return checked.Template(tuple(parts))
 
 
+def _line(span: Span) -> str:
+    """The first line of what the source has at `span`, for a comment in the pack."""
+    return span.file.text[span.start : span.end].splitlines()[0].strip()
+
+
+def _text_parts(text: checked.MinecraftText) -> tuple[str | checked.Expression, ...]:
+    """Text for Minecraft as the parts of a command: plain text, or text and values."""
+    return (text,) if isinstance(text, str) else text.parts
+
+
 def _same_place(first: Operand, second: Operand) -> bool:
     """Whether two places can be the same score."""
     if isinstance(first, EntityScore) and isinstance(second, EntityScore):
@@ -322,6 +380,47 @@ def _passing(comparison: str, number: int) -> tuple[int, int] | None:
             return (number, INT_MAX)
         case _:
             return (number, number)
+
+
+def _takes_steps(operation: str, value: checked.Expression) -> bool:
+    """Whether `<operation> value` is more than one scoreboard operation.
+
+    That is multiplying or dividing a `float` by a `float` that is not known
+    to be a whole number, or one of the few fixed numbers that come to a
+    single sum.
+    """
+    return (
+        operation in ("*=", "/=")
+        and checked.type_of(value) is Type.FLOAT
+        and checked.one_step(operation[0], value) is None
+    )
+
+
+def _in_one_step(operation: str, value: checked.Expression) -> tuple[str, checked.Expression]:
+    """`<operation> value` as the one scoreboard operation that does it.
+
+    Multiplying or dividing a `float` becomes the sum on whole numbers that
+    gives the same answer. Everything else is one operation as it stands.
+    """
+    if operation in ("*=", "/=") and checked.type_of(value) is Type.FLOAT:
+        step = checked.one_step(operation[0], value)
+        assert step is not None, "this takes more than one operation"
+        return step[0] + "=", step[1]
+    return operation, value
+
+
+def _is_short_factor(value: checked.Expression) -> bool:
+    """Whether multiplying a `float` by this value has a form shorter than the general one."""
+    return isinstance(value, checked.Literal) or checked.whole(value) is not None
+
+
+@dataclass(frozen=True)
+class _Argument:
+    """A value that a macro line inserts, ready to be stored for the call."""
+
+    source: Operand
+    decimal: bool
+    """Whether it is a `float`, which is inserted as a decimal number."""
 
 
 @dataclass
@@ -349,6 +448,8 @@ class _UnitLowerer:
         self._counts: dict[str, int] = {}
         self._made: list[Function] = []
         self._line = unit.span.line  # the line of the statement being lowered
+        self.built_ins: set[str] = set()
+        """The maths functions with a function of their own that this unit calls."""
 
     def lower(self, block: checked.Block) -> list[Function]:
         """The function for the unit itself, then every function made for its blocks."""
@@ -442,7 +543,9 @@ class _UnitLowerer:
                 self._block(block, frame)
             case checked.Return(value=value, span=span):
                 self._line = span.line
-                if value is not None:
+                if value is not None and checked.type_of(value) is Type.VEC3:
+                    self._return_vector(value, out)
+                elif value is not None:
                     self._into(value, RESULT, out)
                 self._leave(_Leave.RETURN, frame)
             case checked.Break():
@@ -500,13 +603,23 @@ class _UnitLowerer:
 
     def _assign(self, statement: checked.Assign, out: list[Instruction]) -> None:
         value = statement.value
-        match statement.target:
+        target = statement.target
+        match target:
+            case checked.PoseTarget():
+                self._assign_pose(statement, target, out)
+                return
             case checked.VariableTarget(variable=variable):
+                if variable.type is Type.VEC3:
+                    self._assign_vector(statement, out)
+                    return
                 place: Location = variable_slot(variable)
                 single = True
             case checked.EntityTarget(selector=selector, value=entity_value, single=single):
+                if entity_value.type is Type.VEC3:
+                    self._assign_vector(statement, out)
+                    return
                 if isinstance(selector, checked.Template):
-                    self._assign_through_macro(statement, statement.target, selector, out)
+                    self._assign_through_macro(statement, target, selector, out)
                     return
                 place = EntityScore(selector, self._objective(entity_value))
 
@@ -550,16 +663,20 @@ class _UnitLowerer:
         selector, ready = self._prepare(template, out, stable=has_call(value))
         place = EntityScore(selector, self._objective(target.value))
         last: Instruction | None
-        if operator != "=" and target.single and has_call(value):
-            # The old value is read before the call, as the source says.
+        if operator != "=" and target.single and (has_call(value) or _takes_steps(operator, value)):
+            # The old value is read before the call, as the source says. A sum
+            # of more than one operation is done on a copy as well, because
+            # only one line can use the selector.
             temp = self._temp()
             out.append(Set(temp, 0))
             self._run_macro("selector", ready, Operation(temp, "=", place), out)
             self._apply(temp, operator, value, out)
             last = Operation(place, "=", temp)
-        elif operator != "=" and isinstance(value, checked.Literal):
+        elif operator != "=" and isinstance(_in_one_step(operator, value)[1], checked.Literal):
             last = self._applied(place, operator, value, out)
         else:
+            if operator != "=":
+                operator, value = _in_one_step(operator, value)
             source = self._operand(value, out)
             if isinstance(source, EntityScore) and (
                 # Minecraft would try to fill in a `$(` in the other selector.
@@ -573,59 +690,558 @@ class _UnitLowerer:
         if last is not None:
             self._run_macro("selector", ready, last, out)
 
+    # --- vectors -------------------------------------------------------------
+
+    def _held(self, type_: Type = Type.FLOAT) -> checked.Variable:
+        """A new temporary value of this unit, as a variable that expressions can read."""
+        return checked.Variable(
+            f"tmp-{self._number('tmp')}", type_, self._unit.module, self._unit.name
+        )
+
+    def _kept(self, expression: checked.Expression, out: list[Instruction]) -> checked.Expression:
+        """An expression that is worked out now and read later, whatever is stored in between."""
+        if isinstance(expression, checked.Literal):
+            return expression
+        held = self._held(checked.type_of(expression))
+        self._into(expression, variable_slot(held), out)
+        return checked.VariableRead(held)
+
+    def _stable(self, parts: _Three, out: list[Instruction]) -> _Three:
+        """The three numbers of a vector, worked out now when a function call could change them."""
+        x, y, z = (self._twice(part, out, changes=True) for part in parts)
+        return x, y, z
+
+    def _factor(
+        self, number: checked.Expression, out: list[Instruction], *, changes: bool
+    ) -> checked.Expression:
+        """A number that each part of a vector is multiplied or divided by, worked out once.
+
+        A whole number stays one, because multiplying by it is one command.
+        """
+        inner = checked.whole(number)
+        if inner is not None and not isinstance(number, checked.Literal):
+            return checked.ToFloat(self._twice(inner, out, changes=changes))
+        return self._twice(number, out, changes=changes)
+
+    def _split(self, expression: checked.Expression, out: list[Instruction]) -> _Three:
+        """The three numbers of a vector, as expressions that are worked out where they are used.
+
+        Whoever asks uses them in order, `x` then `y` then `z`, each once,
+        and works nothing else out in between. What that cannot keep right
+        is written to `out` here: a function that is called gives all three
+        at once, a value that several parts use is worked out once, and one
+        side of a sum is worked out before the other when either calls a
+        function, as the source has them.
+        """
+        match expression:
+            case checked.Vector(
+                x=checked.Pose(selector=checked.Template() as selector, what=first_part),
+                y=checked.Pose(selector=second, what=second_part),
+                z=checked.Pose(selector=third, what=third_part),
+            ) if selector is second and selector is third:
+                # `@e[...].position` with values from the game in the selector.
+                fixed = self._fixed_text(selector, out)
+                return (
+                    checked.Pose(fixed, first_part),
+                    checked.Pose(fixed, second_part),
+                    checked.Pose(fixed, third_part),
+                )
+            case checked.Vector(x=x, y=y, z=z):
+                return x, y, z
+            case checked.VariableRead(variable=variable):
+                x, y, z = (checked.VariableRead(part) for part in checked.variable_parts(variable))
+                return x, y, z
+            case checked.EntityRead(selector=selector, value=value):
+                if isinstance(selector, checked.Template):
+                    selector = self._fixed_text(selector, out)
+                x, y, z = (
+                    checked.EntityRead(selector, part) for part in checked.value_parts(value)
+                )
+                return x, y, z
+            case checked.CallValue() | checked.Maths(name="normalize"):
+                results = self._direct(expression, out)
+                assert results is not None
+                return self._taken(results, out)
+            case checked.Negate(operand=operand):
+                x, y, z = self._split(operand, out)
+                return checked.Negate(x), checked.Negate(y), checked.Negate(z)
+            case checked.Arithmetic(operator=operator, left=left, right=right):
+                first = self._split(left, out)
+                if has_call(left) or has_call(right):
+                    first = self._stable(first, out)
+                second = self._split(right, out)
+                x, y, z = (
+                    checked.Arithmetic(operator, one, other)
+                    for one, other in zip(first, second, strict=True)
+                )
+                return x, y, z
+            case checked.Scaled(
+                operator=operator, vector=vector, number=number, number_first=number_first
+            ):
+                if number_first:
+                    factor = self._factor(number, out, changes=has_call(vector))
+                    parts = self._split(vector, out)
+                else:
+                    parts = self._split(vector, out)
+                    if has_call(vector) or has_call(number):
+                        parts = self._stable(parts, out)
+                    factor = self._factor(number, out, changes=False)
+                x, y, z = (checked.Arithmetic(operator, part, factor) for part in parts)
+                return x, y, z
+            case checked.Maths(name="cross", arguments=(left, right)):
+                # Each part of both vectors is in the answer twice.
+                calls = has_call(left) or has_call(right)
+                a = [self._twice(part, out, changes=calls) for part in self._split(left, out)]
+                b = [self._twice(part, out, changes=False) for part in self._split(right, out)]
+
+                def part(first: int, second: int) -> checked.Expression:
+                    return checked.Arithmetic(
+                        "-",
+                        checked.Arithmetic("*", a[first], b[second]),
+                        checked.Arithmetic("*", a[second], b[first]),
+                    )
+
+                return part(1, 2), part(2, 0), part(0, 1)
+            case checked.Maths(name="lerp", arguments=(start, end, share)):
+                calls = has_call(start) or has_call(end) or has_call(share)
+                first = self._split(start, out)
+                if calls:
+                    first = self._stable(first, out)
+                second = self._split(end, out)
+                if calls:
+                    second = self._stable(second, out)
+                factor = self._factor(share, out, changes=False)
+                x, y, z = (
+                    checked.Maths("lerp", (one, other, factor), Type.FLOAT)
+                    for one, other in zip(first, second, strict=True)
+                )
+                return x, y, z
+            case checked.Direction(selector=selector):
+                return self._direction(selector, (0, 1, 2), out)
+            case _:
+                raise AssertionError(f"{expression} is not a vector")
+
+    def _taken(self, results: tuple[Slot, Slot, Slot], out: list[Instruction]) -> _Three:
+        """Copy an answer out of scores that are shared, so that it can be read later."""
+        held = [self._held() for _ in results]
+        out += [
+            Operation(variable_slot(variable), "=", result)
+            for variable, result in zip(held, results, strict=True)
+        ]
+        x, y, z = (checked.VariableRead(variable) for variable in held)
+        return x, y, z
+
+    def _direction(
+        self, selector: checked.MinecraftText, wanted: Sequence[int], out: list[Instruction]
+    ) -> _Three:
+        """The direction an entity looks in, as a vector of length 1.
+
+        Minecraft keeps two angles. `yaw` is 0 towards the south and grows
+        towards the west, and `pitch` is 0 level and grows downwards. So
+
+            x = -sin(yaw) * cos(pitch)
+            y = -sin(pitch)
+            z = cos(yaw) * cos(pitch)
+
+        A sine or cosine is a score from -1000 to 1000, so the product of
+        two fits in a score. It is divided by 1000 after 500 is added, which
+        rounds to the nearest thousandth.
+
+        `wanted` says which of the three parts are needed: 0, 1 and 2 are
+        `x`, `y` and `z`. The others are not worked out and come back as 0.
+        """
+        if isinstance(selector, checked.Template):
+            selector = self._fixed_text(selector, out)
+        level = 0 in wanted or 2 in wanted
+        angles: dict[str, Slot] = {}
+        for angle, needed in (("yaw", level), ("pitch", True)):
+            if needed:
+                angles[angle] = self._temp()
+                self._pose(selector, angle, angles[angle], out)
+
+        def wave(name: str, angle: str) -> checked.Variable:
+            built_in = maths.FUNCTIONS[name]
+            held = self._held()
+            out.append(Operation(built_in.parameters[0], "=", angles[angle]))
+            out.append(Call(maths.function_id(self._namespace, name)))
+            out.append(Operation(variable_slot(held), "=", built_in.result))
+            self.built_ins.add(name)
+            return held
+
+        zero = checked.Literal(0, Type.FLOAT)
+        parts: list[checked.Expression] = [zero, zero, zero]
+        along = variable_slot(wave("cos", "pitch")) if level else None
+        for index, name, sign in ((0, "sin", -1), (2, "cos", 1)):
+            if index in wanted and along is not None:
+                held = wave(name, "yaw")
+                place = variable_slot(held)
+                out.append(Operation(place, "*=", along))
+                out.append(Add(place, sign * (floats.SCALE // 2)))
+                out.append(Operation(place, "/=", Constant(sign * floats.SCALE)))
+                parts[index] = checked.VariableRead(held)
+        if 1 in wanted:
+            held = wave("sin", "pitch")
+            out.append(Operation(variable_slot(held), "*=", Constant(-1)))
+            parts[1] = checked.VariableRead(held)
+        x, y, z = parts
+        return x, y, z
+
+    def _pose(
+        self, selector: checked.MinecraftText, what: str, place: Location, out: list[Instruction]
+    ) -> None:
+        """Read one number of where an entity is or how it is turned into `place`.
+
+        Minecraft keeps these as decimal numbers in the data of the entity.
+        `data get` gives one of them times 1000, rounded down, which is the
+        score of a `float`.
+        """
+        path = DATA_PATHS[what]
+        if isinstance(selector, str):
+            out.append(ReadData(place, selector, path, floats.SCALE))
+            return
+        # A selector with values from the game in it can only stand on a
+        # macro line. That line must not have another selector on it, in
+        # which Minecraft would try to fill in a `$(`.
+        filled, ready = self._prepare(selector, out)
+        target = place if isinstance(place, Slot) else self._temp()
+        self._run_macro("selector", ready, ReadData(target, filled, path, floats.SCALE), out)
+        if target != place:
+            out.append(Operation(place, "=", target))
+
+    def _helper(
+        self, name: str, arguments: Sequence[checked.Expression], out: list[Instruction]
+    ) -> maths.BuiltIn:
+        """Call a maths function that has a function of its own in the pack.
+
+        The function has scores of its own for its arguments. Each argument
+        is worked out before any of them is filled in, so an argument can
+        use the same function. The result says where the answer is.
+        """
+        built_in = maths.FUNCTIONS[name]
+        ready = [
+            self._operand(
+                argument,
+                out,
+                stable=any(has_call(later) for later in arguments[index + 1 :]),
+            )
+            for index, argument in enumerate(arguments)
+        ]
+        out += [
+            _store(parameter, operand)
+            for parameter, operand in zip(built_in.parameters, ready, strict=True)
+        ]
+        out.append(Call(maths.function_id(self._namespace, name)))
+        self.built_ins.add(name)
+        return built_in
+
+    def _direct(
+        self, expression: checked.Expression, out: list[Instruction]
+    ) -> tuple[Slot, Slot, Slot] | None:
+        """Run what gives a vector all at once, and say where its three numbers are.
+
+        That is a function of the program, or `normalize`. The scores are
+        shared: they hold the answer only until the next call. `None` means
+        the expression is not one of these.
+        """
+        match expression:
+            case checked.CallValue(unit=unit, arguments=arguments):
+                self._call(unit, arguments, out)
+                return RESULT_PARTS
+            case checked.Maths(name="normalize", arguments=(vector,)):
+                x, y, z = self._helper("normalize", self._split(vector, out), out).results
+                return x, y, z
+            case _:
+                return None
+
+    def _return_vector(self, value: checked.Expression, out: list[Instruction]) -> None:
+        """Leave a `vec3` in the three scores of the result."""
+        results = self._direct(value, out)
+        if results is not None:
+            out += [
+                Operation(place, "=", result)
+                for place, result in zip(RESULT_PARTS, results, strict=True)
+                if place != result
+            ]
+            return
+        parts = self._split(value, out)
+        if not any(has_call(part) for part in parts):
+            for place, part in zip(RESULT_PARTS, parts, strict=True):
+                self._into(part, place, out)
+            return
+        # A function that is called leaves its own result in these scores,
+        # so all three numbers are worked out before the first is stored.
+        ready = [
+            self._operand(part, out, stable=any(has_call(later) for later in parts[index + 1 :]))
+            for index, part in enumerate(parts)
+        ]
+        out += [_store(place, operand) for place, operand in zip(RESULT_PARTS, ready, strict=True)]
+
+    def _assign_vector(self, statement: checked.Assign, out: list[Instruction]) -> None:
+        """Store into a `vec3`: each of its three scores is stored into as a number is.
+
+        The parts are stored one after the other. So when a later part of
+        the value reads a part that was stored before it, as in
+        `v = vec3(v.y, v.x, 0.0)`, or calls a function that could, all three
+        are worked out first.
+        """
+        operator, value = statement.operator, statement.value
+        targets: list[checked.VariableTarget | checked.EntityTarget]
+        places: list[Location]
+        on_macro_line = False
+        match statement.target:
+            case checked.VariableTarget(variable=variable):
+                variables = checked.variable_parts(variable)
+                targets = [checked.VariableTarget(part) for part in variables]
+                places = [variable_slot(part) for part in variables]
+            case checked.EntityTarget(selector=selector, value=entity_value, single=single):
+                if isinstance(selector, checked.Template):
+                    on_macro_line = True
+                    selector = self._fixed_text(selector, out)
+                values = checked.value_parts(entity_value)
+                targets = [checked.EntityTarget(selector, part, single) for part in values]
+                # With values from the game in the selector, which entities
+                # it finds is not known here. For what follows only the
+                # objective matters.
+                name = selector if isinstance(selector, str) else "@s"
+                places = [EntityScore(name, self._objective(part)) for part in values]
+            case checked.PoseTarget():
+                raise AssertionError("where an entity is, is stored with `tp`")
+
+        numbers: _Three
+        if operator in ("*=", "/="):
+            # Every part is multiplied or divided by the same number, which
+            # is worked out once, and before the first part changes.
+            if any(self._reads(value, place) for place in places):
+                factor = self._kept(value, out)
+            else:
+                factor = self._factor(value, out, changes=False)
+            numbers = (factor, factor, factor)
+        else:
+            results = self._direct(value, out) if operator == "=" else None
+            if results is not None and not on_macro_line:
+                out += [
+                    Operation(place, "=", result)
+                    for place, result in zip(places, results, strict=True)
+                ]
+                return
+            numbers = self._split(value, out) if results is None else self._taken(results, out)
+            calls = any(has_call(part) for part in numbers)
+            if (calls and not all(self._is_private(place) for place in places)) or any(
+                self._reads(numbers[later], places[earlier])
+                for earlier in range(3)
+                for later in range(earlier + 1, 3)
+            ):
+                x, y, z = (self._kept(part, out) for part in numbers)
+                numbers = (x, y, z)
+        for target, number in zip(targets, numbers, strict=True):
+            self._assign(checked.Assign(target, operator, number, statement.span), out)
+
+    def _assign_pose(
+        self, statement: checked.Assign, target: checked.PoseTarget, out: list[Instruction]
+    ) -> None:
+        """Move or turn the entities a selector picks, which Minecraft does with `tp`.
+
+        Every number is written after a `~`, which makes it a distance from
+        where the command runs. For `+=` the command runs at the entity. For
+        `=` it runs where the part that is stored is 0, so the distance is
+        the place itself. A number without a `~` would do for `=`, but
+        Minecraft reads a whole `x` or `z` written that way as the middle of
+        the block, half a block off, and writes a number from the game as a
+        whole number whenever it is one.
+
+        The two angles are not places, and Minecraft takes them as they are
+        written. A `~` before one makes it a turn from the way the entity
+        is turned now.
+
+        A direction is a place to look at, `facing`, written after a `~`
+        too, so that it is a distance from the entity's feet, which is
+        where Minecraft looks from.
+
+        Each entity is moved from where it is, in its own dimension: `at @s`.
+        """
+        selector, what = target.selector, target.what
+        if what.startswith(("scale", "translation")):
+            self._assign_shape(statement, target, out)
+            return
+        relative = statement.operator == "+="
+        value = statement.value
+        origin = ""
+        numbers: list[str | checked.Expression]
+        if what == "direction":
+            x, y, z = self._split(value, out)
+            numbers = ["~ ~ ~ facing ~", x, " ~", y, " ~", z]
+        elif what == "position":
+            x, y, z = self._split(value, out)
+            numbers = ["~", x, " ~", y, " ~", z]
+            origin = "0.0 0.0 0.0"
+        elif what in VECTOR_PARTS:
+            index = VECTOR_PARTS.index(what)
+            numbers = []
+            zeros: list[str] = []
+            for position in range(3):
+                numbers.append(" ~" if position else "~")
+                zeros.append("~")
+                if position == index:
+                    numbers.append(value)
+                    zeros[-1] = "0.0"
+            origin = " ".join(zeros)
+        elif what == "yaw":
+            numbers = ["~ ~ ~ ", "~" if relative else "", value, " ~"]
+        else:
+            numbers = ["~ ~ ~ ~ ", "~" if relative else "", value]
+
+        parts: list[str | checked.Expression] = ["execute "]
+        if selector != "@s":
+            parts += ["as ", *_text_parts(selector), " "]
+        parts.append("at @s ")
+        if origin and not relative:
+            parts.append(f"positioned {origin} ")
+        parts += ["run tp @s ", *numbers]
+        span = statement.span
+        self._command(checked.Command(tuple(parts), span), out, f"the `tp` for `{_line(span)}`")
+
+    def _assign_shape(
+        self, statement: checked.Assign, target: checked.PoseTarget, out: list[Instruction]
+    ) -> None:
+        """Change the size or the offset of the display entities a selector picks.
+
+        Minecraft keeps both in the entity's `transformation`, each as a list
+        of three decimal numbers with an `f` after each. `data merge` changes
+        the list and keeps the rest. `start_interpolation:0` makes the
+        entity glide to its new shape from this tick on, over its
+        `interpolation_duration`: without it, a change made after the last
+        glide has ended shows at once. One part of the list is stored with
+        `data modify`, which cannot set `start_interpolation` on the same
+        line, so that takes a second line.
+        """
+        selector, (name, _, part) = target.selector, target.what.partition(".")
+        span = statement.span
+        if isinstance(selector, checked.Template) and part:
+            # Both lines find the entities.
+            selector = self._fixed_text(selector, out)
+        start = ["execute as ", *_text_parts(selector), " run "] if selector != "@s" else []
+        lines: list[list[str | checked.Expression]] = []
+        if part:
+            index = VECTOR_PARTS.index(part)
+            path = f"transformation.{name}[{index}]"
+            lines.append([f"data modify entity @s {path} set value ", statement.value, "f"])
+            lines.append(["data modify entity @s start_interpolation set value 0"])
+        else:
+            x, y, z = self._split(statement.value, out)
+            lines.append(
+                [
+                    f"data merge entity @s {{transformation:{{{name}:[",
+                    *(x, "f,", y, "f,", z, "f"),
+                    "]},start_interpolation:0}",
+                ]
+            )
+        for line in lines:
+            command = checked.Command((*start, *line), span)
+            self._command(command, out, f"the `data` command for `{_line(span)}`")
+
     # --- values from the game in text for Minecraft ---------------------------
 
-    def _ready(
+    def _fill(
         self,
-        values: Sequence[checked.Expression],
+        parts: Sequence[str | checked.Expression],
         out: list[Instruction],
         *,
         stable: bool = False,
-    ) -> list[Operand]:
-        """Where each value that a macro line inserts can be read, worked out in order.
+    ) -> tuple[tuple[str | int, ...], list[_Argument]]:
+        """Work out the values that text for Minecraft inserts, in order.
+
+        The result is the text with the number of a macro argument where
+        each value from the game goes, and where each of those values can
+        be read. A number that is known is written into the text. A vector
+        becomes its three numbers with a space between them.
 
         A value is kept where a function call in a later value cannot change
         it. With `stable`, that holds for every one of them.
         """
-        return [
-            self._operand(
-                value, out, stable=stable or any(has_call(later) for later in values[index + 1 :])
+        pieces: list[str | int] = []
+        ready: list[_Argument] = []
+
+        def write(text: str) -> None:
+            if pieces and isinstance(pieces[-1], str):
+                pieces[-1] += text
+            else:
+                pieces.append(text)
+
+        def insert(value: checked.Expression, keep: bool) -> None:
+            if isinstance(value, checked.Literal):
+                write(checked.pasted(value))
+                return
+            pieces.append(len(ready))
+            decimal = checked.type_of(value) is Type.FLOAT
+            ready.append(_Argument(self._operand(value, out, stable=keep), decimal))
+
+        for index, part in enumerate(parts):
+            if isinstance(part, str):
+                write(part)
+                continue
+            keep = stable or any(
+                not isinstance(later, str) and has_call(later) for later in parts[index + 1 :]
             )
-            for index, value in enumerate(values)
-        ]
+            if checked.type_of(part) is not Type.VEC3:
+                insert(part, keep)
+                continue
+            numbers = self._split(part, out)
+            for position, number in enumerate(numbers):
+                if position:
+                    write(" ")
+                insert(number, keep or any(has_call(later) for later in numbers[position + 1 :]))
+        return tuple(pieces), ready
 
     def _prepare(
         self, template: checked.Template, out: list[Instruction], *, stable: bool = False
-    ) -> tuple[Template, list[Operand]]:
+    ) -> tuple[Template, list[_Argument]]:
         """Work out the values that text for Minecraft inserts.
 
         The result is the text with the number of a macro argument where
         each value goes, and where each of those values can be read.
         """
-        pieces: list[str | int] = []
-        values: list[checked.Expression] = []
+        pieces, ready = self._fill(template.parts, out, stable=stable)
+        return Template(pieces), ready
+
+    def _fixed_text(self, template: checked.Template, out: list[Instruction]) -> checked.Template:
+        """The same text, with the values it inserts worked out now.
+
+        This is for text that several lines use, such as the selector of a
+        vector that is read as three scores. Each line would work the
+        values out again, which runs a function they call once for each.
+        """
+        parts: list[str | checked.Expression] = []
         for part in template.parts:
-            if not isinstance(part, str):
-                pieces.append(len(values))
-                values.append(part)
-            elif pieces and isinstance(pieces[-1], str):
-                pieces[-1] += part
+            if isinstance(part, str):
+                parts.append(part)
+            elif checked.type_of(part) is Type.VEC3:
+                x, y, z = self._stable(self._split(part, out), out)
+                parts.append(checked.Vector(x, y, z))
             else:
-                pieces.append(part)
-        return Template(tuple(pieces)), self._ready(values, out, stable=stable)
+                parts.append(self._twice(part, out, changes=True))
+        return checked.Template(tuple(parts))
 
     def _run_macro(
-        self, what: str, ready: Sequence[Operand], instruction: Instruction, out: list[Instruction]
+        self,
+        what: str,
+        ready: Sequence[_Argument],
+        instruction: Instruction,
+        out: list[Instruction],
     ) -> None:
         """Run an instruction that has values inserted into its text.
 
         Minecraft only fills in values on a line of a function that is called
         with them. So the values are stored, and the instruction becomes the
-        one line of a function of its own.
+        one line of a function of its own. `what` says in the function's
+        first line what was written with values in it. A line that Beacon
+        made up, such as a `tp`, is described in full with "the" in front.
         """
-        out += [StoreMacroArgument(index, operand) for index, operand in enumerate(ready)]
+        out += [
+            StoreMacroArgument(index, argument.source, argument.decimal)
+            for index, argument in enumerate(ready)
+        ]
         name = f"macro-{self._number('macro')}"
-        text = f"{what} with inserted values"
+        text = what if what.startswith("the ") else f"{what} with inserted values"
         out.append(MacroCall(self._add(name, text, self._line, [instruction])))
 
     def _entity(self, read: checked.EntityRead, out: list[Instruction]) -> Location:
@@ -652,30 +1268,14 @@ class _UnitLowerer:
             not isinstance(part, str) and self._reads(part, place) for part in text.parts
         )
 
-    def _command(self, statement: checked.Command, out: list[Instruction]) -> None:
-        pieces: list[str | int] = []
-        values: list[checked.Expression] = []
-        for part in statement.parts:
-            if isinstance(part, str):
-                pieces.append(part)
-            elif isinstance(part, checked.Literal):
-                pieces.append(str(part.value))
-            else:
-                pieces.append(len(values))
-                values.append(part)
-
-        merged: list[str | int] = []
-        for piece in pieces:
-            if isinstance(piece, str) and merged and isinstance(merged[-1], str):
-                merged[-1] += piece
-            else:
-                merged.append(piece)
-        if not values:
-            out.append(RawCommand("".join(str(piece) for piece in merged)))
+    def _command(
+        self, statement: checked.Command, out: list[Instruction], what: str = "command"
+    ) -> None:
+        pieces, ready = self._fill(statement.parts, out)
+        if not ready:
+            out.append(RawCommand("".join(str(piece) for piece in pieces)))
             return
-
-        ready = self._ready(values, out)
-        self._run_macro("command", ready, MacroCommand(tuple(merged)), out)
+        self._run_macro(what, ready, MacroCommand(pieces), out)
 
     def _if(self, statement: checked.If, frame: _Frame) -> None:
         number = self._number("if")
@@ -834,13 +1434,34 @@ class _UnitLowerer:
         """Whether working out an expression reads a place."""
         match expression:
             case checked.VariableRead(variable=variable):
+                if variable.type is Type.VEC3:
+                    return any(
+                        variable_slot(part) == place for part in checked.variable_parts(variable)
+                    )
                 return variable_slot(variable) == place
             case checked.EntityRead(selector=selector, value=value):
-                same = isinstance(place, EntityScore) and place.objective == self._objective(value)
+                values = checked.value_parts(value) if value.type is Type.VEC3 else (value,)
+                same = isinstance(place, EntityScore) and any(
+                    place.objective == self._objective(part) for part in values
+                )
                 return same or self._text_reads(selector, place)
-            case checked.CallValue(arguments=arguments):
+            case checked.CallValue(arguments=arguments) | checked.Maths(arguments=arguments):
                 return any(self._reads(argument, place) for argument in arguments)
-            case checked.Negate(operand=operand) | checked.Not(operand=operand):
+            case checked.Vector(x=x, y=y, z=z):
+                return any(self._reads(part, place) for part in (x, y, z))
+            case checked.Scaled(vector=vector, number=number):
+                return self._reads(vector, place) or self._reads(number, place)
+            case checked.Part(vector=vector):
+                return self._reads(vector, place)
+            case checked.Pose(selector=selector) | checked.Direction(selector=selector):
+                # Where an entity is, is not a score. Only the selector can read one.
+                return self._text_reads(selector, place)
+            case (
+                checked.Negate(operand=operand)
+                | checked.Not(operand=operand)
+                | checked.ToFloat(operand=operand)
+                | checked.Round(operand=operand)
+            ):
                 return self._reads(operand, place)
             case (
                 checked.Arithmetic(left=left, right=right)
@@ -903,8 +1524,168 @@ class _UnitLowerer:
                 self._negate(operand, place, out)
             case checked.Arithmetic():
                 self._arithmetic(expression, place, out)
+            case checked.ToFloat(operand=operand):
+                self._into(operand, place, out)
+                out.append(Operation(place, "*=", Constant(floats.SCALE)))
+            case checked.Round():
+                self._round(expression, place, out)
+            case checked.Maths():
+                self._maths(expression, place, out)
+            case checked.Pose(selector=selector, what=what):
+                self._pose(selector, what, place, out)
+            case checked.Part(vector=checked.Direction(selector=selector), index=index):
+                self._into(self._direction(selector, (index,), out)[index], place, out)
+            case checked.Part(vector=vector, index=index):
+                self._into(self._split(vector, out)[index], place, out)
+            case checked.Vector() | checked.Scaled() | checked.Direction():
+                raise AssertionError("a vector is three scores: `_split` takes it apart")
             case checked.Not() | checked.Comparison() | checked.Logic() | checked.MinecraftTest():
                 self._condition_into(expression, place, out)
+
+    def _round(self, expression: checked.Round, place: Location, out: list[Instruction]) -> None:
+        """Leave in `place` the whole number that a `float` is rounded to.
+
+        Dividing a score rounds down, which is `floor`. For the other two,
+        what the division drops says whether the answer is one more. Adding
+        500 or 999 before dividing would be shorter, and wrong for the
+        largest numbers a `float` holds.
+        """
+        thousand = Constant(floats.SCALE)
+        if expression.mode == "floor":
+            self._into(expression.operand, place, out)
+            out.append(Operation(place, "/=", thousand))
+            return
+        if isinstance(place, EntityScore):
+            # Each line would look for the entity again.
+            temp = self._temp()
+            self._round(expression, temp, out)
+            out.append(Operation(place, "=", temp))
+            return
+        self._into(expression.operand, place, out)
+        dropped = self._copy(place, out)
+        out.append(Operation(dropped, "%=", thousand))
+        out.append(Operation(place, "/=", thousand))
+        least = 1 if expression.mode == "ceil" else floats.SCALE // 2
+        out.append(
+            Execute((Condition(False, ScoreMatches(dropped, least, INT_MAX)),), Add(place, 1))
+        )
+
+    def _maths(self, expression: checked.Maths, place: Location, out: list[Instruction]) -> None:
+        """Leave in `place` what a maths function that is part of Beacon gives."""
+        name, arguments = expression.name, expression.arguments
+        match name:
+            case "abs":
+                if isinstance(place, EntityScore):
+                    # The second line would look for the entity again.
+                    temp = self._temp()
+                    self._maths(expression, temp, out)
+                    out.append(Operation(place, "=", temp))
+                    return
+                self._into(arguments[0], place, out)
+                below_zero = Condition(False, ScoreMatches(place, INT_MIN, -1))
+                out.append(Execute((below_zero,), Operation(place, "*=", Constant(-1))))
+            case "min" | "max":
+                # Minecraft has an operation for each: `<` keeps the smaller
+                # of two scores and `>` the larger.
+                left, right = arguments
+                keep = "<" if name == "min" else ">"
+                if self._is_read_of(right, place):
+                    # `x = max(0, x)`: either order gives the same, and this
+                    # one changes the score where it is.
+                    out.append(Operation(place, keep, self._operand(left, out)))
+                    return
+                if self._needs_temp(right, place):
+                    temp = self._temp()
+                    self._maths(expression, temp, out)
+                    out.append(Operation(place, "=", temp))
+                    return
+                self._into(left, place, out)
+                out.append(Operation(place, keep, self._operand(right, out)))
+            case "lerp":
+                self._lerp(arguments[0], arguments[1], arguments[2], place, out)
+            case "dot":
+                if isinstance(place, EntityScore):
+                    # Worked out apart and stored once, which looks for the entity once.
+                    temp = self._temp()
+                    self._maths(expression, temp, out)
+                    out.append(Operation(place, "=", temp))
+                    return
+                left, right = arguments
+                first = self._split(left, out)
+                if has_call(left) or has_call(right):
+                    first = self._stable(first, out)
+                x, y, z = (
+                    checked.Arithmetic("*", one, other)
+                    for one, other in zip(first, self._split(right, out), strict=True)
+                )
+                total = checked.Arithmetic("+", checked.Arithmetic("+", x, y), z)
+                self._arithmetic(total, place, out)
+            case "length":
+                built_in = self._helper(name, self._split(arguments[0], out), out)
+                out.append(Operation(place, "=", built_in.result))
+            case "cross" | "normalize":
+                raise AssertionError("a vector is three scores: `_split` takes it apart")
+            case _:
+                built_in = self._helper(name, arguments, out)
+                out.append(Operation(place, "=", built_in.result))
+
+    def _lerp(
+        self,
+        start: checked.Expression,
+        end: checked.Expression,
+        share: checked.Expression,
+        place: Location,
+        out: list[Instruction],
+    ) -> None:
+        """`lerp(start, end, share)`, which is `(end - start) * share + start`.
+
+        The start is in the sum twice and is worked out once.
+        """
+        calls = has_call(end) or has_call(share)
+        first = self._twice(start, out, changes=calls)
+        way = checked.Arithmetic("*", checked.Arithmetic("-", end, first), share)
+        if not calls and self._is_read_of(start, place):
+            # `x = lerp(x, target, 0.1)`: the way to go is added to what is there.
+            out.append(Operation(place, "+=", self._operand(way, out)))
+        elif isinstance(place, EntityScore):
+            # Worked out apart and stored once, which looks for the entity once.
+            temp = self._temp()
+            self._arithmetic(checked.Arithmetic("+", way, first), temp, out)
+            out.append(Operation(place, "=", temp))
+        else:
+            self._arithmetic(checked.Arithmetic("+", way, first), place, out)
+
+    def _twice(
+        self, expression: checked.Expression, out: list[Instruction], *, changes: bool
+    ) -> checked.Expression:
+        """An expression that can be read twice and is worked out once.
+
+        A fixed number is one already. So is a variable, unless something
+        that is worked out between the two reads calls a function that could
+        change it, which `changes` says. Anything else is worked out into a
+        temporary value, and the result reads that.
+        """
+        match expression:
+            case checked.Literal():
+                return expression
+            case checked.VariableRead(variable=variable) if not changes or self._is_private(
+                variable_slot(variable)
+            ):
+                return expression
+            case _:
+                held = self._held(checked.type_of(expression))
+                self._into(expression, variable_slot(held), out)
+                return checked.VariableRead(held)
+
+    def _is_read_of(self, expression: checked.Expression, place: Location) -> bool:
+        """Whether an expression is nothing but the value that is in `place`."""
+        match expression:
+            case checked.VariableRead(variable=variable):
+                return variable_slot(variable) == place
+            case checked.EntityRead(selector=str() as selector, value=value):
+                return EntityScore(selector, self._objective(value)) == place
+            case _:
+                return False
 
     def _negate(self, operand: checked.Expression, place: Location, out: list[Instruction]) -> None:
         match operand:
@@ -921,21 +1702,152 @@ class _UnitLowerer:
     def _arithmetic(
         self, expression: checked.Arithmetic, place: Location, out: list[Instruction]
     ) -> None:
-        if self._needs_temp(expression.right, place):
+        left, right = expression.left, expression.right
+        if (
+            expression.operator == "*"
+            and checked.type_of(left) is Type.FLOAT
+            and _is_short_factor(left)
+            and not _is_short_factor(right)
+            and (isinstance(left, checked.Literal) or not (has_call(left) or has_call(right)))
+        ):
+            # `2.5 * x` and `count * x`: multiplying by a fixed number or by
+            # a whole number is the short form, and the product is the same
+            # either way round. Two sides that call functions stay in order.
+            left, right = right, left
+        if self._needs_temp(right, place) or (
+            # A sum of several commands would be done on a copy of the
+            # entity's score in any case. Working it out apart and storing
+            # it once is two commands less, and looks for the entity once.
+            isinstance(place, EntityScore) and _takes_steps(expression.operator + "=", right)
+        ):
             temp = self._temp()
-            self._arithmetic(expression, temp, out)
+            self._arithmetic(checked.Arithmetic(expression.operator, left, right), temp, out)
             out.append(Operation(place, "=", temp))
             return
-        self._into(expression.left, place, out)
-        self._apply(place, expression.operator + "=", expression.right, out)
+        self._into(left, place, out)
+        self._apply(place, expression.operator + "=", right, out)
 
     def _apply(
         self, place: Location, operation: str, value: checked.Expression, out: list[Instruction]
     ) -> None:
         """`place <operation> value`, for `+=`, `-=`, `*=`, `/=` or `%=`."""
+        if _takes_steps(operation, value):
+            self._scale(place, operation[0], value, out)
+            return
         instruction = self._applied(place, operation, value, out)
         if instruction is not None:
             out.append(instruction)
+
+    # --- multiplying and dividing decimal numbers ------------------------------
+
+    def _scale(
+        self, place: Location, symbol: str, value: checked.Expression, out: list[Instruction]
+    ) -> None:
+        """Multiply (`*`) or divide (`/`) the `float` in `place` by a `float`.
+
+        A `float` is a score of thousandths, so the answer is `a * b / 1000`
+        or `a * 1000 / b`, rounded down. Neither `a * b` nor `a * 1000` fits
+        in a score for any but small numbers. So the sums are split up in a
+        way that keeps every step in range, and the answer is exact whenever
+        it fits.
+        """
+        fixed = floats.fraction(symbol, value.value) if isinstance(value, checked.Literal) else None
+        source = None if fixed is not None else self._operand(value, out)
+        # The steps use the score several times. For an entity each line
+        # would look for it again, so the work is done on a copy.
+        work = self._copy(place, out) if isinstance(place, EntityScore) else place
+        if fixed is not None:
+            self._times_fraction(work, fixed[0], fixed[1], out)
+        else:
+            assert source is not None
+            if not isinstance(source, Constant) and (
+                isinstance(source, EntityScore) or source == work
+            ):
+                # An entity would be looked for on every line that reads it,
+                # and `x * x` must not read the half of `x` that is left.
+                source = self._copy(source, out)
+            if symbol == "*":
+                self._multiply(work, source, out)
+            else:
+                self._divide(work, source, out)
+        if work != place:
+            out.append(Operation(place, "=", work))
+
+    def _times_fraction(self, place: Slot, above: int, below: int, out: list[Instruction]) -> None:
+        """`place = place * above / below`, rounded down, for two fixed numbers.
+
+        The score is split into a multiple of `below` and what is left over.
+        The multiple divides with nothing lost. What is left over is below
+        `below`, and `floats.fraction` only gives numbers for which that
+        times `above` fits in a score.
+        """
+        rest = self._copy(place, out)
+        out.append(Operation(rest, "%=", Constant(below)))
+        out.append(Operation(rest, "*=", Constant(above)))
+        out.append(Operation(rest, "/=", Constant(below)))
+        out.append(Operation(place, "/=", Constant(below)))
+        out.append(Operation(place, "*=", Constant(above)))
+        out.append(Operation(place, "+=", rest))
+
+    def _multiply(self, place: Slot, source: Operand, out: list[Instruction]) -> None:
+        """`place = place * source / 1000`, rounded down, for two scores of thousandths.
+
+        Each number is split into its thousands and what is below a thousand:
+        `a = 1000*ah + al` and `b = 1000*bh + bl`. Then
+
+            a * b / 1000 = ah*b + al*bh + al*bl / 1000
+
+        Only the last part is divided, and `al*bl` is below a million. The
+        other parts add up to the answer, and adding and multiplying scores
+        wrap round in a way that still gives the right sum when it fits.
+        """
+        thousand = Constant(floats.SCALE)
+        high = self._copy(place, out)
+        out.append(Operation(high, "/=", thousand))
+        out.append(Operation(place, "%=", thousand))
+        other_high = self._temp()
+        other_low = self._temp()
+        if isinstance(source, Constant):
+            # A fixed number is split up here. `//` and `%` round as the game does.
+            out.append(Set(other_high, source.value // floats.SCALE))
+            out.append(Set(other_low, source.value % floats.SCALE))
+        else:
+            out.append(Operation(other_high, "=", source))
+            out.append(Operation(other_high, "/=", thousand))
+            out.append(Operation(other_low, "=", source))
+            out.append(Operation(other_low, "%=", thousand))
+        out.append(Operation(high, "*=", source))
+        out.append(Operation(other_high, "*=", place))
+        out.append(Operation(place, "*=", other_low))
+        out.append(Operation(place, "/=", thousand))
+        out.append(Operation(place, "+=", high))
+        out.append(Operation(place, "+=", other_high))
+
+    def _divide(self, place: Slot, source: Operand, out: list[Instruction]) -> None:
+        """`place = place * 1000 / source`, rounded down, for two scores of thousandths.
+
+        This is long division. The whole part comes first, and then three
+        times: what is left over is multiplied by 10 and divided again, which
+        gives the next decimal place. What is left over is always smaller
+        than the divisor, so times 10 it fits in a score as long as the
+        divisor is not above `floats.DIVISOR_LIMIT`.
+        """
+        ten = Constant(10)
+        rest = self._copy(place, out)
+        out.append(Operation(rest, "%=", source))
+        out.append(Operation(place, "/=", source))
+        digit = self._temp()
+        for last in (False, False, True):
+            out.append(Operation(rest, "*=", ten))
+            if last:
+                out.append(Operation(rest, "/=", source))
+                digit = rest
+            else:
+                out.append(Operation(digit, "=", rest))
+                out.append(Operation(digit, "/=", source))
+                out.append(Operation(rest, "%=", source))
+            out.append(Operation(place, "*=", ten))
+            out.append(Operation(place, "+=", digit))
 
     def _applied(
         self, place: Location, operation: str, value: checked.Expression, out: list[Instruction]
@@ -945,6 +1857,7 @@ class _UnitLowerer:
         `None` means it would change nothing. What the value needs worked
         out first goes to `out`.
         """
+        operation, value = _in_one_step(operation, value)
         if isinstance(value, checked.Literal):
             amount = value.value if operation == "+=" else -value.value
             if operation in ("+=", "-=") and -INT_MAX <= amount <= INT_MAX:
@@ -964,19 +1877,27 @@ class _UnitLowerer:
         every argument up to the last such one is worked out first, and they
         are copied in together. The arguments after it go straight in.
         """
-        parameters = [variable_slot(parameter) for parameter in unit.parameters]
         calling = [index for index, argument in enumerate(arguments) if has_call(argument)]
         first_direct = calling[-1] + 1 if calling else 0
-        ready = [
-            self._operand(argument, out, stable=index < first_direct - 1)
-            for index, argument in enumerate(arguments[:first_direct])
-        ]
-        for parameter, operand in zip(parameters, ready, strict=False):
-            out.append(_store(parameter, operand))
-        for parameter, argument in zip(
-            parameters[first_direct:], arguments[first_direct:], strict=True
-        ):
-            self._into(argument, parameter, out)
+        ready: list[tuple[Slot, Operand]] = []
+        for index, (parameter, argument) in enumerate(zip(unit.parameters, arguments, strict=True)):
+            # A `vec3` is three numbers, which go into three scores.
+            if parameter.type is Type.VEC3:
+                slots = [variable_slot(part) for part in checked.variable_parts(parameter)]
+                numbers: Sequence[checked.Expression] = self._split(argument, out)
+            else:
+                slots = [variable_slot(parameter)]
+                numbers = [argument]
+            for position, (slot, number) in enumerate(zip(slots, numbers, strict=True)):
+                if index >= first_direct:
+                    self._into(number, slot, out)
+                    continue
+                later = index < first_direct - 1 or any(
+                    has_call(other) for other in numbers[position + 1 :]
+                )
+                ready.append((slot, self._operand(number, out, stable=later)))
+            if index == first_direct - 1:
+                out += [_store(slot, operand) for slot, operand in ready]
         out.append(Call(unit_id(self._namespace, unit)))
 
     # --- conditions ----------------------------------------------------------

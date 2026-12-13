@@ -1,0 +1,2 @@
+namespace = "show"
+description = "The size and the offset of display entities, and where an entity looks"

@@ -300,13 +300,14 @@ def test_the_capability_table_is_not_a_version() -> None:
 
 # --- the capability table -------------------------------------------------------
 
-EVERYTHING = {"commands", "storage", "return", "macros", "return_run"}
+EVERYTHING = {"commands", "data", "storage", "return", "macros", "return_run"}
 
 
 def test_the_first_version_that_has_each_feature() -> None:
     # From the history tables of the Minecraft Wiki. `features.toml` names the pages.
     assert {key: row.since for key, row in features().items()} == {
         "commands": "1.13",
+        "data": "1.13",
         "storage": "1.15",
         "return": "1.20",
         "macros": "1.20.2",
@@ -324,13 +325,13 @@ def test_1_21_1_has_every_feature() -> None:
     ("version", "has"),
     [
         ("1.12", set[str]()),
-        ("1.13", {"commands"}),
-        ("1.14.4", {"commands"}),
-        ("1.15", {"commands", "storage"}),
-        ("1.19.4", {"commands", "storage"}),
-        ("1.20", {"commands", "storage", "return"}),
-        ("1.20.1", {"commands", "storage", "return"}),
-        ("1.20.2", {"commands", "storage", "return", "macros"}),
+        ("1.13", {"commands", "data"}),
+        ("1.14.4", {"commands", "data"}),
+        ("1.15", {"commands", "data", "storage"}),
+        ("1.19.4", {"commands", "data", "storage"}),
+        ("1.20", {"commands", "data", "storage", "return"}),
+        ("1.20.1", {"commands", "data", "storage", "return"}),
+        ("1.20.2", {"commands", "data", "storage", "return", "macros"}),
         ("1.20.3", EVERYTHING),
         ("1.21", EVERYTHING),
         ("26.1", EVERYTHING),

@@ -578,15 +578,25 @@ class _Lexer:
         end = start + 1
         while end < len(text) and text[end] in _DIGITS:
             end += 1
-        decimal = end + 1 < len(text) and text[end] == "." and text[end + 1] in _DIGITS
-        if decimal or (end < len(text) and text[end] in _NAME_START):
-            # `0.5` or `2fast`: one piece of text that is not a number, for the parser to report.
+        if self._point_at(end):
+            # `0.5`: digits, one point and digits again.
+            end += 2
+            while end < len(text) and text[end] in _DIGITS:
+                end += 1
+        if self._point_at(end) or (end < len(text) and text[end] in _NAME_START):
+            # `1.2.3`, `2fast` or `0.5f`: one piece of text that is not a
+            # number, for the parser to report.
             while end < len(text) and (text[end] in _NAME_REST or text[end] == "."):
                 end += 1
             self._add(TokenKind.ERROR, start, end)
         else:
             self._add(TokenKind.NUMBER, start, end)
         return end
+
+    def _point_at(self, pos: int) -> bool:
+        """Whether a decimal point with a digit after it is at `pos`."""
+        text = self._text
+        return pos + 1 < len(text) and text[pos] == "." and text[pos + 1] in _DIGITS
 
     def _selector(self, start: int) -> int:
         """`@s`, or `@e[...]` with everything up to the bracket that closes it."""

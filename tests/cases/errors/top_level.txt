@@ -23,7 +23,7 @@ src/main.bcon:6:13: error: `steps` is a variable, so it cannot be used in the st
       |             ^^^^^
   hint: The starting value is worked out while building. To start from something that is read in the game, set the variable in an `on load` block.
 
-src/main.bcon:8:8: error: expected `int` or `bool` after `entity`, not `cooldown`
+src/main.bcon:8:8: error: expected `int`, `float`, `bool` or `vec3` after `entity`, not `cooldown`
     8 | entity cooldown
       |        ^^^^^^^^
   hint: A per-entity value is written `entity int cooldown`.

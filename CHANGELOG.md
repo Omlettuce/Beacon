@@ -13,6 +13,92 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Numbers with decimal places: the type `float`. A number with a point, such
+  as `0.5`, is a `float`, and a variable, a constant, a parameter, the value
+  a function gives back and a value for each entity can be one. It has three
+  decimal places and goes from -2147483.648 to 2147483.647, kept as a score
+  of thousandths. `+`, `-`, `%` and the comparisons cost what they cost for
+  an `int`. `*` and `/` give the right answer to three decimal places
+  whenever it fits: in one command by a whole number, seven by a fixed
+  number such as `1.5`, and 13 and 19 for two `float`s from the game.
+  Section 19 of [the guide](docs/guide.md) shows it.
+- An `int` can be used wherever a `float` is wanted. The other way round
+  takes `floor(x)`, `round(x)` or `ceil(x)`, which are part of Beacon, and
+  `float(n)` makes a `float` of an `int` in words. The build warns when two
+  `int`s are divided and the result is used as a `float`, as in
+  `float half = 7 / 2`, because that division rounds down first.
+- `${...}` takes a `float` and puts it into a command, a header, a test, a
+  selector or a move as a decimal number, so it can be a coordinate or a
+  distance: `/tp @s ~ ~${height} ~`. A `float` constant is pasted in while
+  building, also into text and JSON files.
+- The counting constant of a `const for` can be a `float`:
+  `const for (float t = 0.0; t <= 1.0; t += 0.25)`.
+- Maths functions that are part of Beacon: `abs(x)`, `min(a, b)`,
+  `max(a, b)`, `clamp(x, low, high)`, `lerp(a, b, t)`, `sqrt(x)`,
+  `sin(angle)`, `cos(angle)` and `atan2(y, x)`. You call them by name and
+  declare nothing. An angle is in degrees: `sin(30.0)` is 0.5 and
+  `atan2(1.0, 1.0)` is 45.0. `abs`, `min`, `max` and `clamp` give an `int`
+  when every argument is one, and the others give a `float`. With arguments
+  that are known while building they are worked out by the build, so a
+  constant can use them. Section 20 of [the guide](docs/guide.md) shows
+  them.
+- What the maths functions cost in the game: `abs`, `min` and `max` are one
+  command, `clamp` is two and `lerp` is four with a share such as `0.1`.
+  `sqrt`, `sin`, `cos` and `atan2` become functions of their own under
+  `_beacon/built-in/`, which a pack only gets when it uses them, and take
+  32, 19, 19 and 40 commands for each use. They use scores and nothing
+  else. `sqrt` is within 0.001, `sin` and `cos` within 0.0006, and `atan2`
+  within 0.005 of a degree, and round values such as `sqrt(6.25)` and
+  `sin(90)` are exact.
+- A function that a file declares under the name of a maths function comes
+  first in that file, so a pack with its own `abs` or `clamp` builds as it
+  did.
+- Vectors: the type `vec3`, three `float`s kept together, written
+  `vec3(0.0, 1.5, -0.4)` with the parts `.x`, `.y` and `.z`. A variable, a
+  constant, a parameter, the value a function gives back and a value for
+  each entity can be one. `+` and `-` work on two vectors, `*` and `/` on a
+  vector and a number, and `+=`, `-=`, `*=` and `/=` change one. Each is the
+  sum on `float`s done for each part. Section 21 of
+  [the guide](docs/guide.md) shows it.
+- Vector functions that are part of Beacon: `dot(a, b)`, `cross(a, b)`,
+  `length(v)` and `normalize(v)`, and `lerp(a, b, t)` takes two vectors.
+  `length` and `normalize` become functions of their own under
+  `_beacon/built-in/` and take 58 and 57 commands for each use. `length` is
+  within 0.001 for a vector with no part beyond 2000.0, and `normalize` is
+  within 0.0006 in each part. With vectors that are known while building
+  they are worked out by the build, so a constant can use them.
+- Where an entity is and how it is turned, without a declaration:
+  `@s.position` is a `vec3`, `@s.yaw` and `@s.pitch` are `float`s in
+  degrees, and `@s.direction` is the vector of length 1 along which the
+  entity looks. Reading needs a selector that matches one entity.
+- Storing into `@s.position`, `@s.yaw` or `@s.pitch` moves or turns the
+  entity: `@s.position = home`, `@s.position += velocity`,
+  `@s.position.y = 70.5`, `@s.yaw += 5`. Beacon writes the `tp` command.
+  `=`, `+=` and `-=` work for every entity a selector finds, as in
+  `@e[tag=part].position += velocity`.
+- `${...}` takes a `vec3` and writes its three numbers with a space between
+  them, as a command takes a place: `/particle minecraft:flame ${home} 0 0
+  0 0 1`. In a JSON file it is written as a list.
+- `@s.direction` can be stored: `@s.direction = target - @s.position`
+  turns an entity to look along a vector of any length, with one `tp`.
+- `@s.scale` and `@s.translation` are the size and the offset of a block,
+  item or text display, as `vec3`s that are read and stored like
+  `@s.position`: `@s.scale = vec3(0.3, 0.3, 0.3)`. Storing one starts a
+  glide over the entity's `interpolation_duration`. Section 22 of
+  [the guide](docs/guide.md) shows them.
+- The example `examples/sway`: a tail of block displays that swings from
+  side to side behind a player and is sent ahead by the player's speed, so
+  that it stays on a player who walks.
+- A per-entity value that a file declares as `position`, `yaw`, `pitch`,
+  `direction`, `scale` or `translation`, and a function it declares as
+  `dot`, `cross`, `length` or `normalize`, come first in that file, so a
+  pack that has one builds as it did.
+- The language server offers `floor`, `round`, `ceil`, the maths functions
+  and the vector functions where a name is completed, each with its header.
+  After a selector it offers `position`, `yaw`, `pitch`, `direction`,
+  `scale` and `translation`, and after the name of a `vec3` it offers `x`,
+  `y` and `z`. The Visual Studio
+  Code extension colours `float`, `vec3` and numbers with a point.
 - The build checks Minecraft commands. Every line that starts with `/` is
   read against the list of commands of Minecraft 1.21.1, the one the game's
   own data generator writes, and a command the game would refuse is reported
@@ -56,6 +142,11 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- **Breaking:** `float` is a reserved word. A variable, function, file or
+  folder with that name no longer builds: give it another name.
+- **Breaking:** `vec3` is a reserved word too, with the same effect.
+- The messages about arithmetic say "a number" where they said "an `int`":
+  "`+` needs a number on both sides".
 - **Breaking:** a command that Minecraft 1.21.1 would refuse stops the
   build. 0.2.0 wrote every command into the pack as it was. Correct the
   command. If it is a command of a mod, name it in `mod_commands`. If

@@ -1,0 +1,40 @@
+# The size and the offset of a display entity, and where an entity looks.
+
+const float SIZE = 0.3
+vec3 grown = vec3(1.0, 1.0, 1.0)
+float wave = 0.0
+int number = 0
+
+void summoned() {
+    /summon minecraft:block_display ~ ~ ~ {Tags:["part"],interpolation_duration:3}
+    as @e[tag=part,limit=1] {
+        @s.scale = vec3(SIZE, SIZE, SIZE)
+        @s.translation = vec3(SIZE, SIZE, SIZE) / -2
+    }
+}
+
+void sizes() {
+    @s.scale = grown
+    @e[tag=part].scale = grown * wave
+    @s.scale.y = 2.0
+    @s.translation.y = wave
+    @e[tag=part_${number}].scale.x = 0.5
+}
+
+void sums() {
+    @s.scale *= 1.1
+    @s.scale -= vec3(0.1, 0.1, 0.1)
+    @s.translation.z += wave
+}
+
+void reading() {
+    grown = @s.scale
+    wave = @s.translation.y + @e[tag=part,limit=1].scale.x
+    /say ${@s.scale}
+}
+
+void looking() {
+    @s.direction = vec3(0.0, 0.0, 1.0)
+    @s.direction = @p.position - @s.position
+    @e[tag=part].direction = grown
+}

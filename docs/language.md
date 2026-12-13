@@ -2,7 +2,7 @@
 
 This is the working definition of the Beacon language as of version 0.2,
 which targets Minecraft Java Edition 1.21.1. It records what was agreed in
-milestones 1 and 5.
+milestones 1, 5 and 7.
 
 To learn the language, start with [getting started](getting-started.md) and
 [the guide](guide.md). This page is the exact definition they are built on.
@@ -20,7 +20,10 @@ JSON files (`json`) and `${...}` outside commands are new in version 0.2.0
 (milestone 5). They are in sections 2.5, 2.8, 3.1, 3.3 and 6.
 
 The check of raw commands (section 2.9) and the settings `mod_commands` and
-`target` are newer than version 0.2.0.
+`target` are newer than version 0.2.0. So are numbers with decimal places,
+the type `float`, the maths functions, vectors, the type `vec3`, and where
+an entity is and how it is turned (milestone 7). They are in sections 2.5,
+2.7, 4.2, 4.5 to 4.8 and 5.
 
 The last section, "Details this draft filled in", lists the points that follow
 from the agreed decisions but were not each confirmed by the owner. Review
@@ -123,7 +126,7 @@ under `src/`.
 
 | Group | Words |
 |---|---|
-| Types and values | `int` `bool` `string` `void` `true` `false` |
+| Types and values | `int` `float` `bool` `string` `vec3` `void` `true` `false` |
 | Declarations | `const` `entity` `tracks` `import` |
 | Control | `if` `else` `while` `for` `break` `continue` `return` |
 | Block headers (Minecraft `execute` modifiers) | `as` `at` `positioned` `rotated` `facing` `anchored` `in` `align` `on` |
@@ -138,12 +141,27 @@ word on a line and the folder of the file follows it (section 3.1). Anywhere
 else it is a name like any other: `int json = 3` and `json = json + 1` mean
 what they always did.
 
+`floor`, `round` and `ceil` are functions that are part of Beacon
+(section 4.5), and so are the maths functions such as `sin` (section 4.6)
+and the vector functions such as `length` (section 4.7). Their names are not
+reserved. Neither are `position`, `yaw`, `pitch` and `direction`, which
+every entity has after a selector (section 4.8), nor `x`, `y` and `z`, the
+parts of a `vec3`.
+
 ### 2.5 Numbers, truth values and text
 
 - A number is a run of decimal digits: `0`, `20`, `1024`. A negative number is
   written with a minus sign in front: `-7`.
 - An `int` holds a whole number from -2147483648 to 2147483647, the same range
   as a Minecraft score.
+- A number with decimal places is digits, one point and digits again: `0.5`,
+  `12.25`, `3.0`, `-0.125`. There is a digit on both sides of the point:
+  `.5` and `5.` are not numbers.
+- A `float` holds a number with three decimal places, from -2147483.648 to
+  2147483.647. It is kept in a score as its number of thousandths
+  (section 4.2). A number written with more decimal places than three is a
+  build error, which gives the nearest number a `float` can hold. Zeros at
+  the end do not count: `0.2500` is `0.25`.
 - `true` and `false` are the two `bool` values.
 
 **Text** is written between double quotes, on one line: `"tail"`. It is the
@@ -157,7 +175,9 @@ const string GREETING = "{\"text\":\"Hello\",\"color\":\"gold\"}"
 
 - `${expression}` inside the quotes is replaced by the value of the
   expression, which is worked out while building (section 3.3). A number is
-  pasted in as its digits, a `bool` as `1` or `0`, and text as it is.
+  pasted in as its digits, a `bool` as `1` or `0`, and text as it is. A
+  `float` is pasted in with no more digits than it needs: `0.3`, `1.5`, and
+  `2` for 2.0.
 - `\"` is a quote inside the text, `\\` is one backslash, and `\${` is the
   two characters `${`. Any other backslash stays as it is written: `"\n"` is
   a backslash and an `n`, which is what a Minecraft command needs to see.
@@ -241,10 +261,13 @@ text.
 /particle minecraft:end_rod ~ ~${drawn + 3} ~ 0 0 0 0 1
 ```
 
-- The expression is an `int`, a `bool` or a `string`. It may be any
-  expression: a name, a per-entity value, a calculation, a function call.
+- The expression is an `int`, a `float`, a `bool`, a `vec3` or a `string`.
+  It may be any expression: a name, a per-entity value, a calculation, a
+  function call.
 - An `int` is inserted as its digits. A `bool` is inserted as `1` or `0`. A
-  `string` is inserted as its text, without the quotes around it.
+  `string` is inserted as its text, without the quotes around it. A `float`
+  is inserted as a decimal number ("Inserting a `float`" below). A `vec3` is
+  inserted as its three numbers with a space between them (section 4.7).
 - The value is read at the moment the command runs.
 - When the expression uses nothing from the game, its value is pasted in
   while building, and no Minecraft macro is used. That is the case for a
@@ -253,6 +276,35 @@ text.
   `/say ${SEGMENTS - 1} of ${SEGMENTS}` builds as `say 5 of 6`. Text is
   always pasted in while building: with `const string TAG = "tail"`, the
   line `/tag @s add ${TAG}_owner` builds as `tag @s add tail_owner`.
+
+**Inserting a `float`.** A `float` goes into the command as a real decimal
+number, so it can stand where Minecraft takes one: a coordinate, a distance,
+a number in NBT.
+
+```
+/tp @s ~ ~${height} ~
+/data merge entity @s {Motion: [0.0d, ${lift}d, 0.0d]}
+```
+
+- A `float` that is known while building is pasted in with no more digits
+  than it needs: `0.3`, `-0.25`, `1.5`, and `2` for 2.0. With
+  `const float GAP = 0.3`, the line `/tp @s ~ ~${GAP} ~` builds as
+  `tp @s ~ ~0.3 ~`.
+- A `float` from the game is written into the line by Minecraft when the
+  line runs, and Minecraft writes it a little differently:
+  - There is no zero before the point: 0.3 is written `.3`, and -0.25 is
+    `-.25`.
+  - A whole number has no point, as above: `2`.
+  - A number above 1 can get a tail of digits: 4.068 is written
+    `4.068000000000001`. About one number in seven does.
+
+  Minecraft reads each of these as the same number wherever a command takes
+  a decimal number. In text that a player sees, as in `/say ${height}`, the
+  number shows as it was written.
+- Where Minecraft wants a whole number, round the `float` first, as in
+  `${round(height)}` (section 4.5). A number with decimal places is not a
+  whole number to Minecraft, which refuses the command. When the value is
+  known while building, that is a build error (section 2.9).
 
 Minecraft's own macro form `$(name)` is not part of Beacon. The compiler warns
 when it sees one in a command, and passes the command on as written. In a
@@ -275,9 +327,10 @@ for (int n = 0; n < 8; n += 1, positioned ^ ^ ^${step}) { ... }   # a move
 ```
 
 What can be inserted, and how it is written, is the same as in a command
-(section 2.7): any expression that is an `int`, a `bool` or a `string`. An
-`int` is inserted as its digits, a `bool` as `1` or `0`, and a `string` as its
-text. `\${` is the plain characters `${`. A `${...}` works inside quotes
+(section 2.7): any expression that is an `int`, a `float`, a `bool`, a
+`vec3` or a `string`. An `int` is inserted as its digits, a `float` as a
+decimal number, a `bool` as `1` or `0`, a `vec3` as its three numbers with a
+space between them, and a `string` as its text. `\${` is the plain characters `${`. A `${...}` works inside quotes
 there too, as in `@e[name="segment ${i}"]`.
 
 **A value that is known while building is pasted in.** That is a number,
@@ -436,7 +489,7 @@ constant      = "const" ( type | "string" ) NAME "=" expression
 import        = "import" NAME { "." NAME } [ "as" NAME ]
 json_file     = "json" FOLDER FILE_NAME JSON_TEXT
 
-type          = "int" | "bool"
+type          = "int" | "float" | "bool"
 ```
 
 `FOLDER`, `FILE_NAME` and `JSON_TEXT` are described under "JSON files" below.
@@ -452,13 +505,15 @@ building, so it cannot use anything from the game (section 3.3).
 ```
 int ticks_left = 0      # set back to 0 every time the pack loads
 bool running = false    # set back to false every time the pack loads
+float speed = 1.5       # set back to 1.5 every time the pack loads
+vec3 home = vec3(0.5, 64.0, -2.25)    # three numbers (section 4.7)
 int high_score          # keeps its value across /reload and restarts
 ```
 
 - A variable with a starting value is set to it every time the pack loads,
   which includes `/reload` and a server restart.
 - A variable without a starting value is never reset. It reads as 0 (`false`
-  for a `bool`) until something is stored in it.
+  for a `bool`, three zeros for a `vec3`) until something is stored in it.
 - The starting value is worked out while building (section 3.3). It can be a
   number, `true`, `false`, a constant or a calculation on those, as in
   `int ticks_left = 90 * TICKS_PER_SECOND`. It cannot use another variable or
@@ -470,6 +525,7 @@ int high_score          # keeps its value across /reload and restarts
 ```
 const int SEGMENTS = 6
 const int LAST = SEGMENTS - 1
+const float GAP = 0.3
 const bool DEBUG = false
 const string TAG = "tail"
 ```
@@ -481,8 +537,8 @@ const string TAG = "tail"
   and the operators. It cannot use a variable, a per-entity value, a function
   call or a Minecraft test, because those are only known in the game.
 - The value has the type the constant is declared with.
-- A constant is an `int`, a `bool` or a `string`. A `string` holds text
-  (section 2.5). Only a constant can be a `string`: a variable, a per-entity
+- A constant is an `int`, a `float`, a `bool`, a `vec3` or a `string`. A
+  `string` holds text (section 2.5). Only a constant can be a `string`: a variable, a per-entity
   value, a parameter and the value a function gives back cannot, because text
   exists only while the pack is built. Declaring one of those as a `string`
   is a build error.
@@ -552,12 +608,20 @@ entity int zombie_kills tracks minecraft.killed:minecraft.zombie
 - A tracked value can be written as well as read, except when Minecraft itself
   forbids it. Writing to a value that tracks `health`, `xp`, `level`, `food`,
   `air` or `armor` is a build error.
+- A `float` cannot have `tracks`. Minecraft counts a criterion in whole
+  numbers, and a `float` is kept as its number of thousandths. Track an
+  `int`, and write `float(@s.hits)` where a `float` is needed.
+- A per-entity value can be a `vec3`, as in `entity vec3 push`
+  (section 4.7). It cannot have `tracks` either.
+- `position`, `yaw`, `pitch` and `direction` need no declaration: every
+  entity has them (section 4.8).
 
 **Functions**
 
 ```
 void dash() { ... }
 int clamp(int x, int low, int high) { ... }
+float area(float width, float height) { ... }
 ```
 
 - A parameter is a variable of the function that starts with the value the
@@ -634,9 +698,10 @@ What is in it:
   line breaks and the order of the entries are kept. One line end is added
   after the last `}`.
 - `${expression}` is replaced by a value that is worked out while building
-  (section 3.3). An `int` is pasted as its digits, a `bool` as `true` or
-  `false`, and a `string` as its text with nothing added. Nothing from the
-  game can be used.
+  (section 3.3). An `int` is pasted as its digits, a `float` as a decimal
+  number, a `bool` as `true` or `false`, a `vec3` as a list of its three
+  numbers, `[0, 1.5, -0.4]`, and a `string` as its text with nothing added.
+  Nothing from the game can be used.
 - Text is pasted as it is, so where JSON wants text the quotes are written
   around the `${...}`: `"type": "${MOB}"`. Outside quotes, pasted text can be
   a piece of JSON.
@@ -822,10 +887,15 @@ Minecraft test.
   the game. In `x = y + 2 * 3` the `2 * 3` becomes 6. In `x = y + 2 + 3`
   nothing is worked out, because it reads as `(y + 2) + 3`.
 - The results are the ones the game would give: `/` and `%` round down
-  (section 4.2).
+  (section 4.2). For a `float` that is down to the third decimal place:
+  `1.0 / 3` is `0.333`.
+- `floor`, `round`, `ceil` and `float` are worked out while building too
+  when their value is (section 4.5): `const int STEPS = round(2.5 * 4)`.
+  So are the maths functions (section 4.6): `const float HALF = sin(30.0)`.
 - A calculation that is worked out while building has to have an answer.
   Dividing by zero is a build error, and so is a result that does not fit in
-  an `int`. In the game neither stops anything (section 4.2).
+  an `int`, or in a `float` for a `float`. In the game neither stops
+  anything (section 4.2).
 
 **Text.** A `string` exists only while building. Where one is used in a
 command, its text is written into the command, and nothing of the constant is
@@ -860,8 +930,8 @@ commands carry the tags `tail_0`, `tail_1` and `tail_2`.
   command, or `MODE == "hard"`.
 - A command that inserts a value from the game is built as a macro line
   (section 2.7). Text that holds `$(` cannot be pasted into such a command.
-- The constant that counts the steps of a `const for` is an `int` or a
-  `bool`, not a `string`.
+- The constant that counts the steps of a `const for` is an `int`, a
+  `float` or a `bool`, not a `string` and not a `vec3`.
 
 **Constants in a block.**
 
@@ -889,8 +959,9 @@ its value. With `SEGMENTS` at 3 the pack holds three `summon` commands, for
 `tail_0`, `tail_1` and `tail_2`. Nothing loops in the game.
 
 - The first part of the header declares the constant that counts the steps.
-  It is an `int` or a `bool`, and its starting value is worked out while
-  building.
+  It is an `int`, a `float` or a `bool`, and its starting value is worked
+  out while building. With a `float` the steps can be parts of a whole:
+  `const for (float t = 0.0; t <= 1.0; t += 0.25)` makes five copies.
 - The condition is worked out before each copy. Copying stops when it is
   false. When it is false from the start, nothing is written.
 - The last part changes the counting constant, and can change nothing else.
@@ -932,7 +1003,7 @@ into the pack, and the other block is left out. No test runs in the game.
   that is left out is still a build error. Changing the constant later cannot
   bring up a mistake that was there all along.
 - Two kinds of mistake are only reported in a block that is built: dividing
-  by zero and a result that does not fit in an `int`. This lets a
+  by zero and a result that does not fit in its type. This lets a
   `const if (SEGMENTS != 0)` guard a `100 / SEGMENTS`. A `const for` in a
   block that is left out is not copied.
 - A function call in a block that is left out still counts for the rule that
@@ -960,7 +1031,7 @@ sum        = product { ( "+" | "-" ) product }
 product    = unary { ( "*" | "/" | "%" ) unary }
 unary      = ( "!" | "-" ) unary | primary
 primary    = NUMBER | TEXT | "true" | "false" | NAME | path | entity_place
-           | call | "(" expression ")" | test
+           | call | "float" "(" expression ")" | "(" expression ")" | test
 test       = TEST_WORD, then text up to the next "&&", "||", ";" or ")"
 ```
 
@@ -1010,6 +1081,42 @@ Operators higher in the table are worked out first.
 - A calculation on numbers and constants alone is worked out while building,
   and there both of these are build errors (section 3.3).
 
+**A `float`** is a number with three decimal places. It is kept in a score as
+its number of thousandths: 1.5 is the score 1500, and -0.25 is the score
+-250.
+
+- `+`, `-`, `%`, a minus sign in front and the comparisons work on those
+  scores as they stand. They cost what they cost for an `int`.
+- `*` and `/` give the answer to three decimal places, rounded down:
+  `1.5 * 1.5` is `2.25`, `1.0 / 3` is `0.333` and `-1.0 / 3` is `-0.334`.
+- The answer of `*` is right whenever it fits in a `float`, however big the
+  two numbers are. Nothing overflows on the way to it.
+- The answer of `/` is right whenever it fits and the number divided by is
+  from -214748.364 to 214748.364. A `float` from the game beyond that gives
+  a wrong answer, and the compiler cannot check for it there. A fixed number
+  beyond that is a build error, unless it is a whole number: dividing by a
+  whole number has no such limit.
+- `%` is the remainder, with the sign rule of an `int`: `7.5 % 2` is `1.5`.
+- Dividing by zero and a result that does not fit are as for an `int`: build
+  errors while building, and in the game nothing stops.
+- What `*` and `/` cost depends on the other number:
+
+  | The other number | Commands |
+  |---|---|
+  | A whole number or an `int`: `x * 2`, `x / 4`, `x * count` | 1 |
+  | A fixed number that comes to one multiplication or one division: `x * 0.5`, `x * 0.001`, `x / 0.25` | 1 |
+  | Another fixed number: `x * 1.5`, `x / 0.3` | 7 |
+  | A fixed number with many digits: `x * 99999.999`, `x / 5000.001` | 11 to multiply, 19 to divide |
+  | A `float` from the game: `x * y`, `x / y` | 13 to multiply, 19 to divide |
+
+  A fixed number is one that is known while building: a number, a constant,
+  or a calculation on those.
+- `*=` and `/=` on a per-entity value work through a selector that can match
+  several entities when they come to one command, the first two rows of the
+  table: `@a.reach *= 2`. With any other number it is a build error, because
+  the sum takes several commands for each entity. Do it inside an `as`
+  block, as in `as @a { @s.reach *= 1.5 }`.
+
 ### 4.3 Minecraft tests
 
 A test asks Minecraft a yes-or-no question. It is a `bool`.
@@ -1058,20 +1165,424 @@ side is worked out once, before anything is stored.
 The selector can hold `${...}`, as in `@e[tag=tail_${i},limit=1].health`
 (section 2.8).
 
+Where an entity is and how it is turned are read and stored the same way,
+with names that need no declaration: `@s.position`, `@s.yaw`, `@s.pitch`
+and `@s.direction` (section 4.8).
+
+### 4.5 Whole numbers and numbers with decimal places
+
+**An `int` is used where a `float` is wanted.** Nothing has to be written
+for it.
+
+```
+float speed = 2          # 2.0
+speed = speed + count    # `count` is an `int`
+if (speed < 3) { ... }
+float half = area(count, 0.5)
+```
+
+- That holds for the value stored in a `float`, for an argument, for the
+  value a function gives back, and for the other side of `+`, `-`, `*`, `/`,
+  `%` and a comparison when one side is a `float`.
+- In the game it is one command, which multiplies the score by 1000. A
+  number that is known while building costs nothing.
+- An `int` above 2147483 or below -2147483 does not fit in a `float`. While
+  building that is a build error. In the game the score wraps round.
+- `float(n)` says the same thing in words: it makes a `float` of an `int`.
+  It is there for a sum of two `int`s that should keep its decimal places,
+  as the next point shows. `float(x)` of a `float` is `x`.
+
+**Dividing two `int`s** gives an `int`, rounded down, also where a `float`
+is wanted: `float half = 7 / 2` is 3.0, not 3.5. The build warns about a
+division like that.
+
+```
+float half = count / 2           # warning: rounds down first
+float half = float(count) / 2    # keeps the decimal places
+float half = float(count / 2)    # rounds down, and says so: no warning
+```
+
+**A `float` is never used as an `int` without saying how to round it.**
+
+| Call | Gives | `2.5` | `-2.5` | `2.1` | `-2.7` |
+|---|---|---|---|---|---|
+| `floor(x)` | the whole number below, or `x` itself | 2 | -3 | 2 | -3 |
+| `round(x)` | the nearest whole number; a half goes up | 3 | -2 | 2 | -3 |
+| `ceil(x)` | the whole number above, or `x` itself | 3 | -2 | 3 | -2 |
+
+- Each takes one `float` and gives an `int`. An `int` in their place is a
+  build error: it is whole already.
+- In the game `floor` is one command, and `round` and `ceil` are four.
+- `floor`, `round` and `ceil` are functions that are part of Beacon. Their
+  names are not reserved: a variable can be called `round`. A function that
+  a file declares under one of these names is the one a call in that file
+  means. `float` is a reserved word.
+- They give a value, so a call on a line of its own is a build error.
+- There is no `int(x)` and no `bool(x)`. To make a `bool` of a number,
+  compare it: `x != 0`.
+
+### 4.6 Maths functions
+
+Nine more functions are part of Beacon. Like `floor`, they are called by
+name.
+
+| Call | Gives | Example |
+|---|---|---|
+| `abs(x)` | `x` without its sign | `abs(-2.5)` is 2.5 |
+| `min(a, b)` | the smaller of the two | `min(3, 7)` is 3 |
+| `max(a, b)` | the larger of the two | `max(3, 7.5)` is 7.5 |
+| `clamp(x, low, high)` | `x`, but not below `low` and not above `high` | `clamp(15, 0, 10)` is 10 |
+| `lerp(a, b, t)` | the number that is the share `t` of the way from `a` to `b` | `lerp(10.0, 20.0, 0.25)` is 12.5 |
+| `sqrt(x)` | the square root of `x` | `sqrt(6.25)` is 2.5 |
+| `sin(angle)` | the sine of an angle in degrees | `sin(30.0)` is 0.5 |
+| `cos(angle)` | the cosine of an angle in degrees | `cos(60.0)` is 0.5 |
+| `atan2(y, x)` | the angle, in degrees, of the direction that goes `x` along and `y` up | `atan2(1.0, 1.0)` is 45.0 |
+
+Types:
+
+- `abs`, `min`, `max` and `clamp` give an `int` when every argument is an
+  `int`. With a `float` among the arguments, the others are used as
+  `float`s and the result is a `float`.
+- `lerp`, `sqrt`, `sin`, `cos` and `atan2` work on `float`s and give a
+  `float`. An `int` argument is used as a `float`.
+- An argument that is not a number is a build error, and so is the wrong
+  number of arguments.
+
+What each one means:
+
+- `clamp(x, low, high)` is `min(max(x, low), high)`, so `high` wins when
+  `low` is the larger one. When both are known while building, that is a
+  build error.
+- `lerp(a, b, t)` is `a + (b - a) * t`. The share is not kept between 0 and
+  1: `lerp(10, 20, 2)` is 30. The product rounds down as `*` does
+  (section 4.2).
+- An angle is in degrees, as Minecraft's own rotations are. `sin` and `cos`
+  take any angle, also one below zero or beyond a full turn.
+- `atan2` gives an angle from -180 to 180: 0 along `x`, 90 along `y`.
+  `atan2(0, 0)` is 0.
+- `sqrt` of a number below zero is a build error when the number is known
+  while building. In the game it gives 0.
+
+How exact the answer is:
+
+| Function | Its answer |
+|---|---|
+| `abs`, `min`, `max`, `clamp` | exact |
+| `lerp` | exact when the true answer has no more than three decimal places, and otherwise rounded down in the product |
+| `sqrt` | within 0.001 of the true root, and exact when the true root has no more than three decimal places. About 99 answers in 100 are the true root rounded down, as `sqrt(2)` is 1.414, and the rest are 0.001 above that |
+| `sin`, `cos` | within 0.0006. About 97 answers in 100 are the nearest number with three decimal places. The round ones are exact: `sin(0)` is 0.0, `sin(30)` is 0.5, `sin(90)` is 1.0 |
+| `atan2` | within 0.005 of a degree. The eight directions along the axes and the diagonals are exact |
+
+All nine are worked out while building when their arguments are known, so a
+constant can use them: `const float HALF = sin(30.0)`. The value is the one
+the game would give for the same arguments, to the last digit.
+
+What they cost in the game:
+
+| Function | Commands |
+|---|---|
+| `abs`, `min`, `max` | 1 |
+| `clamp` | 2 |
+| `lerp` | 3 and the multiplication (section 4.2): 4 with a share such as `0.5` or `0.1`, 10 with another fixed share and 16 with a share from the game |
+| `sqrt` | 32 |
+| `sin`, `cos` | 19 each |
+| `atan2` | 40 |
+
+- The counts for `abs`, `min`, `max` and `clamp` are for a value that is
+  already where the answer goes, as in `x = clamp(x, 0, 10)`. Copying it
+  there first is one more.
+- `sqrt`, `sin`, `cos` and `atan2` are functions of their own in the built
+  pack, and a pack only gets the ones it uses. The counts include putting
+  the arguments in, the call and taking the answer out.
+- None of them needs anything but scores: no entity, no storage and no
+  loaded chunk.
+
+Like `floor`, these names are not reserved, a function that a file declares
+under one of them is the one a call in that file means, and a call on a line
+of its own is a build error.
+
+### 4.7 Vectors
+
+A `vec3` is three `float`s kept together: a place, a direction or a speed in
+the world. Its parts are called `x`, `y` and `z`.
+
+```
+vec3 home = vec3(0.5, 64.0, -2.25)     # a top-level variable
+vec3 velocity                          # all three parts are 0 until something is stored
+const vec3 UP = vec3(0.0, 1.0, 0.0)    # a constant
+entity vec3 push                       # a value of its own for each entity
+
+vec3 between(vec3 a, vec3 b) {         # a parameter, and what a function gives back
+    return (a + b) / 2
+}
+```
+
+- `vec3(x, y, z)` makes a vector of three numbers. An `int` among them is
+  used as a `float`.
+- `home.y` is one part, a `float` in every way: it can be read, stored into
+  and changed, as in `home.y += 1.5`.
+- A `vec3` is a value in the game, like a `float`. In the built pack it is
+  three scores (see [what the built datapack looks like](output.md)).
+- A `vec3` variable without a starting value keeps its three numbers across
+  `/reload`, as any variable does.
+- A per-entity `vec3` cannot have `tracks`: Minecraft counts a criterion as
+  one whole number.
+
+**The operators.** In the table `a` and `b` are `vec3`s and `n` is a number.
+
+| Expression | Gives |
+|---|---|
+| `a + b`, `a - b` | a `vec3`: the parts added or subtracted one by one |
+| `-a` | a `vec3`: each part with its sign turned |
+| `a * n`, `n * a` | a `vec3`: each part times `n` |
+| `a / n` | a `vec3`: each part divided by `n` |
+| `a += b`, `a -= b` | changes `a` by a `vec3` |
+| `a *= n`, `a /= n` | changes `a` by a number |
+
+- Each part is worked out as the same sum on `float`s would be
+  (section 4.2): `*` and `/` round down to three decimal places.
+- Anything else is a build error that says what to write instead: `a * b`
+  (there are `dot` and `cross`), `n / a`, `a + n`, `%`, and every comparison.
+  Compare the parts, as in `a.y < b.y`, or the lengths, as in
+  `length(a - b) < 0.5`.
+- A `vec3` is not a `bool`: `if (velocity)` is a build error.
+
+**The functions.** Four functions for vectors are part of Beacon, and `lerp`
+takes vectors too.
+
+| Call | Gives | Example |
+|---|---|---|
+| `dot(a, b)` | a `float`: the dot product, `a.x * b.x + a.y * b.y + a.z * b.z` | `dot(vec3(1.0, 2.0, 3.0), vec3(4.0, 5.0, 6.0))` is 32.0 |
+| `cross(a, b)` | a `vec3` at right angles to both: `(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x)` | `cross(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0))` is `vec3(0.0, 0.0, 1.0)` |
+| `length(v)` | a `float`: how long the vector is | `length(vec3(3.0, 4.0, 0.0))` is 5.0 |
+| `normalize(v)` | a `vec3` of length 1 that points the same way | `normalize(vec3(3.0, 4.0, 0.0))` is `vec3(0.6, 0.8, 0.0)` |
+| `lerp(a, b, t)` | a `vec3`: the share `t` of the way from `a` to `b`, part by part | `lerp(vec3(0.0, 0.0, 0.0), vec3(2.0, 4.0, 8.0), 0.25)` is `vec3(0.5, 1.0, 2.0)` |
+
+- `normalize` of the vector whose parts are all 0 is that same vector: it
+  points nowhere.
+- `lerp` on vectors needs a `vec3` for both `a` and `b`, and a number for
+  `t`.
+- An argument of the wrong type is a build error, and so is the wrong number
+  of arguments.
+- `dot`, `cross`, `length` and `normalize` are not reserved words. As with
+  the maths functions, a function that a file declares under one of these
+  names is the one a call in that file means, and a call on a line of its
+  own is a build error. `vec3` is a reserved word.
+
+How exact the answer is:
+
+| Sum | Its answer |
+|---|---|
+| `+`, `-`, a minus sign in front | exact |
+| `*`, `/`, `dot`, `cross`, `lerp` | each product and each division rounds down, as for a `float` |
+| `length` of a vector with no part beyond 2000.0 either way | the true length rounded down, or 0.001 above that. Exact when the true length has no more than three decimal places: `length(vec3(3.0, 4.0, 0.0))` is 5.0 |
+| `length` of a longer vector | within 8 parts in 100000 of the true length: a length of 10000 is within 0.8 |
+| `normalize` | each part within 0.0006 of the true one, for a vector of any size. About 99 parts in 100 are the nearest number with three decimal places |
+
+A length beyond 2147483.647 does not fit in a `float`. While building that
+is a build error. In the game the number that comes out has no meaning.
+
+What they cost in the game:
+
+| Sum | Commands |
+|---|---|
+| `a += b`, `a -= b` | 3 |
+| `a *= n`, `a /= n` | three times what `*` or `/` costs for a `float` (section 4.2): 3 with a whole number or a number such as `0.5`, 21 with another fixed number, and with a `float` from the game 39 to multiply and 57 to divide |
+| `a + b`, `a - b`, `a * n`, `a / n` stored somewhere else | 3 more, which copy the parts |
+| `dot(a, b)` | 44: three multiplications and two additions |
+| `cross(a, b)` | 87: six multiplications and three subtractions |
+| `lerp(a, b, t)` | three times what it costs for a `float` (section 4.6): 12 with a share such as `0.5` or `0.1`, 48 with a share from the game |
+| `length(v)` | 58 |
+| `normalize(v)` | 57 |
+
+- `length` and `normalize` are functions of their own in the built pack, as
+  `sqrt` is, and a pack only gets the ones it uses. The counts include
+  putting the three numbers in, the call and taking the answer out.
+- The counts for `dot` and `cross` are for two vectors from the game. A
+  fixed vector costs less, part by part.
+- None of them needs anything but scores.
+
+**Every part is worked out before the first is stored.** A value can read
+the vector it is stored into:
+
+```
+a = vec3(a.y, a.x, 0.0)     # swaps x and y
+a = cross(a, b)
+a *= a.y
+```
+
+**While building.** A `vec3` whose three numbers are known is worked out
+while building, and so is every sum and function above on such vectors. A
+constant can be a `vec3`:
+
+```
+const vec3 UP = vec3(0.0, 1.0, 0.0)
+const vec3 FORWARD = vec3(0.0, 0.0, 1.0)
+const vec3 SIDE = cross(UP, FORWARD)                     # vec3(1.0, 0.0, 0.0)
+const float REACH = length(vec3(3.0, 4.0, 0.0))          # 5.0
+```
+
+- `UP.y` is a `float` constant.
+- `length` and `normalize` give the value the game would give for the same
+  numbers, to the last digit.
+- The starting value of a top-level `vec3` variable is worked out the same
+  way, so it cannot use anything from the game.
+- The constant that counts the steps of a `const for` cannot be a `vec3`.
+  Count with a number and make the vector from it in the body.
+
+**In a command.** `${...}` takes a `vec3` and writes its three numbers with
+a space between them, which is how Minecraft writes a place:
+
+```
+/particle minecraft:flame ${home} 0 0 0 0 1
+/summon minecraft:marker ${@s.position + UP * 2}
+```
+
+- Each number is written as a `float` is (section 2.7). With `home` as
+  above, the first line runs `particle minecraft:flame .5 64 -2.25 0 0 0 0 1`.
+- A whole number is written without a point, and Minecraft reads a whole
+  `x` or `z` of a place as the middle of that block: `tp @s 8 64 -3` goes to
+  8.5 64 -2.5. A vector from the game seldom has a whole `x`, but when it
+  does, the entity lands half a block off. To put an entity at a vector,
+  store it in `position` (section 4.8), which has no such surprise. After a
+  `~` or a `^` a whole number is exact.
+- The same goes for a header, a test, a selector and a move (section 2.8),
+  as in `positioned ${home} { ... }`.
+- Where Minecraft wants the place of a block, it wants whole numbers. Write
+  the parts rounded: `${floor(home.x)} ${floor(home.y)} ${floor(home.z)}`.
+- In a JSON file a `vec3` is written as a list: `[0, 1, 0]`.
+
+### 4.8 Where an entity is, how it is turned and how it is drawn
+
+Every entity has six values that Beacon knows without a declaration. The
+last two are for display entities.
+
+| Name | Type | Reading it gives | Storing into it |
+|---|---|---|---|
+| `@s.position` | `vec3` | where the entity is: the middle of its feet | moves the entity there |
+| `@s.yaw` | `float` | the angle it is turned to the side, in degrees: 0 is south, 90 west, 180 or -180 north and -90 east | turns it |
+| `@s.pitch` | `float` | the angle it looks up or down, in degrees: -90 is straight up, 0 level and 90 straight down | tilts it |
+| `@s.direction` | `vec3` | the vector of length 1 along which it looks | turns it to look along the vector, which can have any length |
+| `@s.scale` | `vec3` | the size a display entity is drawn at, along each of its axes: 1.0 is its normal size | makes it that size |
+| `@s.translation` | `vec3` | how far from its place a display entity is drawn, in blocks, along its own axes | moves the drawing |
+
+```
+vec3 here = @s.position
+float height = @s.position.y
+@s.position = home                     # go there
+@s.position += velocity                # move by a vector
+@s.position.y = 70.5                   # change one part and keep the others
+@s.yaw += 5                            # turn 5 degrees
+@e[tag=part].position += velocity      # move every one of them
+vec3 ahead = @s.position + @s.direction * 2.5
+@s.direction = home - @s.position      # look at a place
+@s.scale = vec3(0.3, 0.3, 0.3)         # a display entity a third of its size
+@s.translation = vec3(-0.15, -0.15, -0.15)
+@s.scale *= 1.1                        # a tenth larger
+```
+
+- These are the numbers Minecraft keeps for the entity: its `Pos` and its
+  `Rotation`, the same angles as in `/tp` and `/execute rotated`.
+- `@s.position.y` and `@s.direction.x` are the parts, as for any `vec3`.
+- **Reading** needs a selector that can match only one entity, as a
+  per-entity value does (section 4.4).
+- A number that is read is rounded down to three decimal places, as a
+  `float` is. A place beyond 2147483.647 blocks from the middle of the world
+  does not fit.
+- `yaw` is the number as Minecraft holds it. Beacon does not bring it into
+  a range, and `sin`, `cos` and `direction` take any angle.
+- `direction` is worked out from the two angles:
+  `(-sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch))`. Each part
+  is within 0.002 of the true one. `@s.direction.y` on its own only works
+  out what that part needs.
+- **Storing** may go through any selector. `=`, `+=` and `-=` on
+  `position`, `yaw` and `pitch` then move or turn every entity the selector
+  finds: with `+=` each one from where it is. `*=`, `/=` and `%=` read the
+  old number first, so they need a selector that can match only one entity.
+  So do all of them but `=` on `scale` and `translation`, which Minecraft
+  can only set.
+- Moving an entity keeps the way it is turned, and turning it keeps where it
+  is. An entity stays in its own dimension.
+- **A direction** is stored whole and with `=` only. The entity turns to
+  look along the vector, however long it is. `@s.direction += turn` would
+  read the direction first: write that out, as
+  `@s.direction = @s.direction + turn`. How a vector of length 0 turns an
+  entity has not been tried.
+- **`scale` and `translation`** are the `transformation` of a block, item
+  or text display. On another entity reading them gives 0 and storing
+  them does nothing. A display entity glides to a new size or offset over
+  the ticks of its `interpolation_duration`, which is set where it is
+  summoned, as in
+  `/summon minecraft:block_display ~ ~ ~ {interpolation_duration:3}`.
+  Without one, the change shows at once. `translation` is along the
+  entity's own axes, so it turns with the entity, and a block display is
+  drawn from its corner: half its size back puts it around its place, as
+  in the example above.
+- Minecraft keeps `yaw`, `pitch`, `scale` and `translation` less exactly
+  than a `float`, so one of them can read back one thousandth lower than
+  the number that was stored: a scale of 0.35 reads as 0.349. A size that
+  changes every tick is best kept in a variable or a per-entity value and
+  stored from there.
+- A per-entity value that a file declares as `position`, `yaw`, `pitch`,
+  `direction`, `scale` or `translation` is the one the name means in that
+  file, so a pack written before these names existed builds as it did.
+
+What it costs in the game:
+
+| Line | Commands |
+|---|---|
+| Reading `position` | 3, one for each part |
+| Reading one part of `position`, `yaw` or `pitch` | 1 |
+| Reading `direction` | 88: two angles, two sines and two cosines |
+| Reading `direction.y` | 22 |
+| Reading `direction.x` or `direction.z` | 44 |
+| Reading `scale` or `translation` | 3 |
+| Storing `position`, `direction`, `scale` or `translation` from the game | 5: three numbers are stored for a line that is called with them |
+| Storing one part of `position`, `yaw` or `pitch` from the game | 3 |
+| Storing one part of `scale` or `translation` from the game | 4: the part, and a second line that starts the glide |
+| Storing numbers that are known while building, as in `@s.yaw += 5` | 1, or 2 for one part of `scale` or `translation` |
+
+Reading takes Minecraft's `data get` command. Storing takes `tp` for the
+first four names and `data` for the last two, on a macro line when a number
+comes from the game. [What the built datapack looks like](output.md) shows
+them.
+
+The example `examples/sway` is a tail of six block displays that swings
+behind a player. One tick of it runs 570 commands for one player.
+
 ## 5. Types
 
-There are three types: `int`, `bool` and `string`. Nothing is converted
-automatically: an `int` is never used as a `bool` or the other way round, and
-text is never used as either. An `int` and a `bool` are values in the game.
-A `string` is text that exists only while the pack is built, so only a
-constant can have that type (section 3.1).
+There are five types: `int`, `float`, `bool`, `vec3` and `string`. An `int`
+is used where a `float` is wanted (section 4.5). Nothing else is converted
+automatically: a `float` is never used as an `int`, a number is never used
+as a `bool` or the other way round, a `vec3` is never used as a number, and
+text is never used as any of them. An `int`, a `float`, a `bool` and a
+`vec3` are values in the game. A `string` is text that exists only while
+the pack is built, so only a constant can have that type (section 3.1).
+
+In the table a number is an `int` or a `float`. When one side is a `float`,
+the other is used as a `float` too.
 
 | Expression | Operands | Result |
 |---|---|---|
-| `-x` | `int` | `int` |
-| `x * y`, `x / y`, `x % y`, `x + y`, `x - y` | `int`, `int` | `int` |
-| `x < y`, `x <= y`, `x > y`, `x >= y` | `int`, `int` | `bool` |
-| `x == y`, `x != y` | both `int`, both `bool`, or both `string` | `bool` |
+| `-x` | a number | the type of `x` |
+| `x * y`, `x / y`, `x % y`, `x + y`, `x - y` | two numbers | `int` for two `int`s, otherwise `float` |
+| `x < y`, `x <= y`, `x > y`, `x >= y` | two numbers | `bool` |
+| `x == y`, `x != y` | two numbers, both `bool`, or both `string` | `bool` |
+| `floor(x)`, `round(x)`, `ceil(x)` | `float` | `int` |
+| `float(x)` | a number | `float` |
+| `abs(x)`, `min(a, b)`, `max(a, b)`, `clamp(x, low, high)` | numbers | `int` when every one is an `int`, otherwise `float` |
+| `lerp(a, b, t)`, `sqrt(x)`, `sin(x)`, `cos(x)`, `atan2(y, x)` | numbers | `float` |
+| `vec3(x, y, z)` | three numbers | `vec3` |
+| `v.x`, `v.y`, `v.z` | `vec3` | `float` |
+| `-v` | `vec3` | `vec3` |
+| `v + w`, `v - w` | two `vec3`s | `vec3` |
+| `v * n`, `n * v`, `v / n` | a `vec3` and a number | `vec3` |
+| `dot(v, w)` | two `vec3`s | `float` |
+| `cross(v, w)` | two `vec3`s | `vec3` |
+| `length(v)` | `vec3` | `float` |
+| `normalize(v)` | `vec3` | `vec3` |
+| `lerp(v, w, t)` | two `vec3`s and a number | `vec3` |
 | `!x` | `bool` | `bool` |
 | `x && y`, `x \|\| y` | `bool`, `bool` | `bool` |
 | a Minecraft test | | `bool` |
@@ -1083,14 +1594,18 @@ Rules:
   `bool`.
 - A constant has the type it is declared with, and its value is of that type.
   The same goes for the starting value of a top-level variable.
-- Both sides of `=` have the same type. `+=`, `-=`, `*=`, `/=` and `%=` need
-  `int` on both sides.
+- Both sides of `=` have the same type, or the left side is a `float` and
+  the right side an `int`. `+=`, `-=`, `*=`, `/=` and `%=` need a number on
+  both sides, and a `float` on the right needs a `float` on the left.
+- With a `vec3` on the left, `+=` and `-=` need a `vec3` on the right, and
+  `*=` and `/=` need a number. `%=` cannot be used on a `vec3`.
+- A `vec3` cannot be compared, with `==` or with `<`.
 - Each argument of a call has the type of its parameter, and the number of
   arguments matches.
 - `return` gives a value of the function's return type.
 - A `void` function has no value and cannot be used in an expression.
-- `${...}` takes an `int`, a `bool` or a `string`, in a command and
-  everywhere else it works.
+- `${...}` takes an `int`, a `float`, a `bool`, a `vec3` or a `string`, in a
+  command and everywhere else it works.
 
 ## 6. Names and where they are looked up
 
@@ -1102,6 +1617,9 @@ Rules:
 3. the top-level names of the same file
 
 A function call by single name, `dash()`, means a function in the same file.
+When the file has none of that name, `floor`, `round`, `ceil` and the names
+of the maths functions and the vector functions mean the functions that are
+part of Beacon (sections 4.5 to 4.7).
 
 **A path** such as `game.round.number` starts at `src/`. All parts but the
 last name folders and then a file; the last part is a top-level name in that
@@ -1115,9 +1633,16 @@ When the first part of a path is a short name that the file has given with
 never the name of a file or folder directly in `src/`, so a path means one
 thing.
 
+**A part of a `vec3`** is written like a path: `home.x`, or
+`game.round.home.x`. When the names before the last dot are a variable or a
+constant that is a `vec3`, and the last name is `x`, `y` or `z`, it is that
+part. Any other path is read by the rules above.
+
 **A per-entity value** follows the same two rules after the selector's dot:
 `@s.lives` is declared in the same file, `@s.game.players.lives` is declared
-in `src/game/players.bcon`.
+in `src/game/players.bcon`. When no per-entity value has that name,
+`position`, `yaw`, `pitch`, `direction`, `scale` and `translation` mean what
+every entity has (section 4.8). A part goes after either: `@s.push.x`, `@s.position.y`.
 
 **Reusing names**
 
@@ -1160,13 +1685,24 @@ They are in the sections above (2.5, 2.8, 3.1, 3.3 and 6) and in version
 
 | Feature | Agreed form |
 |---|---|
-| Decimal numbers, vectors, maths functions | milestone 7 |
+| Maths for animation | milestone 7. Decimal numbers, the maths functions, vectors, and where an entity is, how it is turned and how a display entity is drawn are built (sections 4.5 to 4.8), and not released yet. |
 | `recursive` functions | milestone 9 |
 
 ## 9. Limits of v0.1
 
-- Values in the game are an `int` or a `bool`, nothing else. Text exists only
-  while the pack is built (section 3.3).
+- Values in the game are an `int`, a `float`, a `bool` or a `vec3`, nothing
+  else. Text exists only while the pack is built (section 3.3).
+- A `vec3` cannot be compared, and has no remainder. `length` is exact to
+  0.001 for a vector with no part beyond 2000.0 either way, and within 8
+  parts in 100000 beyond that (section 4.7).
+- A number that is read from an entity is rounded down to three decimal
+  places, and an angle, a size or an offset can read back one thousandth
+  lower than the number that was stored (section 4.8). A vector that is
+  written into a command as a place lands in the middle of a block when its
+  `x` or `z` is a whole number (section 4.7).
+- A `float` has three decimal places and reaches 2147483.647 either way.
+  Dividing by a `float` from the game is right for a divisor up to
+  214748.364 either way (section 4.2).
 - No recursion.
 - Context block headers, moves, selectors and Minecraft tests are passed to
   Minecraft unchecked. Raw commands are checked as far as section 2.9 says.
@@ -1470,6 +2006,184 @@ Items 94 to 99 are about the Minecraft version a pack is built for. That
     alone this cannot happen yet.
 99. In the editor, a project is checked and completed for the version its
     `target` names, and a file outside a project for 1.21.1.
+
+Items 100 to 121 are about numbers with decimal places (milestone 7). The
+owner decided on 2026-12-12 that the type is called `float`, that it has
+three decimal places, that `*` and `/` give the right answer whenever it
+fits, that an `int` is used where a `float` is wanted, that going back takes
+`floor`, `round` or `ceil`, that `float(n)` converts in words, and that the
+build warns about `float half = 7 / 2`. These points fill in the rest:
+
+100. **Breaking.** `float` is a reserved word. A pack that used it as a name
+     no longer builds (section 2.4).
+101. A number with decimal places has a digit on both sides of the point.
+     One with more than three decimal places is a build error and is not
+     rounded, though zeros at the end are allowed (section 2.5).
+102. `*` and `/` round down to the third decimal place, as `/` does for an
+     `int`: `-1.0 / 3` is `-0.334` (section 4.2).
+103. `%` works on a `float`: `7.5 % 2` is `1.5` (section 4.2).
+104. Dividing by a `float` from the game is right for a divisor up to
+     214748.364 either way. A fixed divisor beyond that is a build error
+     unless it is a whole number (section 4.2).
+105. `round` sends a half up, also below zero: `round(-2.5)` is -2
+     (section 4.5).
+106. `floor`, `round` and `ceil` are not reserved words. A function of the
+     same file with one of those names comes first, and a variable may have
+     one (section 4.5).
+107. `floor`, `round`, `ceil` and `float` are worked out while building when
+     their value is, so a constant can use them (section 3.3).
+108. `floor`, `round` and `ceil` of an `int` are build errors, and so is a
+     call to one of them that does nothing with its value (section 4.5).
+109. `float(x)` of a `float` is allowed and changes nothing (section 4.5).
+110. `int(x)` and `bool(x)` are build errors that say what to write instead
+     (section 4.5).
+111. An `int` is also used as a `float` for the other side of a comparison
+     and of `==`: `count < 2.5` (section 4.5).
+112. `x += 0.5` on an `int` `x` is a build error, as `x = x + 0.5` is
+     (section 5).
+113. The warning about dividing two `int`s is given when the result of a `/`
+     is used as a `float`, wherever that is: a starting value, an argument,
+     the other side of a sum. `float(a / b)` gives none (section 4.5).
+114. A whole number that does not fit in a `float` is a build error where a
+     `float` is wanted: `float big = 3000000` (section 4.5).
+115. A per-entity `float` cannot have `tracks` (section 3.1).
+116. The counting constant of a `const for` may be a `float` (section 3.3).
+117. `*=` and `/=` on a per-entity `float` through a selector that can match
+     several entities are build errors unless they come to one command
+     (section 4.2).
+118. A `float` that is known while building is pasted in with no more digits
+     than it needs, and a whole one without a point: `2`, not `2.0`. That
+     holds in a command, in text and in a JSON file (section 2.7).
+119. A `float` from the game is inserted as Minecraft writes a decimal
+     number: `.3` for 0.3, and for about one number in seven above 1 a tail
+     of digits, as in `4.068000000000001`. Beacon does not tidy that up,
+     because that would take several more commands for each number
+     (section 2.7).
+120. A `float` is not rounded for a place where Minecraft wants a whole
+     number. Write `${round(x)}` (section 2.7).
+121. The messages about `+`, `-` and the other arithmetic operators now say
+     "a number" where they said "an `int`".
+
+Items 122 to 135 are about the maths functions (task 7.4). The owner decided
+on 2026-12-12 that they are called by their bare names, which are not
+reserved, that an angle is in degrees, and that `sin` and `cos` are worked
+out with sums on scores. The task list names the nine functions. These
+points fill in the rest:
+
+122. The order of the arguments: `clamp(x, low, high)`, `lerp(a, b, t)` and
+     `atan2(y, x)` (section 4.6).
+123. `abs`, `min`, `max` and `clamp` give an `int` when every argument is an
+     `int`, and a `float` otherwise. The other five always give a `float`,
+     and an `int` argument is used as one.
+124. `min` and `max` take two arguments, not more.
+125. `clamp` with a fixed `low` above a fixed `high` is a build error. With
+     values from the game, `high` wins.
+126. `lerp` does not keep its share between 0 and 1.
+127. `sqrt` of a number below zero is a build error when the number is known
+     while building, and gives 0 in the game.
+128. `sqrt` is within 0.001 of the true root. About 1 answer in 100 is 0.001
+     above the true root rounded down. A root with three decimal places or
+     fewer is exact.
+129. `sin` and `cos` are within 0.0006 and take sixteen commands each. About
+     3 answers in 100 are not the nearest number with three decimal places.
+     One more command would bring that to about 1 in 100.
+130. `atan2` gives an angle from -180 to 180, is within 0.005 of a degree,
+     and gives 0 for two zeros.
+131. A maths function that is worked out while building gives the value the
+     game would give, not the nearest one to the true value.
+132. A call that does nothing with its value is a build error, as for
+     `floor`.
+133. `abs` of -2147483648, or of -2147483.648 for a `float`, is a build
+     error while building and gives the same number back in the game.
+     `atan2` with that number as an argument gives an angle that means
+     nothing.
+134. `sqrt`, `sin`, `cos` and `atan2` are functions of their own in the
+     built pack, under `_beacon/built-in/`, and their scores start with
+     `#built-in:` (`docs/output.md`, sections 2, 3.1 and 6).
+135. How many commands each one takes (section 4.6).
+
+For vectors (task 7.5) the owner decided on 2026-12-13 that the type is
+`vec3`, written `vec3(x, y, z)` with the parts `.x`, `.y` and `.z`; that
+`+`, `-`, `*` and `/` are signs and `dot`, `cross`, `length` and `normalize`
+are plain functions; that where an entity is is read and stored like a
+per-entity value, `@s.position`, with Beacon writing the `tp`; that `${v}`
+writes the three numbers of a vector; and that an entity has `yaw`, `pitch`
+and `direction` as well. These points fill in the rest:
+
+136. `vec3` is a reserved word. `dot`, `cross`, `length`, `normalize`,
+     `position`, `yaw`, `pitch`, `direction`, `x`, `y` and `z` are not
+     (section 2.4).
+137. A number may stand on either side of `*` and only on the right of `/`.
+     `a * b`, `n / a`, `a + n` and `%` are build errors (section 4.7).
+138. A `vec3` cannot be compared at all: `==` is a build error too, not
+     three comparisons.
+139. `lerp` takes two `vec3`s and a number as well as three numbers.
+140. `normalize` of the vector that is all zeros gives that vector, and is
+     not an error.
+141. `length` is the true length rounded down, or 0.001 above, for a vector
+     with no part beyond 2000.0 either way, and within 8 parts in 100000
+     for a longer one. It takes 53 commands. Its last step counts on a sum
+     of scores wrapping round, which no other part of Beacon does.
+142. `normalize` is within 0.0006 in each part and takes 50 commands.
+143. A `length` that is worked out while building and does not fit in a
+     `float` is a build error.
+144. Every part of a value is worked out before the first part is stored.
+145. A `vec3` in `${...}` is its three numbers with one space between them.
+     In a JSON file it is a list. A whole number is written without a
+     point, as for a `float`, so a place with a whole `x` or `z` means the
+     middle of a block to Minecraft.
+146. A per-entity `vec3` cannot have `tracks`, and the constant that counts
+     the steps of a `const for` cannot be a `vec3`.
+147. A `vec3` is three scores, named after the variable with `.x`, `.y` and
+     `.z` added, and a per-entity `vec3` is three objectives. A function
+     gives a `vec3` back in `#return.x`, `#return.y` and `#return.z`
+     (`docs/output.md`, section 3).
+148. A per-entity value that a file declares as `position`, `yaw`, `pitch`
+     or `direction` comes before what every entity has (section 4.8).
+149. `position` is the entity's `Pos` and `yaw` and `pitch` are its
+     `Rotation`, in Minecraft's own degrees and directions. `yaw` is not
+     brought into a range.
+150. A part can be read and stored: `@s.position.y = 70.5`. `direction` and
+     its parts can only be read.
+151. What is read is rounded down to three decimal places. An entity that
+     is not there reads as 0.
+152. `=`, `+=` and `-=` on `position`, `yaw` and `pitch` work through a
+     selector that finds several entities. `*=`, `/=` and `%=` need one
+     entity, because they read first.
+153. Moving an entity keeps how it is turned, turning it keeps where it is,
+     and it stays in its own dimension.
+154. The `tp` command that moves an entity writes every number after a `~`,
+     so that a whole number is not read as the middle of a block
+     (`docs/output.md`, section 6).
+155. `direction` is worked out from `yaw` and `pitch` with `sin` and `cos`,
+     and each part is within 0.002. One part on its own costs less than
+     all three.
+156. How many commands each of these takes (sections 4.7 and 4.8).
+
+Points 157 to 164 were filled in when the helpers for display entities were
+built (task 7.6, 2026-12-13). The owner chose the names `scale` and
+`translation`, storing a direction, and leaving the glide to `/summon`.
+
+157. `scale` and `translation` are `vec3`s and come after `direction` in the
+     list of what every entity has. A per-entity value with one of those
+     names comes first.
+158. Storing either is `data merge entity @s
+     {transformation:{scale:[...]},start_interpolation:0}`, with `execute as`
+     before it for another selector. Every store starts a glide.
+159. One part of either is stored with `data modify` and a second line that
+     sets `start_interpolation`.
+160. `+=`, `-=`, `*=` and `/=` on either read first, so they need one
+     entity. `%=` on a whole `vec3` is a build error, as for any `vec3`.
+161. Reading either is `data get` on `transformation.scale[0]` and so on.
+     It rounds down, and the game keeps these numbers in 32 bits.
+162. A direction is stored with `tp @s ~ ~ ~ facing ~X ~Y ~Z`, run at the
+     entity. `direction` is stored whole and with `=` only. Anything else
+     is a build error that says how to write it.
+163. Nothing more is added for display entities: `teleport_duration`,
+     `interpolation_duration` and the rest are written in `/summon`.
+164. A line that stores `scale` or `translation` with a value from the
+     game is a macro function of its own, as a `tp` is
+     (`docs/output.md`, section 6).
 
 Two points that were open after milestone 3 were decided by the owner on
 2026-12-08, and are no longer part of this list:

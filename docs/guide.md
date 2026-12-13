@@ -161,8 +161,9 @@ void report() {
 }
 ```
 
-There are two types. An `int` is a whole number, with the same range as a
-Minecraft score. A `bool` is `true` or `false`.
+An `int` is a whole number, with the same range as a Minecraft score. A
+`bool` is `true` or `false`. The third type, `float`, is a number with
+decimal places and has a section of its own (section 19).
 
 **At the top of a file**, a variable belongs to the whole pack.
 
@@ -238,8 +239,10 @@ void sums() {
 Python's `//` and `%` give the same results. JavaScript and Java round toward
 zero instead, so `-7 / 2` is `-3` there.
 
-**The two types do not mix.** A number is never used as a yes or no, and the
-other way round:
+A `float` takes the same operators (section 19).
+
+**Numbers and yes-or-no do not mix.** A number is never used as a yes or no,
+and the other way round:
 
 ```bcon error
 int lives = 3
@@ -349,7 +352,7 @@ void show() {
 ```
 
 - It takes an `int` or a `bool`: a variable, a sum, a call. A `bool` is put
-  in as `1` or `0`.
+  in as `1` or `0`. A `float` goes in as a decimal number (section 19).
 - It works anywhere in a command, also inside quotes and NBT.
 - It works outside commands too: in the header of a block, in a test, in a
   selector and in the move of a loop (section 18).
@@ -1375,8 +1378,489 @@ only been run where no entity had the tag, which does not show that it finds
 one. The tests fix its commands, and section 7 of
 [what the built datapack looks like](output.md) says what each run showed.
 
+## 19. Numbers with decimal places
+
+A `float` is a number with three decimal places. It is for what a whole
+number is too coarse for: a speed in blocks, a height, a part of a turn.
+
+```bcon
+const float GRAVITY = 0.08
+float height = 3.0
+float speed = 0.0
+int bounces = 0
+
+void fall() {
+    speed -= GRAVITY
+    height += speed
+    if (height < 0.0) {
+        height = 0.0
+        speed = speed * -0.5
+        bounces += 1
+    }
+    /tp @e[tag=ball,limit=1] ~ ~${height} ~
+}
+```
+
+- A number with a point in it is a `float`: `0.08`, `3.0`, `-0.5`. There is
+  a digit on both sides of the point, and at most three after it.
+- A `float` goes from -2147483.648 to 2147483.647.
+- A variable, a constant, a parameter, the value a function gives back and
+  a value for each entity can all be a `float`.
+
+**A `float` is a score.** The score is the number times 1000, so a `height`
+of 3.0 is the score 3000. This is what you would do by hand, and it makes
+adding, subtracting and comparing the same commands as for an `int`:
+
+```mcfunction
+scoreboard players remove #main:speed mypack.vars 80
+scoreboard players operation #main:height mypack.vars += #main:speed mypack.vars
+execute if score #main:height mypack.vars matches ..-1 run function mypack:_beacon/main/fall/if-0
+```
+
+**Multiplying and dividing** are where the hand-written version goes wrong:
+two scores of thousandths multiplied give millionths, and a big number
+overflows on the way. Beacon writes the commands that give the right answer
+to three decimal places, rounded down, whenever that answer fits. What it
+costs depends on the other number:
+
+| The other number | Commands |
+|---|---|
+| A whole number or an `int`: `x * 2`, `x / 4`, `x * count` | 1 |
+| A number such as `0.5`, `0.25` or `0.001`, which is one division or one multiplication | 1 |
+| Another fixed number: `x * 1.5`, `x / 0.3` | 7 |
+| A `float` from the game: `x * y` | 13 |
+| A `float` from the game: `x / y` | 19 |
+
+Here `speed * -0.5` is one command, a division by -2:
+
+```mcfunction
+scoreboard players set #main:height mypack.vars 0
+scoreboard players operation #main:speed mypack.vars /= #-2 mypack.vars
+scoreboard players add #main:bounces mypack.vars 1
+```
+
+So where it matters, multiply by a fixed number, and keep what does not
+change in a constant: a calculation on constants is done while building and
+costs nothing.
+
+**In a command**, `${height}` puts the number in as a decimal number, so it
+can be a coordinate, a distance or a number in NBT. The score is stored
+times 0.001:
+
+```mcfunction
+execute store result storage mypack:_beacon macro.v0 double 0.001 run scoreboard players get #main:height mypack.vars
+function mypack:_beacon/main/fall/macro-0 with storage mypack:_beacon macro
+```
+
+- A `float` that is known while building is written straight into the
+  command: with the constant above, `~${GRAVITY}` is `~0.08`.
+- A `float` from the game is written by Minecraft, which leaves out a zero
+  before the point (`.3` for 0.3) and gives some numbers a tail of digits
+  (`4.068000000000001` for 4.068). In a command that makes no difference.
+  In text that a player reads it shows, so round what you show:
+  `${round(height)}`.
+
+**Whole numbers and numbers with decimal places.** An `int` can be used
+wherever a `float` is wanted. The other way round you say how to round:
+`floor(x)` rounds down, `round(x)` goes to the nearest whole number and
+`ceil(x)` rounds up.
+
+```bcon
+int done = 3
+int total = 8
+
+void show() {
+    float progress = float(done) / total
+    int percent = round(progress * 100)
+    /say ${percent} percent
+}
+```
+
+`float(done)` makes a `float` of an `int`. It is needed here because
+dividing one `int` by another gives an `int`, rounded down: `3 / 8` is 0.
+The build warns when such a division is used as a `float`, and it refuses a
+`float` where an `int` is wanted:
+
+```bcon error
+int done = 3
+int total = 8
+
+void show() {
+    float progress = done / total
+    int percent = progress * 100
+    /say ${percent} percent
+}
+```
+
+```messages
+src/main.bcon:5:22: warning: this division is done on whole numbers, so it rounds down before it becomes a `float`
+    5 |     float progress = done / total
+      |                      ^^^^^^^^^^^^
+  hint: Dividing one `int` by another gives an `int`, rounded down. To keep the decimal places, make one side a `float` first, as in `float(a) / b`. If rounding down is what you want, write `float(a / b)` and this warning goes away.
+
+src/main.bcon:6:19: error: `percent` is an `int`, but this value is a `float`
+    6 |     int percent = progress * 100
+      |                   ^^^^^^^^^^^^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+```
+
+Nothing of a `float` has been run in Minecraft yet. The tests run the built
+commands in a stand-in for the scoreboard and compare the answers, and
+section 7 of [what the built datapack looks like](output.md) says what that
+does and does not show. The exact rules are in sections 4.2 and 4.5 of the
+[language reference](language.md).
+
+## 20. Maths functions
+
+Nine functions for sums on numbers are part of Beacon. You call them by
+name and declare nothing.
+
+| Call | Gives |
+|---|---|
+| `abs(x)` | `x` without its sign: `abs(-2.5)` is 2.5 |
+| `min(a, b)`, `max(a, b)` | the smaller and the larger of two numbers |
+| `clamp(x, low, high)` | `x`, but not below `low` and not above `high` |
+| `lerp(a, b, t)` | the number that is the share `t` of the way from `a` to `b`: `lerp(10.0, 20.0, 0.25)` is 12.5 |
+| `sqrt(x)` | the square root: `sqrt(6.25)` is 2.5 |
+| `sin(angle)`, `cos(angle)` | the sine and the cosine of an angle in degrees: `sin(30.0)` is 0.5 |
+| `atan2(y, x)` | the angle, in degrees, of the direction that goes `x` along and `y` up: `atan2(1.0, 1.0)` is 45.0 |
+
+This moves an entity round a player in a circle, and lets it rise slowly to
+head height:
+
+```bcon
+const float RADIUS = 2.0
+float angle = 0.0
+float height = 0.0
+
+on tick {
+    angle = (angle + 6) % 360
+    float x = cos(angle) * RADIUS
+    float z = sin(angle) * RADIUS
+    height = lerp(height, 1.5, 0.1)
+    as @e[tag=orb] at @p {
+        /tp @s ~${x} ~${height} ~${z}
+    }
+}
+```
+
+- An angle is in degrees, as in `/tp` and in an entity's `Rotation`. `sin`
+  and `cos` take any angle, also one below zero or beyond a full turn.
+- `lerp(height, 1.5, 0.1)` goes a tenth of the way to 1.5 each tick, so the
+  entity rises fast at first and then eases in.
+- `abs`, `min`, `max` and `clamp` give an `int` when every argument is an
+  `int`: `clamp(@s.hits, 0, 20)` is still a whole number. The others always
+  give a `float`.
+
+**What it becomes.** `min` and `max` are one scoreboard command each,
+`clamp` is two, and `lerp` is a subtraction, a multiplication and an
+addition. `sqrt`, `sin`, `cos` and `atan2` are longer, so a pack that uses
+one gets it as a function of its own, once, and each use calls it:
+
+```mcfunction
+scoreboard players operation #built-in:cos.x mypack.vars = #main:angle mypack.vars
+function mypack:_beacon/built-in/cos
+scoreboard players operation #main:tick-0.x mypack.vars = #built-in:cos.out mypack.vars
+scoreboard players operation #main:tick-0.x mypack.vars *= #2 mypack.vars
+```
+
+These functions do sums on scores and nothing else. They need no entity, no
+storage and no loaded chunk, and they work in any dimension.
+
+| Function | Commands for each use | How close its answer is |
+|---|---|---|
+| `abs`, `min`, `max` | 1 | exact |
+| `clamp` | 2 | exact |
+| `lerp` | 4 with a share such as `0.1` or `0.5`, up to 16 with a share from the game | as close as `*` |
+| `sqrt` | 32 | within 0.001 |
+| `sin`, `cos` | 19 | within 0.0006 |
+| `atan2` | 40 | within 0.005 of a degree |
+
+Round values come out exact: `sqrt(6.25)` is 2.5, `sin(90)` is 1.0 and
+`atan2(1.0, 1.0)` is 45.0.
+
+**While building.** A maths function whose arguments are all known while
+building costs nothing in the game: the build works it out and writes the
+number. This puts eight armour stands in a ring, three blocks out:
+
+```bcon
+void ring() {
+    const for (int i = 0; i < 8; i += 1) {
+        /summon minecraft:armor_stand ~${cos(i * 45.0) * 3} ~ ~${sin(i * 45.0) * 3}
+    }
+}
+```
+
+```mcfunction
+summon minecraft:armor_stand ~3 ~ ~0
+summon minecraft:armor_stand ~2.121 ~ ~2.121
+summon minecraft:armor_stand ~0 ~ ~3
+summon minecraft:armor_stand ~-2.121 ~ ~2.121
+```
+
+**A function of your own with one of these names** comes first in its file.
+A file that declares `int abs(int x)` calls that one when it says `abs(n)`,
+so a pack that was written before these functions existed builds as it did.
+
+None of the maths functions has been run in Minecraft yet. The tests run
+their commands in a stand-in for the scoreboard and compare each answer
+with the true one. Section 4.6 of the [language reference](language.md) has
+the exact rules, and section 6 of
+[what the built datapack looks like](output.md) shows the commands.
+
+## 21. Vectors, and moving an entity
+
+A `vec3` is three decimal numbers kept together: a place in the world, a
+direction, or a speed. Its parts are `x`, `y` and `z`.
+
+```
+vec3 home = vec3(0.5, 64.0, -2.25)
+home.y += 1.5                # one part is a float
+vec3 step = home * 0.5       # each part times 0.5
+```
+
+| Sum | Gives |
+|---|---|
+| `a + b`, `a - b`, `-a` | a `vec3`, part by part |
+| `a * n`, `n * a`, `a / n` | a `vec3`: each part times a number, or divided by it |
+| `a += b`, `a -= b`, `a *= n`, `a /= n` | change `a` |
+| `dot(a, b)` | a `float`: the dot product |
+| `cross(a, b)` | a `vec3` at right angles to both |
+| `length(v)` | a `float`: how long the vector is. `length(vec3(3.0, 4.0, 0.0))` is 5.0 |
+| `normalize(v)` | a `vec3` of length 1 that points the same way |
+| `lerp(a, b, t)` | a `vec3`: the share `t` of the way from `a` to `b` |
+
+A variable, a constant, a parameter, the value a function gives back and a
+per-entity value can each be a `vec3`. Two vectors cannot be compared:
+compare a part, as in `a.y < b.y`, or a length, as in
+`length(a - b) < 0.5`.
+
+**Where an entity is.** Every entity has four values that you do not
+declare:
+
+| Name | Type | What it is |
+|---|---|---|
+| `@s.position` | `vec3` | where the entity is. Storing into it moves the entity |
+| `@s.yaw` | `float` | the angle it is turned to the side, in degrees, as `/tp` counts it: 0 is south and 90 is west. Storing into it turns the entity |
+| `@s.pitch` | `float` | the angle it looks up or down: -90 is straight up and 90 straight down |
+| `@s.direction` | `vec3` | the vector of length 1 along which it looks. It can only be read |
+
+This puts whoever runs it at a fixed place, facing north:
+
+```bcon
+void home() {
+    @s.position = vec3(0.5, 64.0, 0.5)
+    @s.yaw = 180
+    @s.pitch = 0
+}
+```
+
+```mcfunction
+execute at @s positioned 0.0 0.0 0.0 run tp @s ~0.5 ~64 ~0.5
+execute at @s run tp @s ~ ~ ~ 180 ~
+execute at @s run tp @s ~ ~ ~ ~ 0
+```
+
+Beacon writes the `tp`. Moving an entity keeps the way it is turned, and
+turning it keeps where it is.
+
+**An orb that follows a player.** Each tick, every entity with the tag `orb`
+looks where the nearest player's chest is. When that is more than two blocks
+away, it moves a fifth of a block towards it:
+
+```bcon
+const float SPEED = 0.2
+entity vec3 velocity
+
+on tick {
+    as @e[tag=orb] at @s {
+        vec3 to_player = @p.position + vec3(0.0, 1.5, 0.0) - @s.position
+        if (length(to_player) > 2.0) {
+            @s.velocity = normalize(to_player) * SPEED
+        } else {
+            @s.velocity = vec3(0.0, 0.0, 0.0)
+        }
+        @s.position += @s.velocity
+    }
+}
+```
+
+- `@p.position - @s.position` is the vector from the orb to the player.
+- `normalize(...) * SPEED` is a vector of length 0.2 that points that way.
+- `@s.position += @s.velocity` moves the orb by it. With `+=` an entity
+  moves from where it is, so `@e[tag=orb].position += step` moves every orb.
+- Reading needs one entity: `@p`, `@s`, or a selector with `limit=1`.
+
+**What it becomes.** A `vec3` is three scores. Reading where an entity is
+takes one `data get` command for each part, and a sum is done on each part.
+The last line stores three numbers for a `tp` line that is called with them:
+
+```mcfunction
+execute store result storage mypack:_beacon macro.v0 double 0.001 run scoreboard players get @s mypack.main.velocity.x
+execute store result storage mypack:_beacon macro.v1 double 0.001 run scoreboard players get @s mypack.main.velocity.y
+execute store result storage mypack:_beacon macro.v2 double 0.001 run scoreboard players get @s mypack.main.velocity.z
+function mypack:_beacon/main/tick-0/macro-0 with storage mypack:_beacon macro
+```
+
+```mcfunction
+$execute at @s run tp @s ~$(v0) ~$(v1) ~$(v2)
+```
+
+**A vector in a command.** `${...}` writes the three numbers of a `vec3`
+with a space between them, which is how a command takes a place. This shows
+a particle three blocks in front of whoever runs it, at head height:
+
+```bcon
+void mark() {
+    vec3 ahead = @s.position + vec3(0.0, 1.6, 0.0) + @s.direction * 3
+    /particle minecraft:end_rod ${ahead} 0 0 0 0 1
+}
+```
+
+Minecraft reads a whole `x` or `z` of a place as the middle of that block:
+`tp @s 8 64 -3` goes to 8.5 64 -2.5. A vector from the game seldom has a
+whole `x`, but when it does, `/tp @s ${here}` lands half a block off. To put
+an entity at a vector, write `@s.position = here`, which is always exact.
+
+**While building.** A vector whose numbers are known while building costs
+nothing in the game, and neither does a sum on such vectors. A constant can
+be a `vec3`:
+
+```bcon
+const vec3 UP = vec3(0.0, 1.0, 0.0)
+const vec3 FORWARD = vec3(0.0, 0.0, 1.0)
+const vec3 SIDE = cross(UP, FORWARD)
+
+void corners() {
+    const for (int i = 0; i < 4; i += 1) {
+        const vec3 corner = (FORWARD * cos(i * 90.0) + SIDE * sin(i * 90.0)) * 2.5
+        /summon minecraft:marker ~${corner.x} ~ ~${corner.z}
+    }
+    /say ${SIDE} is at right angles to ${UP} and ${FORWARD}
+}
+```
+
+```mcfunction
+summon minecraft:marker ~0 ~ ~2.5
+summon minecraft:marker ~2.5 ~ ~0
+summon minecraft:marker ~0 ~ ~-2.5
+summon minecraft:marker ~-2.5 ~ ~0
+say 1 0 0 is at right angles to 0 1 0 and 0 0 1
+```
+
+**What it costs.** A vector takes three times the commands of a `float`,
+and the longer functions are functions of their own in the pack, as `sqrt`
+is.
+
+| Line | Commands | How close its answer is |
+|---|---|---|
+| `a += b` | 3 | exact |
+| `a *= 2`, `a *= 0.5` | 3 | as close as `*` on a `float` |
+| `a *= speed`, with a `float` from the game | 39 | as close as `*` |
+| `dot(a, b)` | 44 | as close as `*` |
+| `cross(a, b)` | 87 | as close as `*` |
+| `length(v)` | 58 | within 0.001, for a vector with no part beyond 2000.0 |
+| `normalize(v)` | 57 | within 0.0006 in each part |
+| Reading `@s.position` | 3 | rounded down to three decimal places |
+| Reading `@s.yaw` or `@s.pitch` | 1 | rounded down to three decimal places |
+| Reading `@s.direction` | 88 | within 0.002 in each part |
+| Storing `@s.position` | 5, or 1 when the numbers are known while building | exact |
+| Storing `@s.yaw` or `@s.pitch` | 3, or 1 when the number is known while building | exact |
+
+**A value of your own with one of these names** comes first in its file. A
+file that declares `entity int yaw` means that value when it says `@s.yaw`,
+and a file that declares `float length(float a)` calls that one.
+
+None of this has been run in Minecraft yet. The tests run the sums in a
+stand-in for the scoreboard and compare each answer with the true one, and
+check the text of each `tp` line. Sections 4.7 and 4.8 of the
+[language reference](language.md) have the exact rules, and section 6 of
+[what the built datapack looks like](output.md) shows the commands.
+
+## 22. Display entities
+
+A block display, an item display and a text display are drawn with a
+`transformation`: a size, an offset and two turns. Two of those can be read
+and stored after a selector, as `position` is: `@s.scale` and
+`@s.translation`, both `vec3`s. This makes a gold block half the normal
+size, drawn around the place where it stands:
+
+```bcon
+void place() {
+    /summon minecraft:block_display ~ ~ ~ {Tags:["cube"],interpolation_duration:10,block_state:{Name:"minecraft:gold_block"}}
+    as @e[tag=cube,limit=1] {
+        @s.scale = vec3(0.5, 0.5, 0.5)
+        @s.translation = vec3(-0.25, -0.25, -0.25)
+    }
+}
+```
+
+```mcfunction
+data merge entity @s {transformation:{scale:[0.5f,0.5f,0.5f]},start_interpolation:0}
+data merge entity @s {transformation:{translation:[-0.25f,-0.25f,-0.25f]},start_interpolation:0}
+```
+
+A block display is drawn from the corner of the block, so moving the drawing
+back by half its size puts the block around its place, and it turns about
+its middle. `translation` is along the entity's own axes, so it turns with
+the entity.
+
+Every store starts a glide: the entity takes the ticks of its
+`interpolation_duration` to grow, shrink or shift to the new value. That
+number is set where the entity is summoned, as above. Without it, a change
+shows at once.
+
+`+=`, `*=` and the others read the old value first, so `@s.scale *= 1.1`
+needs a selector that finds one entity, as it does inside `as`. Minecraft
+keeps these numbers less exactly than a `float`, and a size of 0.35 reads
+back as 0.349. A size that changes every tick is best kept in a variable of
+your own and stored from there.
+
+**Turning to look at something.** Storing into `@s.direction` turns an
+entity to look along a vector, however long it is. This turns every cube to
+face the nearest player:
+
+```bcon
+void face() {
+    as @e[tag=cube] at @s {
+        @s.direction = @p.position - @s.position
+    }
+}
+```
+
+```mcfunction
+$execute at @s run tp @s ~ ~ ~ facing ~$(v0) ~$(v1) ~$(v2)
+```
+
+**Gliding from place to place.** A display entity also glides when it is
+moved, over the ticks of its `teleport_duration`, which is set in `/summon`
+too. A display entity that is sent somewhere every tick then always arrives
+a little late. When it should stay on a player who walks, send it ahead by
+as far as the player goes in those ticks, and one tick more, since the game
+learns where a player is a tick after the player's own screen shows it.
+The example `examples/sway` does that for a tail of six block displays:
+
+```
+entity vec3 last
+
+on tick {
+    as @a[tag=sway_owner,limit=1] {
+        vec3 here = @s.position
+        vec3 lead = (here - @s.last) * 3.0
+        @s.last = here
+        ...
+    }
+}
+```
+
+`examples/sway` swings its tail from side to side with `sin`, turns each
+segment to look at the one in front of it, and makes each one a little
+smaller than the last. One tick of it runs 570 commands for one player.
+None of this has been run in Minecraft yet. Section 4.8 of the
+[language reference](language.md) has the rules.
+
 ## What is not here
 
-Decimal numbers, text that changes in the game, functions that call
-themselves and versions of Minecraft other than 1.21.1 are not in Beacon yet.
+Text that changes in the game, functions that call themselves and versions
+of Minecraft other than 1.21.1 are not in Beacon yet.
 [Known limits](limits.md) has the whole list and what to do instead.

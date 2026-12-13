@@ -74,7 +74,7 @@ def _calls_in_block(block: checked.Block) -> Iterator[tuple[checked.Unit, Span]]
     for statement in block.statements:
         match statement:
             case checked.Assign(target=target, value=value):
-                if isinstance(target, checked.EntityTarget):
+                if isinstance(target, checked.EntityTarget | checked.PoseTarget):
                     yield from _calls_in_text(target.selector)
                 yield from _calls_in(value)
             case checked.CallStatement(unit=unit, arguments=arguments, span=span):
@@ -118,7 +118,12 @@ def _calls_in(expression: checked.Expression) -> Iterator[tuple[checked.Unit, Sp
             for argument in arguments:
                 yield from _calls_in(argument)
             yield unit, span
-        case checked.Negate(operand=operand) | checked.Not(operand=operand):
+        case (
+            checked.Negate(operand=operand)
+            | checked.Not(operand=operand)
+            | checked.ToFloat(operand=operand)
+            | checked.Round(operand=operand)
+        ):
             yield from _calls_in(operand)
         case (
             checked.Arithmetic(left=left, right=right)
@@ -127,7 +132,26 @@ def _calls_in(expression: checked.Expression) -> Iterator[tuple[checked.Unit, Sp
         ):
             yield from _calls_in(left)
             yield from _calls_in(right)
-        case checked.EntityRead(selector=text) | checked.MinecraftTest(text=text):
+        case checked.Maths(arguments=arguments):
+            # The function is part of Beacon, and it changes nothing a
+            # program can read. Only its arguments can call something.
+            for argument in arguments:
+                yield from _calls_in(argument)
+        case checked.Vector(x=x, y=y, z=z):
+            yield from _calls_in(x)
+            yield from _calls_in(y)
+            yield from _calls_in(z)
+        case checked.Scaled(vector=vector, number=number, number_first=number_first):
+            for part in (number, vector) if number_first else (vector, number):
+                yield from _calls_in(part)
+        case checked.Part(vector=vector):
+            yield from _calls_in(vector)
+        case (
+            checked.EntityRead(selector=text)
+            | checked.MinecraftTest(text=text)
+            | checked.Pose(selector=text)
+            | checked.Direction(selector=text)
+        ):
             yield from _calls_in_text(text)
         case checked.Literal() | checked.VariableRead():
             pass

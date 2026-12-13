@@ -1,0 +1,14 @@
+const vec3 FORWARD = vec3(0.0, 0.0, 1.0)
+
+vec3 side(vec3 v) {
+    return cross(v, FORWARD)
+}
+
+float dot(float a, float b) {
+    # A function of this file comes before the one that is part of Beacon.
+    return a * b
+}
+
+float squared(float a) {
+    return dot(a, a)
+}

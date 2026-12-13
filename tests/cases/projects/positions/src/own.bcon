@@ -1,0 +1,9 @@
+# A value that this file declares comes before what every entity has.
+entity int yaw
+entity vec3 position
+
+void counted() {
+    @s.yaw += 1
+    @s.position = vec3(1.0, 2.0, 3.0)
+    @s.position.y += 0.5
+}

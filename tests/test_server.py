@@ -710,6 +710,44 @@ def test_hover_on_a_constant_of_a_const_for(editor: Editor) -> None:
     assert found["range"]["start"] == position(text, "i = 0")
 
 
+def test_hover_on_a_name_that_is_part_of_beacon(editor: Editor) -> None:
+    """Nothing declares it, so no line is named and there is nowhere to jump to."""
+    text = VECTORS.replace(
+        "CURSOR", "speed = sin(home_y) + floor(@s.yaw)\n    @s.position.y = 70.5"
+    )
+    editor.open("src/main.bcon", text)
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+    assert shown(hover(editor, "src/main.bcon", "sin(")) == (
+        "```beacon\nfloat sin(float degrees)\n```\nA function that is part of Beacon."
+    )
+    assert shown(hover(editor, "src/main.bcon", "floor(")) == (
+        "```beacon\nint floor(float x)\n```\nA function that is part of Beacon."
+    )
+    assert shown(hover(editor, "src/main.bcon", "@s.position\n")) == (
+        "```beacon\nvec3 position\n```\nA value that every entity has."
+    )
+    found = hover(editor, "src/main.bcon", "@s.position.y", into=12)
+    assert shown(found) == "```beacon\nvec3 position\n```\nA value that every entity has."
+    assert found["range"] == span(text, "@s.position.y")
+    # A per-entity value that the file declares under such a name is the one meant.
+    assert shown(hover(editor, "src/main.bcon", "@s.yaw")) == (
+        "```beacon\nentity float yaw\n```\nA per-entity value, declared on line 5."
+    )
+    assert definition(editor, "src/main.bcon", "sin(") is None
+    assert definition(editor, "src/main.bcon", "@s.position.y") is None
+
+
+def test_hover_on_a_function_of_the_file_with_the_name_of_one_of_beacon(editor: Editor) -> None:
+    text = VECTORS.replace("CURSOR", "speed = abs(home_y)") + (
+        "\nfloat abs(float x) {\n    return x\n}\n"
+    )
+    editor.open("src/main.bcon", text)
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+    assert shown(hover(editor, "src/main.bcon", "abs(home_y)")) == (
+        "```beacon\nfloat abs(float x)\n```\nA function, declared on line 13."
+    )
+
+
 @pytest.mark.parametrize("needle", ["const int", "on load", "= 0", "/say", "of $"])
 def test_hover_on_what_is_not_a_name(editor: Editor, needle: str) -> None:
     editor.open("src/main.bcon")
@@ -745,17 +783,32 @@ void other(int y) {
 """
 
 
-def offered(editor: Editor, text: str, back: int = 0) -> list[str]:
+VECTORS = """\
+vec3 home = vec3(0.0, 64.0, 0.0)
+const vec3 UP = vec3(0.0, 1.0, 0.0)
+float speed = 0.0
+entity vec3 push
+entity float yaw
+
+void move(vec3 by, float home_y) {
+    vec3 here = @s.position
+    float push = 1.0
+    CURSOR
+}
+"""
+
+
+def offered(editor: Editor, text: str, back: int = 0, source: str = COMPLETE) -> list[str]:
     """What is offered in `COMPLETE` with some text in place of `CURSOR`.
 
     The cursor is at the end of that text, or `back` characters before it.
     """
-    written = COMPLETE.replace("CURSOR", text)
+    written = source.replace("CURSOR", text)
     if "src/main.bcon" in editor.texts:
         editor.change("src/main.bcon", written)
     else:
         editor.open("src/main.bcon", written)
-    offset = COMPLETE.index("CURSOR") + len(text) - back
+    offset = source.index("CURSOR") + len(text) - back
     place = {
         "textDocument": {"uri": editor.uri("src/main.bcon")},
         "position": {
@@ -768,11 +821,24 @@ def offered(editor: Editor, text: str, back: int = 0) -> list[str]:
 
 def test_completion_offers_what_can_be_named_at_the_place(editor: Editor) -> None:
     labels = offered(editor, "tot")
-    # Nearest first: the function's own names, then the file's, then other files, then words.
+    # Nearest first: the function's own names, then the file's, then other
+    # files, then the functions that are part of Beacon, then words.
     assert labels[:9] == ["doubled", "x", "N", "total", "twice", "other", "r", "game", "main"]
-    assert labels[9:] == sorted(labels[9:])
-    assert {"if", "while", "const", "int", "return", "as", "at", "entity"} <= set(labels[9:])
+    built_in = ["floor", "round", "ceil", "abs", "min", "max", "clamp", "lerp"]
+    built_in += ["sqrt", "sin", "cos", "atan2", "dot", "cross", "length", "normalize"]
+    assert labels[9:25] == built_in
+    assert labels[25:] == sorted(labels[25:])
+    words = {"if", "while", "const", "int", "float", "vec3", "return", "as", "at", "entity"}
+    assert words <= set(labels[25:])
     assert "recursive" not in labels
+
+
+def test_completion_says_what_a_function_of_beacon_takes(editor: Editor) -> None:
+    offered(editor, "tot")
+    request = editor.at("src/main.bcon", "    tot\n", into=7)
+    items = editor.ask("textDocument/completion", request)
+    [item] = [item for item in items if item["label"] == "round"]
+    assert (item["kind"], item["detail"]) == (3, "int round(float x)")
 
 
 def test_completion_leaves_out_what_cannot_be_named_there(editor: Editor) -> None:
@@ -843,10 +909,53 @@ def test_completion_after_a_path(editor: Editor) -> None:
 
 
 def test_completion_after_a_selector(editor: Editor) -> None:
-    assert offered(editor, "@s.") == ["lives", "r", "game", "main"]
-    assert offered(editor, "@e[tag=a,limit=1].li") == ["lives", "r", "game", "main"]
+    # The values the file declares, then what every entity has.
+    after = ["lives", "position", "yaw", "pitch", "direction", "scale", "translation"]
+    after += ["r", "game", "main"]
+    assert offered(editor, "@s.") == after
+    assert offered(editor, "@e[tag=a,limit=1].li") == after
     assert offered(editor, "@s.main.") == ["lives"]
     assert offered(editor, "@s.game.round.") == []
+
+
+def test_completion_says_what_every_entity_has(editor: Editor) -> None:
+    offered(editor, "@s.", source=VECTORS)
+    place = {
+        "textDocument": {"uri": editor.uri("src/main.bcon")},
+        "position": {"line": 9, "character": 7},
+    }
+    found = {
+        item["label"]: (item["kind"], item.get("detail"))
+        for item in editor.ask("textDocument/completion", place)
+    }
+    assert found["position"] == (5, "vec3 position")
+    assert found["pitch"] == (5, "float pitch")
+    assert found["direction"] == (5, "vec3 direction")
+    assert found["scale"] == (5, "vec3 scale")
+    assert found["translation"] == (5, "vec3 translation")
+    # A value the file declares under one of those names is the one that is meant.
+    assert found["yaw"] == (5, "entity float yaw")
+    every = ["position", "pitch", "direction", "scale", "translation"]
+    assert list(found) == ["push", "yaw", *every, "game", "main"]
+
+
+def test_completion_after_a_vector_offers_its_parts(editor: Editor) -> None:
+    parts = ["x", "y", "z"]
+    for name in ("home.", "UP.", "by.", "here.", "here.x", "main.home."):
+        assert offered(editor, f"speed = {name}", source=VECTORS) == parts, name
+    for name in ("@s.push.", "@s.position.", "@s.direction.y", "@s.main.push."):
+        assert offered(editor, f"speed = {name}", source=VECTORS) == parts, name
+    # A `float` has no parts, and neither has a value that hides a vector.
+    for name in ("speed.", "home_y.", "push.", "@s.yaw.", "@s.pitch.", "@s.speed."):
+        assert offered(editor, f"speed = {name}", source=VECTORS) == [], name
+
+    offered(editor, "speed = home.", source=VECTORS)
+    place = {
+        "textDocument": {"uri": editor.uri("src/main.bcon")},
+        "position": {"line": 9, "character": 17},
+    }
+    found = editor.ask("textDocument/completion", place)
+    assert found[0] == {"label": "x", "kind": 5, "detail": "float x"}
 
 
 def test_completion_of_names_in_a_command_is_only_inside_an_insertion(editor: Editor) -> None:

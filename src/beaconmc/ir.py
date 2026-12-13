@@ -175,11 +175,32 @@ class Add:
 
 @dataclass(frozen=True)
 class Operation:
-    """`target <operator> source`, with `=`, `+=`, `-=`, `*=`, `/=` or `%=`."""
+    """`target <operator> source`, with `=`, `+=`, `-=`, `*=`, `/=` or `%=`.
+
+    Three more are Minecraft's own: `<` keeps the smaller of the two in the
+    target, `>` keeps the larger, and `><` swaps them, which writes to the
+    source as well.
+    """
 
     target: Location
     operator: str
     source: Operand
+
+
+@dataclass(frozen=True)
+class ReadData:
+    """Store a number from the data of one entity, such as where it is.
+
+    The number is multiplied by `scale` and rounded down, which is how a
+    decimal number of the game becomes the score of a `float`.
+    """
+
+    target: Location
+    selector: Text
+    """The entity. It has to be one that the selector cannot find several of."""
+    path: str
+    """Where the number is in the entity's data: `Pos[0]`, `Rotation[1]`."""
+    scale: int
 
 
 @dataclass(frozen=True)
@@ -216,6 +237,9 @@ class StoreMacroArgument:
 
     index: int
     source: Operand
+    decimal: bool = False
+    """Whether the score holds a `float`. It is then stored as a decimal
+    number, which is how Minecraft writes it into the macro line."""
 
 
 @dataclass(frozen=True)
@@ -253,6 +277,7 @@ type Instruction = (
     | Set
     | Add
     | Operation
+    | ReadData
     | StoreCondition
     | Execute
     | Call
@@ -264,7 +289,7 @@ type Instruction = (
     | DefineConstant
 )
 
-OPERATORS = ("=", "+=", "-=", "*=", "/=", "%=")
+OPERATORS = ("=", "+=", "-=", "*=", "/=", "%=", "<", ">", "><")
 COMPARISONS = ("<", "<=", "=", ">=", ">")
 
 
@@ -355,6 +380,8 @@ def show(instruction: Instruction) -> str:
             return f"add {_show_operand(target)} {amount}"
         case Operation(target, operator, source):
             return f"{_show_operand(target)} {operator} {_show_operand(source)}"
+        case ReadData(target, selector, path, scale):
+            return f"{_show_operand(target)} = data {_show_text(selector)} {path} * {scale}"
         case StoreCondition(target, condition):
             return f"{_show_operand(target)} = {_show_condition(condition)}"
         case Execute(parts, run):
@@ -369,8 +396,8 @@ def show(instruction: Instruction) -> str:
             return f"call {function}"
         case Return(run):
             return "return" if run is None else f"return after {show(run)}"
-        case StoreMacroArgument(index, source):
-            return f"argument {index} = {_show_operand(source)}"
+        case StoreMacroArgument(index, source, decimal):
+            return f"argument {index} = {_show_operand(source)}{' as float' if decimal else ''}"
         case MacroCall(function):
             return f"call macro {function}"
         case MacroCommand(parts):
@@ -428,7 +455,7 @@ def walk(instruction: Instruction) -> Iterator[Instruction]:
 def operands(instruction: Instruction) -> Iterator[Operand]:
     """Every place one instruction reads or writes, not counting instructions inside it."""
     match instruction:
-        case Set(target=target) | Add(target=target):
+        case Set(target=target) | Add(target=target) | ReadData(target=target):
             yield target
         case Operation(target=target, source=source):
             yield target
@@ -464,6 +491,8 @@ def texts(instruction: Instruction) -> Iterator[Text]:
             yield text
         case MacroCommand(parts=parts):
             yield Template(parts)
+        case ReadData(selector=selector):
+            yield selector
         case StoreCondition(condition=Condition(check=Test(text=text))):
             yield text
         case Execute(parts=parts):
@@ -584,10 +613,18 @@ def _check_instruction(
             yield from _check_target(target, shown)
             if not -INT_MAX <= amount <= INT_MAX:
                 yield f"`{shown}`: the amount cannot be written as add or remove"
-        case Operation(target=target, operator=operator):
+        case Operation(target=target, operator=operator, source=source):
             yield from _check_target(target, shown)
             if operator not in OPERATORS:
                 yield f"`{shown}`: `{operator}` is not an operation"
+            if operator == "><":
+                yield from _check_target(source, shown)
+        case ReadData(target=target, selector=selector, path=path, scale=scale):
+            yield from _check_target(target, shown)
+            if not _show_text(selector).strip() or not path.strip():
+                yield f"`{shown}`: reading data needs an entity and a path"
+            if scale < 1:
+                yield f"`{shown}`: the scale has to be 1 or more"
         case StoreCondition(target=target, condition=condition):
             yield from _check_target(target, shown)
             yield from _check_condition(condition, shown)

@@ -1,0 +1,188 @@
+# The type `float`: a number with three decimal places, held as the score of
+# its number of thousandths. `tests/test_floats.py` runs the commands this
+# becomes and checks the numbers.
+
+const float GAP = 0.3
+const float HALF = 1.0 / 2
+const float SCALED = GAP * 2.5 + HALF
+const int WHOLE = floor(SCALED * 10)
+const bool NEAR = GAP < HALF
+
+float speed = 1.5
+float start = 2
+float rest
+int count = 4
+entity float reach
+entity int hits
+
+float area(float width, float height) {
+    return width * height
+}
+
+float half_of(int n) {
+    return float(n) / 2
+}
+
+void values() {
+    float a = 0.25
+    float b = -0.001
+    float c = 3
+    float d = GAP
+    float e = SCALED
+    int f = WHOLE
+    bool g = NEAR
+    a = b
+    a = count
+    a = -b
+    a = -(a + b)
+}
+
+void adding() {
+    float x = speed + 0.25
+    x = speed - 1
+    x = 1 - speed
+    x = speed + count
+    x = count + speed
+    x += 0.5
+    x -= 2
+    x += count
+    x -= speed
+    x = x % 0.5
+    x %= 1
+}
+
+void comparing() {
+    bool b = speed < 2.5
+    b = speed >= 2
+    b = 2 > speed
+    b = speed == start
+    b = speed != 1.5
+    b = speed < count
+    b = count == speed
+    if (speed > 0.0 && speed <= 10) {
+        /say moving
+    }
+    while (rest < 1.0) {
+        rest += 0.125
+    }
+}
+
+# By a whole number, and by a fixed number that comes to one multiplication
+# or one division, it is one command.
+void multiplying_in_one_command() {
+    float x = speed * 2
+    x = speed * count
+    x = count * speed
+    x = speed * 0.5
+    x = speed * 0.001
+    x = speed * -0.25
+    x *= 2
+    x *= count
+    x *= 0.1
+}
+
+# By another fixed number it is seven commands, whichever side it is on.
+void multiplying_by_a_fixed_number() {
+    float x = speed * 1.5
+    x = 1.5 * speed
+    x = speed * -0.75
+    x *= 2.5
+}
+
+# By a `float` from the game it is thirteen.
+void multiplying_two_floats() {
+    float x = speed * start
+    x = speed * speed
+    x *= speed
+    x *= x
+    x = speed * 99999.999
+}
+
+void dividing_in_one_command() {
+    float x = speed / 2
+    x = speed / count
+    x = speed / 0.5
+    x = speed / 0.001
+    x /= 4
+    x /= 0.25
+    x = float(count) / 3
+    x = float(count / 3)
+}
+
+void dividing_by_a_fixed_number() {
+    float x = speed / 1.5
+    x /= 0.3
+}
+
+# By a `float` from the game it is nineteen.
+void dividing_two_floats() {
+    float x = speed / start
+    x = 1 / speed
+    x = count / speed
+    x /= speed
+    x = speed / 5000.001
+}
+
+void rounding() {
+    int n = floor(speed)
+    n = round(speed)
+    n = ceil(speed)
+    n = floor(speed * 20)
+    n = round(speed) + ceil(start)
+    n = floor(2.7) + round(2.5) + ceil(2.1)
+    n = round(-2.5)
+    count = floor(area(speed, start))
+    float back = round(speed)
+    @s.hits = round(speed)
+    @s.hits = floor(@s.reach)
+}
+
+void calls() {
+    float a = area(speed, 2)
+    a = area(count, 0.5)
+    a = half_of(count) + area(a, a)
+}
+
+void entities() {
+    @s.reach = 4.5
+    @s.reach = speed
+    @s.reach += 0.5
+    @s.reach *= 2
+    @s.reach *= 0.5
+    @s.reach *= 1.5
+    @s.reach *= speed
+    @s.reach /= speed
+    speed = @s.reach * @s.reach
+    @s.reach = speed * start
+    @r.reach = speed / 1.5
+    @s.reach = speed * start + 0.5
+    if (@s.reach > 2.5) {
+        /say far
+    }
+}
+
+# For several entities at once, only what is one command.
+void several_entities() {
+    @a.reach = speed
+    @a.reach += 0.5
+    @a.reach *= 2
+    @a.reach /= 4
+    @a.reach *= 0.5
+    @a.reach *= count
+    as @a {
+        @s.reach *= 1.5
+    }
+}
+
+# Worked out while building.
+void steps() {
+    const for (float t = 0.0; t <= 1.0; t += 0.25) {
+        rest = t * 2
+    }
+    const for (float size = 1; size < 10; size *= 2.5) {
+        rest += size
+    }
+    const if (GAP * 2 < 1.0) {
+        rest = GAP
+    }
+}

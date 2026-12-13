@@ -456,7 +456,19 @@ def test_a_minus_sign_is_an_operator_of_its_own() -> None:
     assert lex_text("-3")[0] == [(OPERATOR, "-"), (NUMBER, "3")]
 
 
-@pytest.mark.parametrize("text", ["0.5", "2fast", "1_000"])
+@pytest.mark.parametrize("text", ["0.5", "12.345", "0.0", "3.10"])
+def test_a_number_with_a_decimal_point_is_one_token(text: str) -> None:
+    tokens, diagnostics = lex_text(f"x = {text}")
+    assert len(diagnostics) == 0
+    assert tokens == [(NAME, "x"), (OPERATOR, "="), (NUMBER, text)]
+
+
+def test_a_point_needs_a_digit_on_both_sides_to_be_part_of_a_number() -> None:
+    assert lex_text("game.round")[0] == [(NAME, "game"), (DOT, "."), (NAME, "round")]
+    assert lex_text("1.x")[0][:2] == [(NUMBER, "1"), (DOT, ".")]
+
+
+@pytest.mark.parametrize("text", ["2fast", "1_000", "0.5f", "1.2.3"])
 def test_a_number_that_runs_on_is_one_error_token(text: str) -> None:
     tokens, diagnostics = lex_text(f"x = {text}")
     assert len(diagnostics) == 0  # the parser reports it

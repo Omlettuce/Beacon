@@ -64,7 +64,7 @@ from beaconmc.lsp import (
     to_range,
     uri_of,
 )
-from beaconmc.naming import RESERVED_WORDS
+from beaconmc.naming import BUILT_IN_FUNCTIONS, ENTITY_FACTS, RESERVED_WORDS, VECTOR_PARTS
 from beaconmc.project import CONFIG_NAME, SOURCE_FOLDER, SOURCE_SUFFIX, Module, NoProjectError
 from beaconmc.source import SourceFile, Span, text_source
 
@@ -435,7 +435,9 @@ class Server:
             return None
         uses = self._uses_at(place)
         if uses:
-            return self._location(place.unit, uses[0].declared)
+            declared = uses[0].declared
+            # A name that is part of Beacon, such as `sin`, is declared nowhere.
+            return None if declared is None else self._location(place.unit, declared)
         imported = self._import_at(place)
         if imported is not None:
             return self._location(place.unit, imported[1].source.start())
@@ -452,6 +454,8 @@ class Server:
             use = uses[0]
             declared = use.declared
             shown = use.shown
+            if declared is None:
+                return self._hover_at(use.span, f"{_code(shown)}\n{_sentence(use.kind)}.")
             if any(other.shown != shown for other in uses):
                 # A constant with another value in each copy of a `const for`
                 # body. Its declaration is shown as it is written.
@@ -540,6 +544,11 @@ class Server:
                     offer(path[len(inside)], _MODULE, "src/" + "/".join(path[: len(inside) + 1]))
 
         if files:
+            if _is_vector(place, files, after_selector):
+                # After the name of a `vec3`: its three parts.
+                for part in VECTOR_PARTS:
+                    offer(part, _FIELD, f"float {part}")
+                return list(items.values())
             # After `game.round.`: what that file declares, and what is under that folder.
             imported = declarations.imported(place.module, files[0])
             base = (*imported, *files[1:]) if imported else files
@@ -552,11 +561,20 @@ class Server:
             for name in reversed(list(_declared(place.file, place.offset))):
                 offer(name.name, name.item_kind, name.shown)
         offer_symbols(place.module.path)
+        if after_selector:
+            # What every entity has. A value this file declares under the
+            # same name comes first, and is the one the name means.
+            for name, shown in ENTITY_FACTS.items():
+                offer(name, _FIELD, shown)
         for short, path in declarations.imports.get(place.module.path, {}).items():
             if path is not None:
                 offer(short, _MODULE, "src/" + "/".join(path) + SOURCE_SUFFIX)
         offer_files(())
         if not after_selector:
+            for name, header in BUILT_IN_FUNCTIONS.items():
+                # `float` is a reserved word too, and is offered as one.
+                if name not in RESERVED_WORDS:
+                    offer(name, _FUNCTION, header)
             for word in _KEYWORDS:
                 offer(word, _KEYWORD)
         return list(items.values())
@@ -724,6 +742,27 @@ def _declared(file: syntax.File, offset: int | None) -> Iterator[_Name]:
                     yield _Name(item.name, item.name_span, "a per-entity value", shown, _FIELD)
             case syntax.ImportDecl() | syntax.JsonDecl():
                 pass
+
+
+def _is_vector(place: _Place, names: tuple[str, ...], after_selector: bool) -> bool:
+    """Whether the names before a dot are a `vec3`, which has the parts `.x`, `.y` and `.z`."""
+    declarations = place.result.declarations
+    imported = declarations.imported(place.module, names[0])
+    symbol = declarations.symbols.get((*imported, *names[1:]) if imported else names)
+    if symbol is None and len(names) == 1:
+        symbol = declarations.symbols.get((*place.module.path, *names))
+    if after_selector:
+        if isinstance(symbol, EntitySymbol):
+            return symbol.decl.type is syntax.Type.VEC3
+        return len(names) == 1 and ENTITY_FACTS.get(names[0], "").startswith("vec3 ")
+    if len(names) == 1:
+        # Nearest first: a variable of the function hides one of the file.
+        for name in reversed(list(_declared(place.file, place.offset))):
+            if name.name == names[0]:
+                return name.shown.removeprefix("const ").startswith("vec3 ")
+    if isinstance(symbol, (VariableSymbol, ConstantSymbol)):
+        return symbol.decl.type is syntax.Type.VEC3
+    return False
 
 
 def _constant_name(decl: syntax.ConstantDecl) -> _Name:

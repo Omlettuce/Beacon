@@ -75,6 +75,7 @@ def written(use: Use) -> str:
 
 def place(use: Use) -> tuple[str, int, int]:
     """Where a name is declared: the file, the line and the column."""
+    assert use.declared is not None
     return use.declared.file.name, use.declared.line, use.declared.column
 
 
@@ -129,6 +130,27 @@ def test_a_use_in_another_file_is_recorded_in_that_file() -> None:
     assert [(written(use), use.kind, use.span.line) for use in uses] == [
         ("number", "a variable", 4),
         ("count", "a parameter", 4),
+    ]
+
+
+def test_a_name_that_is_part_of_beacon_is_recorded_with_no_declaration() -> None:
+    source = (
+        "on load {\n"
+        "    float s = sin(30.0)\n"
+        "    vec3 p = @s.position\n"
+        "    s = @s.position.y + float(2)\n"
+        "}\n"
+    )
+    found = [
+        (written(use), use.span.line, use.kind, use.shown)
+        for use in uses_of({"main": source})
+        if use.declared is None
+    ]
+    assert found == [
+        ("sin", 2, "a function that is part of Beacon", "float sin(float degrees)"),
+        ("@s.position", 3, "a value that every entity has", "vec3 position"),
+        ("@s.position.y", 4, "a value that every entity has", "vec3 position"),
+        ("float", 4, "a function that is part of Beacon", "float float(int n)"),
     ]
 
 

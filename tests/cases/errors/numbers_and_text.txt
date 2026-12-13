@@ -1,7 +1,7 @@
-src/main.bcon:2:16: error: expected a value, not `0.5`
+src/main.bcon:2:16: error: `half` is an `int`, but this value is a `float`
     2 |     int half = 0.5
       |                ^^^
-  hint: Beacon has whole numbers only. Decimal numbers are planned for a later version.
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
 
 src/main.bcon:3:16: error: expected a value, not `2fast`
     3 |     int name = 2fast

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
+from beaconmc import floats
 from beaconmc.diagnostics import Diagnostics
 from beaconmc.ir import (
     GENERATED_FOLDER,
@@ -36,6 +37,7 @@ from beaconmc.ir import (
     Operation,
     Program,
     RawCommand,
+    ReadData,
     Return,
     ScoreCompare,
     ScoreMatches,
@@ -131,6 +133,11 @@ def _line(instruction: Instruction, namespace: str) -> str:
                 f"scoreboard players operation {_score(target, namespace)} "
                 f"{operation} {_score(source, namespace)}"
             )
+        case ReadData(target, selector, path, scale):
+            return (
+                f"execute store result score {_score(target, namespace)} "
+                f"run data get entity {_text(selector)} {path} {scale}"
+            )
         case StoreCondition(target, condition):
             return (
                 f"execute store success score {_score(target, namespace)} "
@@ -146,10 +153,11 @@ def _line(instruction: Instruction, namespace: str) -> str:
             return f"function {function}"
         case Return(run):
             return "return 0" if run is None else f"return run {_line(run, namespace)}"
-        case StoreMacroArgument(index, source):
+        case StoreMacroArgument(index, source, decimal):
+            stored_as = floats.STORED_AS if decimal else "int 1"
             return (
-                f"execute store result storage {storage(namespace)} {MACRO_PATH}.v{index} int 1 "
-                f"run scoreboard players get {_score(source, namespace)}"
+                f"execute store result storage {storage(namespace)} {MACRO_PATH}.v{index} "
+                f"{stored_as} run scoreboard players get {_score(source, namespace)}"
             )
         case MacroCall(function):
             return f"function {function} with storage {storage(namespace)} {MACRO_PATH}"
@@ -182,6 +190,8 @@ def needs(instruction: Instruction) -> Iterator[str]:
                 yield "storage"
             case MacroCall() | MacroCommand():
                 yield "macros"
+            case ReadData():
+                yield "data"
             case _:
                 pass
     if is_macro(instruction):

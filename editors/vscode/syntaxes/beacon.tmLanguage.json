@@ -232,7 +232,7 @@
     },
     "function-declaration": {
       "name": "meta.function.beacon",
-      "begin": "^\\s*(?:(recursive)\\s+)?(void|int|bool)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(\\()",
+      "begin": "^\\s*(?:(recursive)\\s+)?(void|int|float|bool|vec3)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(\\()",
       "beginCaptures": {
         "1": { "name": "storage.modifier.beacon" },
         "2": { "name": "storage.type.beacon" },
@@ -246,7 +246,7 @@
       "patterns": [
         {
           "name": "storage.type.beacon",
-          "match": "\\b(int|bool)\\b"
+          "match": "\\b(int|float|bool|vec3)\\b"
         },
         {
           "name": "variable.parameter.beacon",
@@ -260,7 +260,7 @@
     },
     "entity-declaration": {
       "comment": "`entity int cooldown`, optionally followed by `tracks` and a scoreboard criterion.",
-      "match": "^\\s*(entity)\\s+(int|bool)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?(?:\\s+(tracks)\\b(?:\\s+(\\S+))?)?",
+      "match": "^\\s*(entity)\\s+(int|float|bool|vec3)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?(?:\\s+(tracks)\\b(?:\\s+(\\S+))?)?",
       "captures": {
         "1": { "name": "storage.modifier.entity.beacon" },
         "2": { "name": "storage.type.beacon" },
@@ -426,7 +426,7 @@
           "match": "\\bvoid\\b"
         },
         {
-          "match": "\\b(int|bool|string)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "\\b(int|float|bool|string|vec3)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": { "name": "storage.type.beacon" },
             "2": { "name": "variable.other.beacon" }
@@ -465,7 +465,7 @@
         },
         {
           "name": "storage.type.beacon",
-          "match": "\\b(int|bool|string)\\b"
+          "match": "\\b(int|float|bool|string|vec3)\\b"
         },
         { "include": "#selector" },
         {
@@ -487,6 +487,11 @@
         {
           "name": "entity.name.function.beacon",
           "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"
+        },
+        {
+          "comment": "A `float`: digits, one point and digits again.",
+          "name": "constant.numeric.decimal.beacon",
+          "match": "\\b\\d+\\.\\d+\\b"
         },
         {
           "name": "constant.numeric.integer.beacon",

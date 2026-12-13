@@ -25,6 +25,15 @@ since = "1.13"
 what = "datapacks, or the `execute` and `scoreboard` commands as they are written now"
 used_for = "every function"
 
+# 17w45b: `data` was added, and 17w47a merged `blockdata` and `entitydata`
+# into it. The page's history does not name the path and the scale of
+# `data get` apart from the command, so they are taken to be as old as it
+# is. That page was read again on 2026-12-13.
+[data]
+since = "1.13"
+what = "the `data` command"
+used_for = "reading where an entity is and how it is turned"
+
 # 19w38a: `storage` as a source or target of `data`, and
 # `execute store ... storage`.
 [storage]

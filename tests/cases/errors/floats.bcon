@@ -1,0 +1,85 @@
+float speed = 1.5
+int whole = 1.5
+float big = 3000000
+const float TOO_BIG = 2000000.0 * 2
+const int COUNT = 2.5
+const float NONE = 1.0 / 0.0
+float third = 1 / 3
+entity float reach
+entity float hits tracks deathCount
+
+int rounded(float x) {
+    return x
+}
+
+void takes(int n) {
+}
+
+void numbers() {
+    float a = 0.12345
+    float b = -0.0004
+    float c = 2147483.648
+    float d = -2147483.649
+    float e = 1.2.3
+    float f = 0.5f
+    float g = .5
+    float h = 5.
+    float i = -.25
+    float largest = 2147483.647
+    float smallest = -2147483.648
+}
+
+void converting() {
+    int n = speed
+    n = speed * 2
+    n += 0.5
+    n = int(speed)
+    bool b = bool(speed)
+    takes(speed)
+    float half = n / 2
+    float fine = float(n / 2)
+    float also_fine = float(n) / 2
+    float sum = speed + n / 2
+}
+
+void rounding() {
+    int n = floor(3)
+    n = round(n / 2)
+    n = ceil(true)
+    n = floor(speed, 1)
+    n = floor()
+    float f = float(true)
+    floor(speed)
+    float(n)
+}
+
+void scaling() {
+    @e[tag=a].reach *= speed
+    @e[tag=a].reach /= 1.5
+    @e[tag=a].reach *= 2
+    @e[tag=a].reach *= 0.5
+    speed = speed / 300000.001
+    speed /= 300000.001
+    speed = speed / 300000.5
+}
+
+void conditions() {
+    if (speed) {
+    }
+    bool b = speed && true
+    bool c = !speed
+    bool d = speed == true
+    speed += true
+}
+
+void steps() {
+    const for (int i = 0; i < 3; i += 0.5) {
+    }
+    const for (int i = 0.0; i < 3; i += 1) {
+    }
+    const for (float t = 2147483.0; t > 0.0; t *= 2.0) {
+    }
+    const for (float t = 0.0; t < 1.0; t += 0.25) {
+        /say ${t}
+    }
+}

@@ -1,0 +1,65 @@
+# The maths functions that are part of Beacon.
+
+float speed = 2.5
+float pos = 0.0
+float target = 10.0
+int count = 3
+entity float reach
+entity int hits
+
+const float STEP = 22.5
+
+# These are written out where they are used.
+void simple() {
+    float size = abs(speed)
+    int n = abs(count)
+    float low = min(speed, 1.5)
+    int most = max(count, 7)
+    float mixed = max(count, speed)
+    speed = clamp(speed, 0, 10)
+    count = clamp(count, -5, most)
+    low = min(target, low)
+}
+
+float next() {
+    return pos + 1
+}
+
+void moving() {
+    pos = lerp(pos, target, 0.1)
+    float mid = lerp(pos, target, speed)
+    float third = lerp(pos + 1, target, 0.333)
+    pos = lerp(pos, next(), 0.5)
+}
+
+# These are functions of their own in the pack.
+void measuring() {
+    float root = sqrt(speed)
+    float far = sqrt(pos * pos + target * target)
+    float up = sin(pos)
+    float along = cos(pos * 2)
+    float angle = atan2(up, along)
+    float turned = atan2(pos, next())
+    float deep = sqrt(sqrt(target))
+}
+
+void entities() {
+    as @a {
+        @s.reach = abs(@s.reach)
+        @s.reach = clamp(@s.reach, 0, 10)
+        @s.reach = lerp(@s.reach, target, 0.25)
+        @s.reach = sqrt(@s.reach)
+        @s.hits = max(@s.hits, count)
+        /tp @s ~ ~ ~ ${atan2(@s.reach, speed)} 0
+    }
+}
+
+# These are worked out while the pack is built.
+void fixed() {
+    const float HALF = sin(30.0)
+    /say ${HALF} ${cos(60.0)} ${sqrt(2.0)} ${atan2(1.0, 1.0)}
+    /say ${lerp(10.0, 20.0, 0.25)} ${clamp(15, 0, 10)} ${abs(-2.5)} ${min(3, 7)} ${max(3, 7.5)}
+    const for (int i = 0; i < 4; i += 1) {
+        /say ${i * STEP} degrees: ${sin(i * STEP)}
+    }
+}

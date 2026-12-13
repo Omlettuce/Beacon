@@ -1,0 +1,578 @@
+src/main.bcon:8:1: error: `walked` is a `vec3`, so it cannot track `minecraft.custom:minecraft.walk_one_cm`
+    8 | entity vec3 walked tracks minecraft.custom:minecraft.walk_one_cm
+      | ^^^^^^^^^^^^^^^^^^
+  hint: Minecraft counts a criterion as one whole number, and a `vec3` is three numbers with decimal places. Declare it as `entity int walked tracks minecraft.custom:minecraft.walk_one_cm`.
+
+src/main.bcon:11:23: error: this works out to 3000000.0, which does not fit in a `float`
+   11 | const vec3 FAR = UP * 3000000
+      |                       ^^^^^^^
+  hint: A `float` holds numbers from -2147483.648 to 2147483.647, with three decimal places.
+
+src/main.bcon:12:27: error: this divides by zero
+   12 | const vec3 NOWHERE = UP / 0
+      |                           ^
+
+src/main.bcon:13:19: error: `home` is a variable, so it cannot be used in the value of a constant
+   13 | const vec3 HERE = home
+      |                   ^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:14:20: error: `home.x` is a variable, so it cannot be used in the value of a constant
+   14 | const float PART = home.x
+      |                    ^^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:15:19: error: `TEXT` is a `vec3`, but its value is a `string`
+   15 | const vec3 TEXT = "up"
+      |                   ^^^^
+  hint: A `vec3` is three numbers kept together, written `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:16:19: error: `vec3` takes 3 arguments, but this call gives 2
+   16 | const vec3 SIDE = vec3(1.0, 0.0)
+      |                   ^^^^^^^^^^^^^^
+  hint: `vec3(x, y, z)` makes a vector of three numbers: `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:17:20: error: this works out to 3464101.615, which does not fit in a `float`
+   17 | const float LONG = length(vec3(2000000.0, 2000000.0, 2000000.0))
+      |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: A `float` holds numbers from -2147483.648 to 2147483.647, with three decimal places.
+
+src/main.bcon:18:14: error: `velocity` is a variable, so it cannot be used in the starting value of a top-level variable
+   18 | vec3 start = velocity
+      |              ^^^^^^^^
+  hint: The starting value is worked out while building. To start from something that is read in the game, set the variable in an `on load` block.
+
+src/main.bcon:19:14: error: `wrong` is a `vec3`, but its starting value is an `int`
+   19 | vec3 wrong = 5
+      |              ^
+  hint: A `vec3` is three numbers kept together, written `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:20:13: error: `home` is a variable, so it cannot be used in the starting value of a top-level variable
+   20 | float one = home
+      |             ^^^^
+  hint: The starting value is worked out while building. To start from something that is read in the game, set the variable in an `on load` block.
+
+src/main.bcon:23:15: error: a `vec3` has no part called `w`
+   23 |     float a = home.w
+      |               ^^^^^^
+  hint: A `vec3` has the parts `.x`, `.y` and `.z`.
+
+src/main.bcon:24:15: error: `count` is an `int`, so it has no part `.x`
+   24 |     float b = count.x
+      |               ^^^^^^^
+  hint: Only a `vec3` has parts: `.x`, `.y` and `.z`.
+
+src/main.bcon:25:15: error: a `vec3` has no part called `q`
+   25 |     float c = UP.q
+      |               ^^^^
+  hint: A `vec3` has the parts `.x`, `.y` and `.z`.
+
+src/main.bcon:26:15: error: `speed` is a `float`, so it has no part `.y`
+   26 |     float d = speed.y
+      |               ^^^^^^^
+  hint: Only a `vec3` has parts: `.x`, `.y` and `.z`.
+
+src/main.bcon:27:15: error: a `vec3` has no part called `w`
+   27 |     float e = @s.push.w
+      |               ^^^^^^^^^
+  hint: A `vec3` has the parts `.x`, `.y` and `.z`.
+
+src/main.bcon:28:13: error: `@s.health` is an `int`, so it has no part `.x`
+   28 |     int f = @s.health.x
+      |             ^^^^^^^^^^^
+  hint: Only a `vec3` has parts: `.x`, `.y` and `.z`.
+
+src/main.bcon:29:15: error: `@s.yaw` is a `float`, so it has no part `.x`
+   29 |     float g = @s.yaw.x
+      |               ^^^^^^^^
+  hint: Only a `vec3` has parts: `.x`, `.y` and `.z`.
+
+src/main.bcon:30:15: error: a `vec3` has no part called `w`
+   30 |     float h = @s.position.w
+      |               ^^^^^^^^^^^^^
+  hint: A `vec3` has the parts `.x`, `.y` and `.z`.
+
+src/main.bcon:31:15: error: a `vec3` has no part called `up`
+   31 |     float i = @s.direction.up
+      |               ^^^^^^^^^^^^^^^
+  hint: A `vec3` has the parts `.x`, `.y` and `.z`.
+
+src/main.bcon:32:5: error: a `vec3` has no part called `w`
+   32 |     home.w = 1.0
+      |     ^^^^^^
+  hint: A `vec3` has the parts `.x`, `.y` and `.z`.
+
+src/main.bcon:33:5: error: a `vec3` has no part called `q`
+   33 |     @s.push.q = 1.0
+      |     ^^^^^^^^^
+  hint: A `vec3` has the parts `.x`, `.y` and `.z`.
+
+src/main.bcon:34:5: error: `UP.y` is a constant, so nothing can be stored in it
+   34 |     UP.y = 2.0
+      |     ^^^^
+  hint: A constant keeps the value it was given. For a value that changes in the game, declare a variable, as in `float y = 0.0`.
+
+src/main.bcon:38:21: error: `+` needs a `vec3` on both sides here, but the right side is an `int`
+   38 |     vec3 a = home + 1
+      |                     ^
+  hint: To change one part, name it, as in `v.x + 1`. To change all three, write the other side as a vector: `vec3(x, y, z)`.
+
+src/main.bcon:39:14: error: `-` needs a `vec3` on both sides here, but the left side is a `float`
+   39 |     vec3 b = 2.5 - home
+      |              ^^^
+  hint: To change one part, name it, as in `v.x + 1`. To change all three, write the other side as a vector: `vec3(x, y, z)`.
+
+src/main.bcon:40:19: error: `*` cannot multiply two `vec3`s
+   40 |     vec3 c = home * velocity
+      |                   ^
+  hint: A `vec3` is multiplied by a number, as in `v * 2.5`. For two vectors there are `dot(a, b)`, which gives a number, and `cross(a, b)`, which gives a vector.
+
+src/main.bcon:41:18: error: `/` cannot divide by a `vec3`
+   41 |     vec3 d = 1 / home
+      |                  ^^^^
+  hint: A `vec3` can be divided by a number, as in `v / 2`.
+
+src/main.bcon:42:19: error: `%` cannot be used on a `vec3`
+   42 |     vec3 e = home % 2
+      |                   ^
+  hint: Take the remainder of one part, as in `v.x % 2`.
+
+src/main.bcon:43:21: error: `*` needs a number on both sides, but the right side is a `bool`
+   43 |     vec3 g = home * ready
+      |                     ^^^^^
+
+src/main.bcon:44:15: error: `!` needs a `bool`, but this is a `vec3`
+   44 |     vec3 h = !home
+      |               ^^^^
+  hint: To get a yes or no from a `vec3`, compare one of its parts or its length, as in `length(v) > 0.0`.
+
+src/main.bcon:45:21: error: `+` needs a number on both sides, but the right side is a `bool`
+   45 |     vec3 i = home + ready
+      |                     ^^^^^
+
+src/main.bcon:46:19: error: `==` cannot compare `vec3`s
+   46 |     bool j = home == velocity
+      |                   ^^
+  hint: Compare the parts, as in `a.x == b.x`, or see how far apart two vectors are with `length(a - b)`.
+
+src/main.bcon:47:19: error: `!=` cannot compare `vec3`s
+   47 |     bool k = home != UP
+      |                   ^^
+  hint: Compare the parts, as in `a.x == b.x`, or see how far apart two vectors are with `length(a - b)`.
+
+src/main.bcon:48:19: error: `<` cannot compare `vec3`s
+   48 |     bool l = home < velocity
+      |                   ^
+  hint: Compare their lengths, as in `length(a) < length(b)`, or their parts.
+
+src/main.bcon:49:19: error: `>=` cannot compare `vec3`s
+   49 |     bool m = home >= 1.0
+      |                   ^^
+  hint: Compare their lengths, as in `length(a) < length(b)`, or their parts.
+
+src/main.bcon:50:19: error: `==` compares two values of the same type, but the left side is a `vec3` and the right side is a `float`
+   50 |     bool n = home == 1.0
+      |                   ^^
+
+src/main.bcon:51:9: error: the condition of an `if` must be a `bool`, but this is a `vec3`
+   51 |     if (home) {
+      |         ^^^^
+  hint: To get a yes or no from a `vec3`, compare one of its parts or its length, as in `length(v) > 0.0`.
+
+src/main.bcon:54:12: error: the condition of a `while` loop must be a `bool`, but this is a `vec3`
+   54 |     while (velocity) {
+      |            ^^^^^^^^
+  hint: To get a yes or no from a `vec3`, compare one of its parts or its length, as in `length(v) > 0.0`.
+
+src/main.bcon:60:25: error: `dot` needs a `vec3` here, but this is a `float`
+   60 |     float a = dot(home, 1.0)
+      |                         ^^^
+  hint: `dot(a, b)` is the dot product of two vectors, a number: `dot(vec3(1.0, 2.0, 3.0), vec3(4.0, 5.0, 6.0))` is 32.0.
+
+src/main.bcon:61:15: error: `dot` takes 2 arguments, but this call gives 1
+   61 |     float b = dot(home)
+      |               ^^^^^^^^^
+  hint: `dot(a, b)` is the dot product of two vectors, a number: `dot(vec3(1.0, 2.0, 3.0), vec3(4.0, 5.0, 6.0))` is 32.0.
+
+src/main.bcon:62:20: error: `cross` needs a `vec3` here, but this is a `float`
+   62 |     vec3 c = cross(speed, velocity)
+      |                    ^^^^^
+  hint: `cross(a, b)` is the cross product of two vectors, a vector at right angles to both: `cross(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0))` is `vec3(0.0, 0.0, 1.0)`.
+
+src/main.bcon:63:14: error: `cross` takes 2 arguments, but this call gives 3
+   63 |     vec3 d = cross(home, velocity, UP)
+      |              ^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: `cross(a, b)` is the cross product of two vectors, a vector at right angles to both: `cross(vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0))` is `vec3(0.0, 0.0, 1.0)`.
+
+src/main.bcon:64:22: error: `length` needs a `vec3` here, but this is a `float`
+   64 |     float e = length(speed)
+      |                      ^^^^^
+  hint: `length(v)` is how long a vector is: `length(vec3(3.0, 4.0, 0.0))` is 5.0.
+
+src/main.bcon:65:15: error: `length` takes 1 argument, but this call gives 0
+   65 |     float f = length()
+      |               ^^^^^^^^
+  hint: `length(v)` is how long a vector is: `length(vec3(3.0, 4.0, 0.0))` is 5.0.
+
+src/main.bcon:66:24: error: `normalize` needs a `vec3` here, but this is an `int`
+   66 |     vec3 g = normalize(count)
+      |                        ^^^^^
+  hint: `normalize(v)` is the vector of length 1 that points the same way: `normalize(vec3(3.0, 4.0, 0.0))` is `vec3(0.6, 0.8, 0.0)`.
+
+src/main.bcon:67:14: error: `normalize` takes 1 argument, but this call gives 2
+   67 |     vec3 h = normalize(home, UP)
+      |              ^^^^^^^^^^^^^^^^^^^
+  hint: `normalize(v)` is the vector of length 1 that points the same way: `normalize(vec3(3.0, 4.0, 0.0))` is `vec3(0.6, 0.8, 0.0)`.
+
+src/main.bcon:68:14: error: `vec3` takes 3 arguments, but this call gives 2
+   68 |     vec3 i = vec3(1.0, 2.0)
+      |              ^^^^^^^^^^^^^^
+  hint: `vec3(x, y, z)` makes a vector of three numbers: `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:69:19: error: `vec3` needs a number here, but this is a `vec3`
+   69 |     vec3 j = vec3(home, 1.0, 2.0)
+      |                   ^^^^
+  hint: `vec3(x, y, z)` makes a vector of three numbers: `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:70:24: error: `vec3` needs a number here, but this is a `bool`
+   70 |     vec3 k = vec3(1.0, ready, "two")
+      |                        ^^^^^
+  hint: `vec3(x, y, z)` makes a vector of three numbers: `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:70:31: error: `vec3` needs a number here, but this is a `string`
+   70 |     vec3 k = vec3(1.0, ready, "two")
+      |                               ^^^^^
+  hint: `vec3(x, y, z)` makes a vector of three numbers: `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:71:25: error: `lerp` needs a `vec3` here, but this is a `float`
+   71 |     vec3 l = lerp(home, 1.0, 0.5)
+      |                         ^^^
+  hint: `lerp(a, b, t)` goes from one vector to another when both `a` and `b` are a `vec3`, and `t` is a number.
+
+src/main.bcon:72:19: error: `lerp` needs a `vec3` here, but this is a `float`
+   72 |     vec3 m = lerp(1.0, home, 0.5)
+      |                   ^^^
+  hint: `lerp(a, b, t)` goes from one vector to another when both `a` and `b` are a `vec3`, and `t` is a number.
+
+src/main.bcon:73:35: error: `lerp` needs a number here, but this is a `vec3`
+   73 |     vec3 n = lerp(home, velocity, UP)
+      |                                   ^^
+  hint: `lerp(a, b, t)` goes from one vector to another when both `a` and `b` are a `vec3`, and `t` is a number.
+
+src/main.bcon:74:20: error: `sqrt` needs a number here, but this is a `vec3`
+   74 |     float o = sqrt(home)
+      |                    ^^^^
+  hint: `sqrt(x)` is the square root of a number: `sqrt(6.25)` is 2.5.
+
+src/main.bcon:75:19: error: `abs` needs a number here, but this is a `vec3`
+   75 |     float p = abs(home)
+      |                   ^^^^
+  hint: `abs(x)` is a number without its sign: `abs(-2.5)` is 2.5 and `abs(3)` is 3.
+
+src/main.bcon:76:19: error: `min` needs a number here, but this is a `vec3`
+   76 |     float q = min(home, 1.0)
+      |                   ^^^^
+  hint: `min(a, b)` is the smaller of two numbers: `min(3, 7)` is 3.
+
+src/main.bcon:77:21: error: `floor` rounds a `float`, but this is a `vec3`
+   77 |     float r = floor(home)
+      |                     ^^^^
+  hint: `floor(x)` rounds a `float` down to an `int`: `floor(2.7)` is 2 and `floor(-2.7)` is -3.
+
+src/main.bcon:78:21: error: `float` needs a number, but this is a `vec3`
+   78 |     float s = float(home)
+      |                     ^^^^
+  hint: `float(n)` makes a `float` of an `int`: `float(3)` is 3.0.
+
+src/main.bcon:79:5: error: `dot` gives a value, and this line does nothing with it
+   79 |     dot(home, velocity)
+      |     ^^^^^^^^^^^^^^^^^^^
+  hint: Store the value or use it, as in `float result = dot(...)`.
+
+src/main.bcon:80:5: error: `normalize` gives a value, and this line does nothing with it
+   80 |     normalize(home)
+      |     ^^^^^^^^^^^^^^^
+  hint: Store the value or use it, as in `vec3 result = normalize(...)`.
+
+src/main.bcon:84:5: error: `%=` cannot be used on a `vec3`
+   84 |     home %= 2
+      |     ^^^^^^^^^
+  hint: Take the remainder of one part, as in `v.x %= 2`.
+
+src/main.bcon:85:13: error: `+=` on a `vec3` needs a `vec3`, but this value is an `int`
+   85 |     home += 1
+      |             ^
+  hint: To change one part, name it, as in `v.x += 1`.
+
+src/main.bcon:86:13: error: `-=` on a `vec3` needs a `vec3`, but this value is a `float`
+   86 |     home -= speed
+      |             ^^^^^
+  hint: To change one part, name it, as in `v.x += 1`.
+
+src/main.bcon:87:13: error: `*=` on a `vec3` needs a number, but this value is a `vec3`
+   87 |     home *= velocity
+      |             ^^^^^^^^
+  hint: A `vec3` is multiplied by a number, as in `v * 2.5`. For two vectors there are `dot(a, b)`, which gives a number, and `cross(a, b)`, which gives a vector.
+
+src/main.bcon:88:13: error: `/=` on a `vec3` needs a number, but this value is a `vec3`
+   88 |     home /= UP
+      |             ^^
+  hint: A `vec3` can be divided by a number, as in `v / 2`.
+
+src/main.bcon:89:12: error: `home` is a `vec3`, but this value is an `int`
+   89 |     home = 5
+      |            ^
+  hint: A `vec3` is three numbers kept together, written `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:90:5: error: `UP` is a constant, so nothing can be stored in it
+   90 |     UP = home
+      |     ^^
+  hint: A constant keeps the value it was given. For a value that changes in the game, declare a variable, as in `vec3 UP = vec3(0.0, 0.0, 0.0)`.
+
+src/main.bcon:91:12: error: `home` is a `vec3`, but this value is a `bool`
+   91 |     home = ready
+      |            ^^^^^
+  hint: A `vec3` is three numbers kept together, written `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:92:13: error: `speed` is a `float`, but this value is a `vec3`
+   92 |     speed = home
+      |             ^^^^
+  hint: To use one number of a `vec3`, name the part: `.x`, `.y` or `.z`.
+
+src/main.bcon:93:13: error: `count` is an `int`, but this value is a `vec3`
+   93 |     count = velocity
+      |             ^^^^^^^^
+  hint: To use one number of a `vec3`, name the part: `.x`, `.y` or `.z`.
+
+src/main.bcon:94:13: error: `ready` is a `bool`, but this value is a `vec3`
+   94 |     ready = home
+      |             ^^^^
+  hint: To get a yes or no from a `vec3`, compare one of its parts or its length, as in `length(v) > 0.0`.
+
+src/main.bcon:95:15: error: `@s.push` is a `vec3`, but this value is a `float`
+   95 |     @s.push = 1.5
+      |               ^^^
+  hint: A `vec3` is three numbers kept together, written `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:96:16: error: `+=` on a `vec3` needs a `vec3`, but this value is an `int`
+   96 |     @s.push += count
+      |                ^^^^^
+  hint: To change one part, name it, as in `v.x += 1`.
+
+src/main.bcon:97:16: error: `*=` on a `vec3` needs a number, but this value is a `vec3`
+   97 |     @s.push *= home
+      |                ^^^^
+  hint: A `vec3` is multiplied by a number, as in `v * 2.5`. For two vectors there are `dot(a, b)`, which gives a number, and `cross(a, b)`, which gives a vector.
+
+src/main.bcon:98:5: error: `%=` cannot be used on a `vec3`
+   98 |     @s.push %= 3
+      |     ^^^^^^^^^^^^
+  hint: Take the remainder of one part, as in `v.x %= 2`.
+
+src/main.bcon:99:5: error: `@e` can match several entities, so `*=` by this value cannot be done for all of them at once
+   99 |     @e.push *= speed
+      |     ^^^^^^^^^^^^^^^^
+  hint: This takes more than one command for each entity. Do it inside an `as` block, where `@s` is one entity at a time. For example: `as @e { @s.push *= ... }`. Multiplying or dividing by a whole number works for several entities at once.
+
+src/main.bcon:103:5: error: `@s.direction` can only be stored with `=`
+  103 |     @s.direction += home
+      |     ^^^^^^^^^^^^^^^^^^^^
+  hint: Write the sum out, as in `@s.direction = @s.direction + turn`, or turn the entity by an angle, as in `@s.yaw += 10`.
+
+src/main.bcon:104:5: error: one part of `@s.direction` cannot be stored
+  104 |     @s.direction.y = 1.0
+      |     ^^^^^^^^^^^^^^
+  hint: Store the whole direction, as in `@s.direction = vec3(0.0, 0.0, 1.0)`, or turn the entity with `@s.yaw` and `@s.pitch`.
+
+src/main.bcon:105:5: error: `@s.direction` can only be stored with `=`
+  105 |     @s.direction *= 2
+      |     ^^^^^^^^^^^^^^^^^
+  hint: Write the sum out, as in `@s.direction = @s.direction + turn`, or turn the entity by an angle, as in `@s.yaw += 10`.
+
+src/main.bcon:106:19: error: `@s.position` is a `vec3`, but this value is an `int`
+  106 |     @s.position = 5
+      |                   ^
+  hint: A `vec3` is three numbers kept together, written `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:107:20: error: `+=` on a `vec3` needs a `vec3`, but this value is a `float`
+  107 |     @s.position += 1.5
+      |                    ^^^
+  hint: To change one part, name it, as in `v.x += 1`.
+
+src/main.bcon:108:20: error: `*=` on a `vec3` needs a number, but this value is a `vec3`
+  108 |     @s.position *= home
+      |                    ^^^^
+  hint: A `vec3` is multiplied by a number, as in `v * 2.5`. For two vectors there are `dot(a, b)`, which gives a number, and `cross(a, b)`, which gives a vector.
+
+src/main.bcon:109:5: error: `%=` cannot be used on a `vec3`
+  109 |     @s.position %= 2
+      |     ^^^^^^^^^^^^^^^^
+  hint: Take the remainder of one part, as in `v.x %= 2`.
+
+src/main.bcon:110:21: error: `@s.position.y` is a `float`, but this value is a `vec3`
+  110 |     @s.position.y = home
+      |                     ^^^^
+  hint: To use one number of a `vec3`, name the part: `.x`, `.y` or `.z`.
+
+src/main.bcon:111:21: error: `@s.position.x` is a `float`, but this value is a `bool`
+  111 |     @s.position.x = ready
+      |                     ^^^^^
+
+src/main.bcon:112:14: error: `@s.yaw` is a `float`, but this value is a `vec3`
+  112 |     @s.yaw = home
+      |              ^^^^
+  hint: To use one number of a `vec3`, name the part: `.x`, `.y` or `.z`.
+
+src/main.bcon:113:15: error: `+=` needs a number, but this value is a `bool`
+  113 |     @s.yaw += ready
+      |               ^^^^^
+
+src/main.bcon:114:16: error: `@s.pitch` is a `float`, but this value is a `string`
+  114 |     @s.pitch = "up"
+      |                ^^^^
+  hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
+
+src/main.bcon:115:5: error: `@e` can match several entities, so `*=` cannot be done for all of them at once
+  115 |     @e.position *= 2
+      |     ^^^^^^^^^^^^^^^^
+  hint: This takes more than one command for each entity. Do it inside an `as` block, where `@s` is one entity at a time. For example: `as @e { @s.position *= ... }`.
+
+src/main.bcon:116:5: error: `@e` can match several entities, so `/=` cannot be done for all of them at once
+  116 |     @e.yaw /= 2
+      |     ^^^^^^^^^^^
+  hint: This takes more than one command for each entity. Do it inside an `as` block, where `@s` is one entity at a time. For example: `as @e { @s.yaw /= ... }`.
+
+src/main.bcon:117:5: error: `@e` can match several entities, so `%=` cannot be done for all of them at once
+  117 |     @e.position.y %= 3
+      |     ^^^^^^^^^^^^^^^^^^
+  hint: This takes more than one command for each entity. Do it inside an `as` block, where `@s` is one entity at a time. For example: `as @e { @s.position.y %= ... }`.
+
+src/main.bcon:118:14: error: `@e` can match several entities, so this cannot be read
+  118 |     vec3 a = @e.position
+      |              ^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.position` inside it.
+
+src/main.bcon:119:15: error: `@e` can match several entities, so this cannot be read
+  119 |     float b = @e.yaw
+      |               ^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.yaw` inside it.
+
+src/main.bcon:120:14: error: `@e` can match several entities, so this cannot be read
+  120 |     vec3 c = @e.direction
+      |              ^^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.direction` inside it.
+
+src/main.bcon:121:15: error: `@e` can match several entities, so this cannot be read
+  121 |     float d = @e.direction.y
+      |               ^^^^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.direction.y` inside it.
+
+src/main.bcon:122:16: error: `@s.scale` is a `vec3`, but this value is a `float`
+  122 |     @s.scale = 0.5
+      |                ^^^
+  hint: A `vec3` is three numbers kept together, written `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:123:18: error: `@s.scale.y` is a `float`, but this value is a `vec3`
+  123 |     @s.scale.y = home
+      |                  ^^^^
+  hint: To use one number of a `vec3`, name the part: `.x`, `.y` or `.z`.
+
+src/main.bcon:124:5: error: `%=` cannot be used on a `vec3`
+  124 |     @s.scale %= 2
+      |     ^^^^^^^^^^^^^
+  hint: Take the remainder of one part, as in `v.x %= 2`.
+
+src/main.bcon:125:23: error: `+=` on a `vec3` needs a `vec3`, but this value is a `float`
+  125 |     @s.translation += 1.0
+      |                       ^^^
+  hint: To change one part, name it, as in `v.x += 1`.
+
+src/main.bcon:126:5: error: `@e` can match several entities, so `*=` cannot be done for all of them at once
+  126 |     @e.scale *= 2
+      |     ^^^^^^^^^^^^^
+  hint: This takes more than one command for each entity. Do it inside an `as` block, where `@s` is one entity at a time. For example: `as @e { @s.scale *= ... }`.
+
+src/main.bcon:127:5: error: `@e` can match several entities, so `+=` cannot be done for all of them at once
+  127 |     @e.translation.y += 0.5
+      |     ^^^^^^^^^^^^^^^^^^^^^^^
+  hint: This takes more than one command for each entity. Do it inside an `as` block, where `@s` is one entity at a time. For example: `as @e { @s.translation.y += ... }`.
+
+src/main.bcon:128:15: error: a `vec3` has no part called `w`
+  128 |     float h = @s.scale.w
+      |               ^^^^^^^^^^
+  hint: A `vec3` has the parts `.x`, `.y` and `.z`.
+
+src/main.bcon:129:15: error: `@e` can match several entities, so this cannot be read
+  129 |     float i = @e.scale.x
+      |               ^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.scale.x` inside it.
+
+src/main.bcon:130:14: error: `@e` can match several entities, so this cannot be read
+  130 |     vec3 j = @e.translation
+      |              ^^^^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.translation` inside it.
+
+src/main.bcon:131:15: error: `@a` can match several entities, so this cannot be read
+  131 |     float e = @a.position.x
+      |               ^^^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.position.x` inside it.
+
+src/main.bcon:132:13: error: `f` is an `int`, but this value is a `vec3`
+  132 |     int f = @s.position
+      |             ^^^^^^^^^^^
+  hint: To use one number of a `vec3`, name the part: `.x`, `.y` or `.z`.
+
+src/main.bcon:133:13: error: `g` is an `int`, but this value is a `float`
+  133 |     int g = @s.yaw
+      |             ^^^^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.
+
+src/main.bcon:137:12: error: `result` returns a `vec3`, but this value is an `int`
+  137 |     return 5
+      |            ^
+  hint: A `vec3` is three numbers kept together, written `vec3(0.0, 1.5, -0.4)`.
+
+src/main.bcon:141:12: error: `number` returns a `float`, but this value is a `vec3`
+  141 |     return home
+      |            ^^^^
+  hint: To use one number of a `vec3`, name the part: `.x`, `.y` or `.z`.
+
+src/main.bcon:144:6: error: not every path through `nothing` ends in a `return`
+  144 | vec3 nothing() {
+      |      ^^^^^^^
+  hint: `nothing` returns a `vec3`, so it needs a `return` with a value at the end.
+
+src/main.bcon:151:11: error: the argument for `v` must be a `vec3`, but this is a `float`
+  151 |     takes(1.5, home)
+      |           ^^^
+  hint: `takes` is declared as `void takes(vec3 v, float f)`.
+
+src/main.bcon:151:16: error: the argument for `f` must be a `float`, but this is a `vec3`
+  151 |     takes(1.5, home)
+      |                ^^^^
+  hint: `takes` is declared as `void takes(vec3 v, float f)`.
+
+src/main.bcon:152:5: error: `takes` takes 2 arguments, but this call gives 1
+  152 |     takes(home)
+      |     ^^^^^^^^^^^
+  hint: It is declared as `void takes(vec3 v, float f)`.
+
+src/main.bcon:156:16: error: the constant that counts the steps of a `const for` cannot be a `vec3`
+  156 |     const for (vec3 step = UP; step.x < 3.0; step += UP) {
+      |                ^^^^
+  hint: Count with a number, and make the vector from it in the body, as in `const for (int i = 0; i < 4; i += 1)` and `vec3(i, 0.0, 0.0)`.
+
+src/main.bcon:159:15: error: the condition of a `const if` must be a `bool`, but this is a `vec3`
+  159 |     const if (UP) {
+      |               ^^
+  hint: To get a yes or no from a `vec3`, compare one of its parts or its length, as in `length(v) > 0.0`.
+
+src/main.bcon:162:18: error: `==` cannot compare `vec3`s
+  162 |     const if (UP == UP) {
+      |                  ^^
+  hint: Compare the parts, as in `a.x == b.x`, or see how far apart two vectors are with `length(a - b)`.
+
+src/main.bcon:169:39: error: `home` is a variable, so it cannot be used in a JSON file
+  169 |     "predicate": {"position": {"x": ${home}}}
+      |                                       ^^^^
+  hint: A JSON file is written while the pack is built, so a `${...}` in it can only hold numbers, constants, text and calculations on them.

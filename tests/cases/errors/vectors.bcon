@@ -1,0 +1,170 @@
+vec3 home = vec3(0.5, 64.0, -2.25)
+vec3 velocity
+float speed = 2.5
+int count = 3
+bool ready = true
+entity vec3 push
+entity int health
+entity vec3 walked tracks minecraft.custom:minecraft.walk_one_cm
+const vec3 UP = vec3(0.0, 1.0, 0.0)
+const float HALF = UP.y / 2
+const vec3 FAR = UP * 3000000
+const vec3 NOWHERE = UP / 0
+const vec3 HERE = home
+const float PART = home.x
+const vec3 TEXT = "up"
+const vec3 SIDE = vec3(1.0, 0.0)
+const float LONG = length(vec3(2000000.0, 2000000.0, 2000000.0))
+vec3 start = velocity
+vec3 wrong = 5
+float one = home
+
+void parts() {
+    float a = home.w
+    float b = count.x
+    float c = UP.q
+    float d = speed.y
+    float e = @s.push.w
+    int f = @s.health.x
+    float g = @s.yaw.x
+    float h = @s.position.w
+    float i = @s.direction.up
+    home.w = 1.0
+    @s.push.q = 1.0
+    UP.y = 2.0
+}
+
+void sums() {
+    vec3 a = home + 1
+    vec3 b = 2.5 - home
+    vec3 c = home * velocity
+    vec3 d = 1 / home
+    vec3 e = home % 2
+    vec3 g = home * ready
+    vec3 h = !home
+    vec3 i = home + ready
+    bool j = home == velocity
+    bool k = home != UP
+    bool l = home < velocity
+    bool m = home >= 1.0
+    bool n = home == 1.0
+    if (home) {
+        /say never
+    }
+    while (velocity) {
+        /say never
+    }
+}
+
+void functions() {
+    float a = dot(home, 1.0)
+    float b = dot(home)
+    vec3 c = cross(speed, velocity)
+    vec3 d = cross(home, velocity, UP)
+    float e = length(speed)
+    float f = length()
+    vec3 g = normalize(count)
+    vec3 h = normalize(home, UP)
+    vec3 i = vec3(1.0, 2.0)
+    vec3 j = vec3(home, 1.0, 2.0)
+    vec3 k = vec3(1.0, ready, "two")
+    vec3 l = lerp(home, 1.0, 0.5)
+    vec3 m = lerp(1.0, home, 0.5)
+    vec3 n = lerp(home, velocity, UP)
+    float o = sqrt(home)
+    float p = abs(home)
+    float q = min(home, 1.0)
+    float r = floor(home)
+    float s = float(home)
+    dot(home, velocity)
+    normalize(home)
+}
+
+void stores() {
+    home %= 2
+    home += 1
+    home -= speed
+    home *= velocity
+    home /= UP
+    home = 5
+    UP = home
+    home = ready
+    speed = home
+    count = velocity
+    ready = home
+    @s.push = 1.5
+    @s.push += count
+    @s.push *= home
+    @s.push %= 3
+    @e.push *= speed
+}
+
+void poses() {
+    @s.direction += home
+    @s.direction.y = 1.0
+    @s.direction *= 2
+    @s.position = 5
+    @s.position += 1.5
+    @s.position *= home
+    @s.position %= 2
+    @s.position.y = home
+    @s.position.x = ready
+    @s.yaw = home
+    @s.yaw += ready
+    @s.pitch = "up"
+    @e.position *= 2
+    @e.yaw /= 2
+    @e.position.y %= 3
+    vec3 a = @e.position
+    float b = @e.yaw
+    vec3 c = @e.direction
+    float d = @e.direction.y
+    @s.scale = 0.5
+    @s.scale.y = home
+    @s.scale %= 2
+    @s.translation += 1.0
+    @e.scale *= 2
+    @e.translation.y += 0.5
+    float h = @s.scale.w
+    float i = @e.scale.x
+    vec3 j = @e.translation
+    float e = @a.position.x
+    int f = @s.position
+    int g = @s.yaw
+}
+
+vec3 result() {
+    return 5
+}
+
+float number() {
+    return home
+}
+
+vec3 nothing() {
+}
+
+void takes(vec3 v, float f) {
+}
+
+void calls() {
+    takes(1.5, home)
+    takes(home)
+}
+
+void constant_loops() {
+    const for (vec3 step = UP; step.x < 3.0; step += UP) {
+        /say never
+    }
+    const if (UP) {
+        /say never
+    }
+    const if (UP == UP) {
+        /say never
+    }
+}
+
+json predicate at_home {
+    "condition": "minecraft:location_check",
+    "predicate": {"position": {"x": ${home}}}
+}

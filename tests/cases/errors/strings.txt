@@ -73,25 +73,25 @@ src/main.bcon:34:27: error: there is no constant called `SEGMENT` here
       |                           ^^^^^^^
   hint: Did you mean `SEGMENTS`?
 
-src/main.bcon:37:23: error: `+` needs an `int` on both sides, but the left side is a `string`
+src/main.bcon:37:23: error: `+` needs a number on both sides, but the left side is a `string`
    37 | const string JOINED = "a" + "b"
       |                       ^^^
   hint: To join pieces of text, put `${...}` inside the quotes, as in `"${TAG}_${i}"`.
 
-src/main.bcon:37:29: error: `+` needs an `int` on both sides, but the right side is a `string`
+src/main.bcon:37:29: error: `+` needs a number on both sides, but the right side is a `string`
    37 | const string JOINED = "a" + "b"
       |                             ^^^
   hint: To join pieces of text, put `${...}` inside the quotes, as in `"${TAG}_${i}"`.
 
-src/main.bcon:38:22: error: `*` needs an `int` on both sides, but the left side is a `string`
+src/main.bcon:38:22: error: `*` needs a number on both sides, but the left side is a `string`
    38 | const string TIMES = TAG * 2
       |                      ^^^
 
-src/main.bcon:39:19: error: `<` needs an `int` on both sides, but the left side is a `string`
+src/main.bcon:39:19: error: `<` needs a number on both sides, but the left side is a `string`
    39 | const bool LESS = "a" < "b"
       |                   ^^^
 
-src/main.bcon:39:25: error: `<` needs an `int` on both sides, but the right side is a `string`
+src/main.bcon:39:25: error: `<` needs a number on both sides, but the right side is a `string`
    39 | const bool LESS = "a" < "b"
       |                         ^^^
 
@@ -104,7 +104,7 @@ src/main.bcon:41:19: error: `!` needs a `bool`, but this is a `string`
       |                   ^^^
   hint: To get a yes or no from text, compare it, as in `MODE == "hard"`.
 
-src/main.bcon:42:23: error: `-` needs an `int`, but this is a `string`
+src/main.bcon:42:23: error: `-` needs a number, but this is a `string`
    42 | const int NEGATIVE = -TAG
       |                       ^^^
 
@@ -153,7 +153,7 @@ src/main.bcon:55:13: error: `steps` is an `int`, but this value is a `string`
       |             ^^^^^^
   hint: Text exists only while the pack is built, so only a constant can hold it, as in `const string TAG = "tail"`.
 
-src/main.bcon:56:14: error: `+=` needs an `int`, but this value is a `string`
+src/main.bcon:56:14: error: `+=` needs a number, but this value is a `string`
    56 |     steps += "text"
       |              ^^^^^^
 
@@ -210,13 +210,13 @@ src/main.bcon:70:10: error: this `${` has no closing `}`
 src/main.bcon:74:16: error: the constant that counts the steps of a `const for` cannot be a `string`
    74 |     const for (string s = "a"; s == "a"; s = "b") {
       |                ^^^^^^
-  hint: It is an `int` or a `bool`, as in `const for (int i = 0; i < 4; i += 1)`.
+  hint: It is an `int`, a `float` or a `bool`, as in `const for (int i = 0; i < 4; i += 1)`.
 
 src/main.bcon:76:24: error: `i` is an `int`, but this value is a `string`
    76 |     const for (int i = "a"; i < 2; i += 1) {
       |                        ^^^
 
-src/main.bcon:78:39: error: `+=` needs an `int`, but this value is a `string`
+src/main.bcon:78:39: error: `+=` needs a number, but this value is a `string`
    78 |     const for (int i = 0; i < 2; i += "one") {
       |                                       ^^^^^
 

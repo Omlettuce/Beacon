@@ -15,9 +15,13 @@ from beaconmc.source import SourceFile, Span
 
 class Type(Enum):
     INT = "int"
+    FLOAT = "float"
+    """A number with three decimal places. It is held as its number of thousandths."""
     BOOL = "bool"
     STRING = "string"
     """Text. It exists only while building, so only a constant can be one."""
+    VEC3 = "vec3"
+    """Three `float`s kept together: `x`, `y` and `z`."""
 
 
 def type_name(type_: Type | None) -> str:
@@ -31,6 +35,15 @@ def type_name(type_: Type | None) -> str:
 @dataclass(frozen=True)
 class IntLiteral:
     value: int
+    span: Span
+
+
+@dataclass(frozen=True)
+class FloatLiteral:
+    """A number written with a decimal point: `0.25`."""
+
+    value: int
+    """The number of thousandths: 250 for `0.25`."""
     span: Span
 
 
@@ -72,7 +85,10 @@ class EntityRef:
 
 @dataclass(frozen=True)
 class Call:
-    """`dash()` or `helpers.clamp(x, 0, 10)`."""
+    """`dash()` or `helpers.clamp(x, 0, 10)`.
+
+    Also `floor(x)`, `float(n)` and `vec3(x, y, z)`, which are built in.
+    """
 
     parts: tuple[str, ...]
     name_span: Span
@@ -139,7 +155,16 @@ class StringLiteral:
 
 
 type Expression = (
-    IntLiteral | BoolLiteral | StringLiteral | Name | EntityRef | Call | Unary | Binary | Test
+    IntLiteral
+    | FloatLiteral
+    | BoolLiteral
+    | StringLiteral
+    | Name
+    | EntityRef
+    | Call
+    | Unary
+    | Binary
+    | Test
 )
 
 

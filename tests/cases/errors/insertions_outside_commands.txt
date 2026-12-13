@@ -92,7 +92,7 @@ src/main.bcon:65:47: error: expected `}` after the value, not `steps`
       |                                               ^^^^^
   hint: A `${...}` holds one value, such as `${steps}` or `${steps + 1}`.
 
-src/main.bcon:68:25: error: `+` needs an `int` on both sides, but the right side is a `bool`
+src/main.bcon:68:25: error: `+` needs a number on both sides, but the right side is a `bool`
    68 |     as @e[tag=${steps + true}] {
       |                         ^^^^
 

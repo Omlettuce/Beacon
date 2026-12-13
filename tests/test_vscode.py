@@ -67,12 +67,15 @@ def _patterns(node: object) -> list[str]:
 
 
 def _words(pattern: str) -> set[str]:
-    """The words a pattern names one by one, as in `\\b(if|else|while)\\b`."""
+    """The words a pattern names one by one, as in `\\b(if|else|while)\\b`.
+
+    A word starts with a letter and may have digits after it, as `vec3` has.
+    """
     return {
         word
-        for group in re.findall(r"\(((?:\?:)?[a-z|]+)\)", pattern)
+        for group in re.findall(r"\(((?:\?:)?[a-z][a-z0-9|]*)\)", pattern)
         for word in group.removeprefix("?:").split("|")
-    } | set(re.findall(r"\\b([a-z]+)\\b", pattern))
+    } | set(re.findall(r"\\b([a-z][a-z0-9]*)\\b", pattern))
 
 
 def test_the_extension_is_for_beacon_source_files() -> None:

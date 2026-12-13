@@ -70,6 +70,7 @@ For a short version of this page, see "Where things end up" in
 |---|---|---|
 | Function `name` in `src/<path>.bcon` | `<namespace>:<path>/<name>` | `cooldown:main/dash` |
 | Setup | `<namespace>:_beacon/setup` | `cooldown:_beacon/setup` |
+| `sqrt`, `sin`, `cos`, `atan2`, `length` or `normalize`, when the pack uses it | `<namespace>:_beacon/built-in/<name>` | `tail:_beacon/built-in/sin` |
 | An `on load` block | `<namespace>:_beacon/<path>/load-<n>` | `cooldown:_beacon/main/load-0` |
 | An `on tick` block | `<namespace>:_beacon/<path>/tick-<n>` | `cooldown:_beacon/main/tick-0` |
 | A block inside a function | `<namespace>:_beacon/<path>/<function>/<kind>-<n>` | `cooldown:_beacon/main/dash/else-0` |
@@ -84,7 +85,8 @@ Rules:
   hand-written function under `data/<namespace>/function/_beacon/` is a build
   error.
 - Every generated name contains a hyphen. A Beacon name cannot, so a generated
-  name can never match one the user wrote.
+  name can never match one the user wrote. For the maths functions the
+  hyphen is in the folder, `built-in`.
 - `<n>` counts from 0 in source order. `load-<n>` and `tick-<n>` count the
   blocks of that kind in one file. The other kinds count inside one function
   or entry block, each kind on its own.
@@ -146,6 +148,8 @@ they are:
 | `repeat-<n>` | `the test that repeats while (n > 0; positioned ^ ^ ^1)` |
 | `and-<n>`, `or-<n>` | ``the right-hand side of `&&` `` |
 | `macro-<n>` | `command with inserted values`, or `header`, `test`, `move` or `selector` in place of `command` |
+| `macro-<n>` that moves or turns an entity | ``the `tp` for `@s.position = home` ``, with the line as it was written |
+| `macro-<n>` that changes how a display entity is drawn | ``the `data` command for `@s.scale = size` ``, with the line as it was written |
 
 The header of a block is shown as it was written, so a `${...}` in it is
 shown as `${...}`, not as the value that was put in.
@@ -173,7 +177,10 @@ them in the sidebar.
 | Flag holding the condition of `if` number n | `#<file>:<function>.if-<n>` | `#main:dash.if-0` |
 | Temporary value | `#<file>:<function>.tmp-<n>` | `#helpers:is_even.tmp-0` |
 | Flag set by a `return`, `break` or `continue` that has more than one function to leave (section 6) | `#<file>:<function>.return`, `.break`, `.continue` | `#main:look.return` |
+| One part of a `vec3`, whatever kind of value it is | the holder of the value, then `.x`, `.y` or `.z` | `#main:home.x`, `#main:dash.speed.z` |
 | Result of the function called last | `#return` | |
+| Result of the function called last, when it is a `vec3` | `#return.x`, `#return.y`, `#return.z` | |
+| Argument, answer or working value of `sqrt`, `sin`, `cos`, `atan2`, `length` or `normalize` | `#built-in:<function>.<name>` | `#built-in:sin.x`, `#built-in:sin.out` |
 | A number that a command needs as a score | `#<number>` | `#2`, `#-1` |
 
 `<file>` is the file's path with dots: `src/game/round.bcon` is `game.round`.
@@ -182,9 +189,9 @@ In an entry block, `<function>` is the name of the block: `#main:tick-0.tmp-0`.
 Two local variables of one function that share a name (allowed when the first
 has ended before the second starts) share a holder.
 
-None of the generated holders can be the name of a variable: `if-0` and
-`tmp-0` contain a hyphen, and `return`, `break` and `continue` are reserved
-words.
+None of the generated holders can be the name of a variable: `if-0`,
+`tmp-0` and `built-in` contain a hyphen, and `return`, `break` and
+`continue` are reserved words.
 
 A number only gets a score when a command needs one: a number on the
 right-hand side of `*`, `/` or `%`, and `#-1` to make a worked-out value
@@ -198,11 +205,23 @@ number like any other: `x = SEGMENTS` is written with the number, and
 has no score and no storage either: its text is written into the commands
 that use it.
 
+A `float` is a score like any other. The score is the number times 1000, so
+a `float` that is 1.5 has the score 1500, and one that is -0.25 has -250. A
+`float` constant is written as that number too: `x = GAP` with
+`const float GAP = 0.3` is `scoreboard players set ... 300`.
+
 To read a variable from a raw command or while debugging:
 
 ```
 /scoreboard players get #game.round:number arena.vars
 ```
+
+For a `float` this shows the number of thousandths.
+
+A `vec3` is three such scores, one for each part: `vec3 home` in
+`src/main.bcon` is `#main:home.x`, `#main:home.y` and `#main:home.z`. No
+other holder can have one of those names, because a file cannot have a
+function and a variable of the same name.
 
 ### 3.2 Per-entity values
 
@@ -217,6 +236,11 @@ Each per-entity value has its own objective, named
 This is the name to use in a raw command, for example
 `@a[scores={cooldown.main.cooldown=1..}]`.
 
+A per-entity `vec3` has three objectives, one for each part:
+`entity vec3 push` in `src/main.bcon` of the namespace `tail` is
+`tail.main.push.x`, `tail.main.push.y` and `tail.main.push.z`. Each holds
+thousandths, as a `float` does.
+
 ### 3.3 Arguments and results
 
 Arguments are passed in scores, not in storage.
@@ -228,6 +252,8 @@ Arguments are passed in scores, not in storage.
   together.
 - A function with a return type leaves its result in `#return`. The caller
   copies it out straight after the call.
+- A `vec3` parameter is three holders, and a `vec3` result is left in
+  `#return.x`, `#return.y` and `#return.z`.
 - A call could change any top-level variable or per-entity value. When one of
   those is read before a call in the same expression, as in `x + f()`, its
   value is copied into a temporary first. Local variables and parameters need
@@ -270,8 +296,24 @@ $tellraw @s "Hit a block after $(v0) steps"
 
 A `bool` is stored, and so inserted, as `1` or `0`.
 
+A `float` is stored as a decimal number: the score times 0.001.
+
+```
+# /tp @s ~ ~${height} ~
+execute store result storage mypack:_beacon macro.v0 double 0.001 run scoreboard players get #main:height mypack.vars
+function mypack:_beacon/main/lift/macro-0 with storage mypack:_beacon macro
+```
+
+Minecraft then writes that number into the macro line, with up to fifteen
+decimal places and no zeros at the end. It writes no zero before the point
+either, so 0.3 goes in as `.3`. The score times 0.001 is not always the
+exact number: for 4068 the storage holds 4.068000000000001, and that is what
+goes into the line. Section 2.7 of `docs/language.md` says what this means
+for a command.
+
 A number or `true`/`false` written out inside `${...}` needs none of this. It
-is put straight into the command text: `/say ${5}` becomes `say 5`. A command
+is put straight into the command text: `/say ${5}` becomes `say 5`, and
+`/tp @s ~ ~${0.5} ~` becomes `tp @s ~ ~0.5 ~`. A command
 whose insertions are all of that kind is an ordinary line, not a macro.
 
 Everything else in the command is passed on as it was written, except that
@@ -548,6 +590,288 @@ scoreboard players operation #main:demo.f maths.vars = #main:demo.n maths.vars
 scoreboard players operation #main:demo.f maths.vars %= #2 maths.vars
 ```
 
+**A `float`.** Adding, subtracting, `%`, a minus sign and comparing are the
+commands of an `int`, on scores that hold thousandths: `x += 0.5` is
+`scoreboard players add ... 500`, and `x > 2.5` is `matches 2501..`. An
+`int` that is used as a `float` is multiplied by `#1000`.
+
+Multiplying two scores of thousandths gives millionths, and dividing them
+gives a whole number, so `*` and `/` take more. The short forms are one
+command: by a whole number or an `int` it is the command of an `int`, and by
+a fixed number that comes to one step it is that step. `x * 0.5` is
+`/= #2`, and `x / 0.25` is `*= #4`.
+
+Any other fixed number is written as a fraction, and the score is split in
+two so that nothing overflows. This is `x *= 1.5`, as three halves:
+
+```
+scoreboard players operation #main:f.tmp-0 mypack.vars = #main:f.x mypack.vars
+scoreboard players operation #main:f.tmp-0 mypack.vars %= #2 mypack.vars
+scoreboard players operation #main:f.tmp-0 mypack.vars *= #3 mypack.vars
+scoreboard players operation #main:f.tmp-0 mypack.vars /= #2 mypack.vars
+scoreboard players operation #main:f.x mypack.vars /= #2 mypack.vars
+scoreboard players operation #main:f.x mypack.vars *= #3 mypack.vars
+scoreboard players operation #main:f.x mypack.vars += #main:f.tmp-0 mypack.vars
+```
+
+Two `float`s from the game are multiplied in parts: each is split into its
+whole number and its thousandths, and the parts are multiplied and added.
+That is thirteen commands with three temporary values. Dividing is long
+division, as on paper: the whole part first, then three more digits from
+the remainder, which is nineteen commands with two temporary values. The
+remainder is multiplied by ten for each digit, which is why the number
+divided by has to stay within 214748.364 either way.
+
+When the place the answer goes to is a per-entity value, the sum is done on
+a temporary value and stored with one command at the end, so the entity
+never holds a half-finished number.
+
+`floor(x)` is `/= #1000`. `round(x)` and `ceil(x)` look at what the division
+drops:
+
+```
+# n = round(x)
+scoreboard players operation #main:f.n mypack.vars = #main:f.x mypack.vars
+scoreboard players operation #main:f.tmp-0 mypack.vars = #main:f.n mypack.vars
+scoreboard players operation #main:f.tmp-0 mypack.vars %= #1000 mypack.vars
+scoreboard players operation #main:f.n mypack.vars /= #1000 mypack.vars
+execute if score #main:f.tmp-0 mypack.vars matches 500.. run scoreboard players add #main:f.n mypack.vars 1
+```
+
+For `ceil` the last line says `matches 1..`.
+
+**Maths functions.** `min` and `max` are the scoreboard operations `<` and
+`>`, which keep the smaller or the larger of two scores. `clamp` is one of
+each, and `abs` changes the sign of a score that is below zero.
+
+```
+# speed = clamp(speed, 0, 10)
+scoreboard players operation #main:speed mypack.vars > #0 mypack.vars
+scoreboard players operation #main:speed mypack.vars < #10000 mypack.vars
+
+# float size = abs(speed)
+scoreboard players operation #main:f.size mypack.vars = #main:speed mypack.vars
+execute if score #main:f.size mypack.vars matches ..-1 run scoreboard players operation #main:f.size mypack.vars *= #-1 mypack.vars
+```
+
+`lerp(a, b, t)` is `(b - a) * t + a`, with `a` worked out once. When the
+answer goes back into `a`, the way to go is worked out apart and added:
+
+```
+# pos = lerp(pos, target, 0.1)
+scoreboard players operation #main:f.tmp-0 mypack.vars = #main:target mypack.vars
+scoreboard players operation #main:f.tmp-0 mypack.vars -= #main:pos mypack.vars
+scoreboard players operation #main:f.tmp-0 mypack.vars /= #10 mypack.vars
+scoreboard players operation #main:pos mypack.vars += #main:f.tmp-0 mypack.vars
+```
+
+`sqrt`, `sin`, `cos` and `atan2` are too long to write out at every place
+that uses them. A pack that uses one gets it once, as the function
+`<namespace>:_beacon/built-in/<name>`, and each use calls it. The arguments
+go into scores that belong to the function, and it leaves its answer in
+`#built-in:<name>.out`. Every argument is worked out before any of them is
+put in, so an argument can use the same function.
+
+```
+# float angle = atan2(up, along)
+scoreboard players operation #built-in:atan2.y mypack.vars = #main:f.up mypack.vars
+scoreboard players operation #built-in:atan2.x mypack.vars = #main:f.along mypack.vars
+function mypack:_beacon/built-in/atan2
+scoreboard players operation #main:f.angle mypack.vars = #built-in:atan2.out mypack.vars
+```
+
+The first line of each of these functions says which one it is. They use
+scores and nothing else: no entity, no storage, and nothing of the world.
+
+| Function | Commands | How it works |
+|---|---|---|
+| `sqrt` | 29 | A copy of the number is scaled up until it fills a score, a straight line gives a first root, and Newton's method, `(root + number / root) / 2`, is done once on the copy and once on the number itself |
+| `sin` | 16 | The angle is brought into half a turn, with a flag for the other half. The rest is a sum of three terms on the square of the angle from 90 degrees |
+| `cos` | 16 | As `sin`, on the angle from 0 or from 180 degrees |
+| `atan2` | 36 | The smaller of the two numbers is divided by the larger, without their signs. A sum of five terms gives an angle up to 45 degrees, and three steps turn that into the full angle |
+
+The constants in these sums were fitted with every step done on whole
+numbers, as the game does it. `src/beaconmc/maths.py` has the sums and says
+where each constant comes from.
+
+**Vectors.** A `vec3` is three `float`s, and every sum on one is the sum on
+`float`s done for each part. Nothing in the pack knows that the three scores
+belong together.
+
+```
+# velocity += home
+scoreboard players operation #main:velocity.x mypack.vars += #main:home.x mypack.vars
+scoreboard players operation #main:velocity.y mypack.vars += #main:home.y mypack.vars
+scoreboard players operation #main:velocity.z mypack.vars += #main:home.z mypack.vars
+```
+
+- `a * n` and `a / n` are the `*` and `/` of a `float`, three times. The
+  number is worked out once, before the first part.
+- `dot(a, b)` is three multiplications that are added up, and `cross(a, b)`
+  is six multiplications and three subtractions.
+- `lerp` on vectors is `lerp` on each part.
+- When a value reads the vector it is stored into, every part is worked out
+  into a temporary value first, and the three are stored at the end:
+
+```
+# velocity = vec3(velocity.y, velocity.x, 0.0)
+scoreboard players operation #main:f.tmp-0 mypack.vars = #main:velocity.y mypack.vars
+scoreboard players operation #main:f.tmp-1 mypack.vars = #main:velocity.x mypack.vars
+scoreboard players operation #main:velocity.x mypack.vars = #main:f.tmp-0 mypack.vars
+scoreboard players operation #main:velocity.y mypack.vars = #main:f.tmp-1 mypack.vars
+scoreboard players set #main:velocity.z mypack.vars 0
+```
+
+`length` and `normalize` are functions under `_beacon/built-in/`, as `sqrt`
+is. `length` leaves its answer in `#built-in:length.out`, and `normalize`
+leaves its three numbers in the scores its arguments came in:
+
+```
+# velocity = normalize(velocity)
+scoreboard players operation #built-in:normalize.x mypack.vars = #main:velocity.x mypack.vars
+scoreboard players operation #built-in:normalize.y mypack.vars = #main:velocity.y mypack.vars
+scoreboard players operation #built-in:normalize.z mypack.vars = #main:velocity.z mypack.vars
+function mypack:_beacon/built-in/normalize
+scoreboard players operation #main:velocity.x mypack.vars = #built-in:normalize.x mypack.vars
+scoreboard players operation #main:velocity.y mypack.vars = #built-in:normalize.y mypack.vars
+scoreboard players operation #main:velocity.z mypack.vars = #built-in:normalize.z mypack.vars
+```
+
+| Function | Commands | How it works |
+|---|---|---|
+| `length` | 53 | The squares of three big numbers do not fit in a score. So the vector is first brought to a size where they do: divided when it is long, multiplied when it is short. The root of the sum of those squares comes from a straight line and two steps of Newton's method, and is brought back to the size of the vector. For a vector with no part beyond 2000.0, one more step of Newton's method on the vector itself makes the answer exact to 0.001 |
+| `normalize` | 50 | The vector is brought to the same size, the root is worked out the same way, and each part is divided by it, rounded to the nearest thousandth |
+
+The last step of `length` works out `x*x + y*y + z*z - root*root`. Each of
+those four squares can be too big for a score, but what is left of them is
+small. Minecraft's scores wrap round when a sum is too big, and wrap back
+when the next one brings it down again, so what is left is right. No other
+part of a built pack counts on that.
+
+A `vec3` in `${...}` is three values in the storage, and three numbers on
+the line:
+
+```
+# /particle minecraft:flame ${home} 0 0 0 0 1
+execute store result storage mypack:_beacon macro.v0 double 0.001 run scoreboard players get #main:home.x mypack.vars
+execute store result storage mypack:_beacon macro.v1 double 0.001 run scoreboard players get #main:home.y mypack.vars
+execute store result storage mypack:_beacon macro.v2 double 0.001 run scoreboard players get #main:home.z mypack.vars
+function mypack:_beacon/main/f/macro-3 with storage mypack:_beacon macro
+```
+
+`macro-3.mcfunction`:
+
+```
+$particle minecraft:flame $(v0) $(v1) $(v2) 0 0 0 0 1
+```
+
+**Where an entity is and how it is turned.** Reading goes through the
+entity's data. `data get` multiplies the number by 1000 and rounds down,
+which is the score of a `float`:
+
+```
+# vec3 here = @s.position
+execute store result score #main:f.here.x mypack.vars run data get entity @s Pos[0] 1000
+execute store result score #main:f.here.y mypack.vars run data get entity @s Pos[1] 1000
+execute store result score #main:f.here.z mypack.vars run data get entity @s Pos[2] 1000
+
+# float turn = @s.yaw
+execute store result score #main:f.turn mypack.vars run data get entity @s Rotation[0] 1000
+```
+
+`pitch` is `Rotation[1]`. When the selector finds no entity, the command
+fails and the score is set to 0.
+
+`direction` reads the two angles and calls `sin` and `cos`. The products are
+rounded to the nearest thousandth: 500 is added before the division by
+1000. One part on its own, as in `@s.direction.y`, reads and works out only
+what it needs.
+
+Storing is done with `tp`, on a macro line when a number comes from the
+game:
+
+```
+# @s.position = home
+execute store result storage mypack:_beacon macro.v0 double 0.001 run scoreboard players get #main:home.x mypack.vars
+execute store result storage mypack:_beacon macro.v1 double 0.001 run scoreboard players get #main:home.y mypack.vars
+execute store result storage mypack:_beacon macro.v2 double 0.001 run scoreboard players get #main:home.z mypack.vars
+function mypack:_beacon/main/f/macro-0 with storage mypack:_beacon macro
+```
+
+`macro-0.mcfunction`:
+
+```
+# src/main.bcon:16  the `tp` for `@s.position = home`
+$execute at @s positioned 0.0 0.0 0.0 run tp @s ~$(v0) ~$(v1) ~$(v2)
+```
+
+Every number stands after a `~`, which makes it a distance from the place
+the command runs at. For `=` that place is the point where every part is 0,
+so the distance is the place itself. The line could say `tp @s $(v0) $(v1)
+$(v2)`, but Minecraft reads a whole `x` or `z` written like that as the
+middle of the block, and writes a number from the game as a whole number
+whenever it is one. After a `~` a whole number is exact.
+
+| Source | Command |
+|---|---|
+| `@s.position = v` | `execute at @s positioned 0.0 0.0 0.0 run tp @s ~X ~Y ~Z` |
+| `@s.position += v` | `execute at @s run tp @s ~X ~Y ~Z` |
+| `@s.position.y = n` | `execute at @s positioned ~ 0.0 ~ run tp @s ~ ~N ~` |
+| `@s.position.y += n` | `execute at @s run tp @s ~ ~N ~` |
+| `@s.yaw = n` | `execute at @s run tp @s ~ ~ ~ N ~` |
+| `@s.yaw += n` | `execute at @s run tp @s ~ ~ ~ ~N ~` |
+| `@s.pitch = n` | `execute at @s run tp @s ~ ~ ~ ~ N` |
+| `@s.pitch += n` | `execute at @s run tp @s ~ ~ ~ ~ ~N` |
+| `@e[tag=part].position += v` | `execute as @e[tag=part] at @s run tp @s ~X ~Y ~Z` |
+
+- `at @s` is always there, so the entity stays in its own dimension and a
+  `~` for an angle means the angle the entity has.
+- `-=` is `+=` with the sign of the number turned. `*=`, `/=` and `%=` read
+  the old number, work out the new one and store it as `=` does.
+- When every number is known while building, the line is an ordinary
+  command where it stands: `@s.yaw += 5` is
+  `execute at @s run tp @s ~ ~ ~ ~5 ~`.
+
+Storing a direction is a `tp` too. It keeps where the entity is and turns it
+to look at a place, written after `~` as well, so that the place is the
+vector's length away from the entity's feet in the vector's direction:
+
+| Source | Command |
+|---|---|
+| `@s.direction = v` | `execute at @s run tp @s ~ ~ ~ facing ~X ~Y ~Z` |
+| `@e[tag=part].direction = v` | `execute as @e[tag=part] at @s run tp @s ~ ~ ~ facing ~X ~Y ~Z` |
+
+**How a display entity is drawn.** `scale` and `translation` are two lists
+of three decimal numbers in the entity's `transformation`. Reading one is a
+`data get` for each number, as for a place:
+
+```
+# vec3 size = @s.scale
+execute store result score #main:f.size.x mypack.vars run data get entity @s transformation.scale[0] 1000
+execute store result score #main:f.size.y mypack.vars run data get entity @s transformation.scale[1] 1000
+execute store result score #main:f.size.z mypack.vars run data get entity @s transformation.scale[2] 1000
+```
+
+Storing is a `data` command. Minecraft wants each number of the list with an
+`f` after it, and `start_interpolation:0` starts a glide to the new value
+over the entity's `interpolation_duration`:
+
+| Source | Command |
+|---|---|
+| `@s.scale = v` | `data merge entity @s {transformation:{scale:[Xf,Yf,Zf]},start_interpolation:0}` |
+| `@s.translation = v` | `data merge entity @s {transformation:{translation:[Xf,Yf,Zf]},start_interpolation:0}` |
+| `@s.scale.y = n` | `data modify entity @s transformation.scale[1] set value Nf`, then `data modify entity @s start_interpolation set value 0` |
+| `@e[tag=part].scale = v` | `execute as @e[tag=part] run data merge entity @s {...}` |
+
+- `data merge` changes the list that is named and keeps the rest of the
+  `transformation`.
+- `+=`, `-=`, `*=` and `/=` read the list first and store all of it, as `=`
+  does. One part reads and stores that part.
+- With a number from the game, the line is a macro line of its own, as a
+  `tp` is: `$data merge entity @s {transformation:{scale:[$(v0)f,$(v1)f,$(v2)f]},start_interpolation:0}`.
+  A whole number is written without a point, which with the `f` is `1f`,
+  a number Minecraft reads.
+
 **Values that may never have been set.** A per-entity value reads as 0 for an
 entity that has no score. Minecraft's `if score` fails for a missing score, so
 the compiler picks a form that gives the answer 0 would give.
@@ -700,6 +1024,54 @@ The owner ran two packs with it on 2026-12-11:
 
 Not run in the game:
 
+- Anything of the type `float` (milestone 7). Its commands are scoreboard
+  commands of the kinds listed above and one new one, `execute store result
+  storage ... double 0.001`. Three things stand in for a run:
+  - `tests/test_floats.py` runs the built commands in a small stand-in for
+    the scoreboard (`tests/scoreboard.py`) and compares the scores with the
+    right answers, for some thousands of pairs of numbers. The stand-in
+    follows what is known of Minecraft's scores: whole numbers of 32 bits
+    that wrap round, and `/=` and `%=` that round down. It is not Minecraft.
+  - How Minecraft writes a decimal number into a macro line was read in the
+    code of Minecraft 1.21.4, the nearest version on the machine this was
+    written on, and tried with the same Java calls outside the game. That
+    is where `.3` and `4.068000000000001` come from (section 4).
+  - That Minecraft's commands take `.3` for 0.3 is known from how its
+    command reader works, and has not been tried.
+- The maths functions (milestone 7). `min` and `max` use two scoreboard
+  operations that nothing else in a built pack uses, `<` and `>`, and
+  `atan2` uses a third, `><`, which swaps two scores. `tests/test_maths.py`
+  runs every function in the same stand-in for the scoreboard and compares
+  the answers with the true ones, for some thousands of numbers each. It
+  also checks that no step of `sqrt`, `sin`, `cos` or `atan2` leaves the
+  range of a score.
+- Vectors, and where an entity is and how it is turned (milestone 7).
+  Nothing of them has been run in Minecraft: not the `data get` lines that
+  read `Pos` and `Rotation`, not the `tp` lines that move and turn an
+  entity, and not `length` and `normalize`. `tests/test_vectors.py` runs
+  the sums in the stand-in for the scoreboard and compares them with the
+  true answers, and checks the text of each `tp` line. The stand-in takes
+  three things about Minecraft on trust: that `data get` with a scale
+  rounds down, that a `data get` which finds no entity leaves 0 in the
+  score, and that an angle written as `~` in `tp` keeps the angle of the
+  entity when the command runs `at @s`. The first and the last are what
+  the Minecraft Wiki says; the second was not looked up. One more thing
+  was not tried: a player is moved by `tp` with `~` from where the
+  player's own game has them, so a player who is walking may land a
+  little beside the place and keeps their speed.
+- How a display entity is drawn, and storing a direction (milestone 7).
+  Neither the `data merge` and `data modify` lines on `transformation` nor
+  the `tp ... facing` line has been run in Minecraft, and neither has the
+  example `examples/sway`. `tests/test_vectors.py` checks the text of each
+  line in the stand-in, and `tests/test_sway.py` runs the example's tick
+  there and checks where each segment is sent. These are taken from the
+  Minecraft Wiki and not tried: that `start_interpolation:0` starts a glide
+  from the tick it is set in, that `data merge` keeps the parts of
+  `transformation` it does not name, that `translation` is along the
+  entity's own axes, and that `tp ... facing` turns the entity to look from
+  its feet. That a `data get` of a number the game keeps in 32 bits can
+  read one thousandth low follows from rounding down, and was worked out,
+  not seen.
 - `${...}` on a value from the game in a selector, where an entity has the
   tag (milestone 5). These are macro lines that start with `$scoreboard`.
   The run of `selectors` above had no entity for them to find. The same

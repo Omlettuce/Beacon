@@ -26,11 +26,11 @@ src/main.bcon:14:12: error: `done` is a `bool`, but this value is an `int`
       |            ^^^^^
   hint: To turn a number into a yes or no, compare it, as in `x != 0`.
 
-src/main.bcon:15:5: error: `+=` needs an `int`, but `done` is a `bool`
+src/main.bcon:15:5: error: `+=` needs a number, but `done` is a `bool`
    15 |     done += 1
       |     ^^^^
 
-src/main.bcon:16:14: error: `+=` needs an `int`, but this value is a `bool`
+src/main.bcon:16:14: error: `+=` needs a number, but this value is a `bool`
    16 |     steps += done
       |              ^^^^
 
@@ -43,19 +43,19 @@ src/main.bcon:18:19: error: `@s.cooldown` is an `int`, but this value is a `bool
    18 |     @s.cooldown = true
       |                   ^^^^
 
-src/main.bcon:19:5: error: `-=` needs an `int`, but `@s.ready` is a `bool`
+src/main.bcon:19:5: error: `-=` needs a number, but `@s.ready` is a `bool`
    19 |     @s.ready -= 1
       |     ^^^^^^^^
 
-src/main.bcon:20:20: error: `*=` needs an `int`, but this value is a `bool`
+src/main.bcon:20:20: error: `*=` needs a number, but this value is a `bool`
    20 |     @s.cooldown *= done
       |                    ^^^^
 
-src/main.bcon:24:21: error: `+` needs an `int` on both sides, but the right side is a `bool`
+src/main.bcon:24:21: error: `+` needs a number on both sides, but the right side is a `bool`
    24 |     int c = steps + done
       |                     ^^^^
 
-src/main.bcon:25:13: error: `*` needs an `int` on both sides, but the left side is a `bool`
+src/main.bcon:25:13: error: `*` needs a number on both sides, but the left side is a `bool`
    25 |     int d = done * 2
       |             ^^^^
 
@@ -74,7 +74,7 @@ src/main.bcon:28:15: error: `!` needs a `bool`, but this is an `int`
       |               ^^^^^
   hint: To turn a number into a yes or no, compare it, as in `x != 0`.
 
-src/main.bcon:29:14: error: `-` needs an `int`, but this is a `bool`
+src/main.bcon:29:14: error: `-` needs a number, but this is a `bool`
    29 |     int h = -done
       |              ^^^^
 
@@ -86,11 +86,11 @@ src/main.bcon:31:19: error: `!=` compares two values of the same type, but the l
    31 |     bool j = done != 1
       |                   ^^
 
-src/main.bcon:32:14: error: `<` needs an `int` on both sides, but the left side is a `bool`
+src/main.bcon:32:14: error: `<` needs a number on both sides, but the left side is a `bool`
    32 |     bool k = done < steps
       |              ^^^^
 
-src/main.bcon:33:15: error: `+` needs an `int` on both sides, but the left side is a `bool`
+src/main.bcon:33:15: error: `+` needs a number on both sides, but the left side is a `bool`
    33 |     bool l = (entity @s[tag=a]) + 1
       |               ^^^^^^^^^^^^^^^^
 
@@ -118,10 +118,10 @@ src/main.bcon:46:18: error: `n` is an `int`, but this value is a `bool`
    46 |     for (int n = true; n < 3; n += done) {
       |                  ^^^^
 
-src/main.bcon:46:36: error: `+=` needs an `int`, but this value is a `bool`
+src/main.bcon:46:36: error: `+=` needs a number, but this value is a `bool`
    46 |     for (int n = true; n < 3; n += done) {
       |                                    ^^^^
 
-src/main.bcon:48:20: error: `+` needs an `int` on both sides, but the right side is a `bool`
+src/main.bcon:48:20: error: `+` needs a number on both sides, but the right side is a `bool`
    48 |     /say ${steps + done}
       |                    ^^^^

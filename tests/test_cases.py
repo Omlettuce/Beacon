@@ -34,6 +34,7 @@ BUILDABLE_EXAMPLES = [
     "mixed",
     "multifile",
     "raycast",
+    "sway",
     "tail",
 ]
 OTHER_EXAMPLES = sorted(

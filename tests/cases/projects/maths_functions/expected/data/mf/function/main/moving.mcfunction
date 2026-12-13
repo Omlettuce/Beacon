@@ -1,0 +1,39 @@
+# src/main.bcon:28  void moving()
+scoreboard players operation #main:moving.tmp-0 mf.vars = #main:target mf.vars
+scoreboard players operation #main:moving.tmp-0 mf.vars -= #main:pos mf.vars
+scoreboard players operation #main:moving.tmp-0 mf.vars /= #10 mf.vars
+scoreboard players operation #main:pos mf.vars += #main:moving.tmp-0 mf.vars
+scoreboard players operation #main:moving.mid mf.vars = #main:target mf.vars
+scoreboard players operation #main:moving.mid mf.vars -= #main:pos mf.vars
+scoreboard players operation #main:moving.tmp-1 mf.vars = #main:moving.mid mf.vars
+scoreboard players operation #main:moving.tmp-1 mf.vars /= #1000 mf.vars
+scoreboard players operation #main:moving.mid mf.vars %= #1000 mf.vars
+scoreboard players operation #main:moving.tmp-2 mf.vars = #main:speed mf.vars
+scoreboard players operation #main:moving.tmp-2 mf.vars /= #1000 mf.vars
+scoreboard players operation #main:moving.tmp-3 mf.vars = #main:speed mf.vars
+scoreboard players operation #main:moving.tmp-3 mf.vars %= #1000 mf.vars
+scoreboard players operation #main:moving.tmp-1 mf.vars *= #main:speed mf.vars
+scoreboard players operation #main:moving.tmp-2 mf.vars *= #main:moving.mid mf.vars
+scoreboard players operation #main:moving.mid mf.vars *= #main:moving.tmp-3 mf.vars
+scoreboard players operation #main:moving.mid mf.vars /= #1000 mf.vars
+scoreboard players operation #main:moving.mid mf.vars += #main:moving.tmp-1 mf.vars
+scoreboard players operation #main:moving.mid mf.vars += #main:moving.tmp-2 mf.vars
+scoreboard players operation #main:moving.mid mf.vars += #main:pos mf.vars
+scoreboard players operation #main:moving.tmp-4 mf.vars = #main:pos mf.vars
+scoreboard players add #main:moving.tmp-4 mf.vars 1000
+scoreboard players operation #main:moving.third mf.vars = #main:target mf.vars
+scoreboard players operation #main:moving.third mf.vars -= #main:moving.tmp-4 mf.vars
+scoreboard players operation #main:moving.tmp-5 mf.vars = #main:moving.third mf.vars
+scoreboard players operation #main:moving.tmp-5 mf.vars %= #1000 mf.vars
+scoreboard players operation #main:moving.tmp-5 mf.vars *= #333 mf.vars
+scoreboard players operation #main:moving.tmp-5 mf.vars /= #1000 mf.vars
+scoreboard players operation #main:moving.third mf.vars /= #1000 mf.vars
+scoreboard players operation #main:moving.third mf.vars *= #333 mf.vars
+scoreboard players operation #main:moving.third mf.vars += #main:moving.tmp-5 mf.vars
+scoreboard players operation #main:moving.third mf.vars += #main:moving.tmp-4 mf.vars
+scoreboard players operation #main:moving.tmp-6 mf.vars = #main:pos mf.vars
+function mf:main/next
+scoreboard players operation #main:pos mf.vars = #return mf.vars
+scoreboard players operation #main:pos mf.vars -= #main:moving.tmp-6 mf.vars
+scoreboard players operation #main:pos mf.vars /= #2 mf.vars
+scoreboard players operation #main:pos mf.vars += #main:moving.tmp-6 mf.vars

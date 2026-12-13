@@ -1,0 +1,67 @@
+# Every entity has a `position`, a `yaw`, a `pitch` and a `direction`.
+vec3 home = vec3(0.5, 64.0, -2.25)
+vec3 velocity
+float turn = 0.0
+int id = 1
+entity vec3 push
+
+void reading() {
+    vec3 here = @s.position
+    float height = @s.position.y
+    turn = @s.yaw
+    float tilt = @s.pitch
+    vec3 look = @s.direction
+    float up = @s.direction.y
+    velocity = here + look * 2.5
+    @s.push = @e[tag=goal,limit=1].position - @s.position
+    turn = length(@p.position - home) + height + tilt + up
+}
+
+void moving() {
+    @s.position = home
+    @s.position = vec3(8.0, 64.5, -3.0)
+    @s.position += velocity
+    @s.position -= vec3(0.0, 0.5, 0.0)
+    @s.position += @s.push
+    @s.position *= 2
+    @s.position.y = 70.5
+    @s.position.x += turn
+    @s.position.z -= 1.5
+    @e[tag=part].position = home
+    @e[tag=part].position += velocity
+}
+
+void turning() {
+    @s.yaw = turn
+    @s.yaw += 5
+    @s.yaw -= turn
+    @s.yaw /= 2
+    @s.pitch = -45.0
+    @s.pitch += turn
+    @e[tag=part].yaw = 90
+    @e[tag=part].pitch += 1.5
+}
+
+void numbered() {
+    # A selector with a value from the game in it stands on a macro line.
+    vec3 there = @e[tag=part_${id},limit=1].position
+    velocity = @e[tag=part_${id},limit=1].direction
+    turn = @e[tag=part_${id},limit=1].yaw
+    @e[tag=part_${id}].position = there
+    @e[tag=part_${id}].push = velocity
+    @e[tag=part_${id}].yaw += turn
+}
+
+void commands() {
+    vec3 here = @s.position
+    /particle minecraft:flame ${here} 0 0 0 0 1
+    /summon minecraft:marker ${@s.position + @s.direction}
+    /say ${@s.yaw} and ${@s.direction.y}
+}
+
+on tick {
+    as @a at @s {
+        @s.push = lerp(@s.push, @s.direction, 0.25)
+        @s.position += @s.push * 0.1
+    }
+}

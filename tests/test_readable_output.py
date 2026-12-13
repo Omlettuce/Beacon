@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pytest
 
+from beaconmc import maths
 from beaconmc.compiler import compile_project
 from beaconmc.diagnostics import render_all
 from beaconmc.emit import MANIFEST_NAME
@@ -41,7 +42,13 @@ MACRO_TEXT = "command with inserted values"
 OTHER_MACRO_TEXTS = {
     f"{what} with inserted values" for what in ("header", "test", "move", "selector")
 }
-DESCRIBED = ("the body of ", "the test that repeats ", "the right-hand side of ")
+DESCRIBED = (
+    "the body of ",
+    "the test that repeats ",
+    "the right-hand side of ",
+    "the `tp` for ",
+    "the `data` command for ",
+)
 
 
 def _built(project: Path) -> Mapping[str, bytes]:
@@ -71,6 +78,12 @@ def test_every_generated_function_starts_by_naming_its_source_line(project: Path
         first = lines[0]
         if name.endswith("/function/_beacon/setup.mcfunction"):
             assert first == SETUP_COMMENT
+            continue
+        if f"/function/_beacon/{maths.FOLDER}/" in name:
+            # A maths function that is part of Beacon is not made from a line
+            # of the source. Its first line says which function it is.
+            built_in = maths.FUNCTIONS[Path(name).stem]
+            assert first == f"# {built_in.comment}"
             continue
 
         found = HEADER.fullmatch(first)

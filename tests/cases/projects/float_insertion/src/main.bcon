@@ -1,0 +1,70 @@
+# A `float` in `${...}`. One that is known while building is pasted in with
+# no more digits than it needs. One from the game is stored as a decimal
+# number, and Minecraft writes that number into the macro line.
+
+const float GAP = 0.3
+const float TWO = 2.0
+const float BACK = -0.25
+const string WHERE = "~ ~${GAP} ~"
+const string NAME = "gap_${GAP}_${TWO}"
+float height = 1.5
+int count = 2
+entity float reach
+
+json predicate near {
+    "condition": "minecraft:entity_properties",
+    "entity": "this",
+    "predicate": {"distance": {"absolute": {"min": ${GAP}, "max": ${GAP * 10}}}}
+}
+
+void constants() {
+    /tp @s ~ ~${GAP} ~
+    /tp @s ~ ~${TWO} ~${BACK}
+    /tp @s ${WHERE}
+    /say ${NAME} ${GAP + 1} ${GAP * TWO} ${float(3)} ${round(GAP * 10)}
+    /data merge entity @s {Motion: [0.0d, ${GAP}d, 0.0d]}
+    positioned ~ ~${GAP} ~ {
+        /say header
+    }
+    if (entity @e[distance=..${TWO}]) {
+        /say test
+    }
+    for (int i = 0; i < 3; i += 1, positioned ^ ^ ^${GAP}) {
+        /say move
+    }
+    @e[distance=..${GAP},limit=1].reach = 1.0
+}
+
+void from_the_game() {
+    /tp @s ~ ~${height} ~
+    /tp @s ~${height * 2} ~${height + GAP} ~${count}
+    /data merge entity @s {Motion: [0.0d, ${height}d, 0.0d]}
+    /say ${@s.reach} ${float(count) / 4} ${floor(height)}
+    positioned ~ ~${height} ~ {
+        /say header
+    }
+    if (entity @e[distance=..${height}]) {
+        /say test
+    }
+    for (int i = 0; i < 3; i += 1, positioned ^ ^ ^${height}) {
+        /say move
+    }
+}
+
+# A selector with a value from the game stands on a macro line, so a sum of
+# several commands is done on a copy of the score.
+void selectors() {
+    @e[distance=..${height},limit=1].reach = height
+    @e[distance=..${height},limit=1].reach *= height
+    @e[distance=..${height},limit=1].reach *= 1.5
+    @e[distance=..${height}].reach *= 2
+    @e[distance=..${height}].reach *= count
+    @e[distance=..${height}].reach *= 0.5
+    height = @e[distance=..${height},limit=1].reach
+}
+
+void steps() {
+    const for (float y = 0.0; y < 1.0; y += 0.25) {
+        /tp @s ~ ~${y} ~
+    }
+}

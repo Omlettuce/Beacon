@@ -814,11 +814,11 @@ def test_a_value_from_the_game_cannot_be_in_text() -> None:
 
 def test_text_cannot_be_calculated_with() -> None:
     assert messages_of("/say ${TAG + 1}", TEXTS) == [
-        "`+` needs an `int` on both sides, but the left side is a `string`"
+        "`+` needs a number on both sides, but the left side is a `string`"
     ]
     assert messages_of('/say ${TAG < "b"}', TEXTS) == [
-        "`<` needs an `int` on both sides, but the left side is a `string`",
-        "`<` needs an `int` on both sides, but the right side is a `string`",
+        "`<` needs a number on both sides, but the left side is a `string`",
+        "`<` needs a number on both sides, but the right side is a `string`",
     ]
     assert messages_of("/say ${!TAG}", TEXTS) == ["`!` needs a `bool`, but this is a `string`"]
 
@@ -851,7 +851,7 @@ def test_text_is_not_a_condition() -> None:
 def test_text_cannot_be_stored_in_a_variable() -> None:
     assert messages_of("n = TAG", TEXTS) == ["`n` is an `int`, but this value is a `string`"]
     assert messages_of('int x = "one"', TEXTS) == ["`x` is an `int`, but this value is a `string`"]
-    assert messages_of('n += "one"', TEXTS) == ["`+=` needs an `int`, but this value is a `string`"]
+    assert messages_of('n += "one"', TEXTS) == ["`+=` needs a number, but this value is a `string`"]
 
 
 def test_a_constant_has_the_type_it_is_declared_with() -> None:
@@ -1508,7 +1508,7 @@ def test_the_body_of_a_context_block_is_checked_when_its_header_is_wrong() -> No
         ),
         (
             "as @e[tag=${steps + HARD}] {\n}",
-            ["`+` needs an `int` on both sides, but the right side is a `bool`"],
+            ["`+` needs a number on both sides, but the right side is a `bool`"],
         ),
     ],
 )
@@ -1525,3 +1525,179 @@ def test_a_selector_with_an_insertion_cannot_be_part_of_a_constant() -> None:
         "`@e[tag=${TAG},limit=1].lives` is read in the game, "
         "so it cannot be used in the value of a constant"
     ]
+
+
+# --- numbers with decimal places ---------------------------------------------
+
+FLOATS = "float speed = 1.5\nint count = 3\n\n"
+
+
+def float_value(text: str, declared: str = "float") -> checked.Expression:
+    """The checked value of an expression, written as the start of a local variable."""
+    source = f"{FLOATS}void f() {{\n    {declared} v = {text}\n}}\n"
+    (statement,) = checked_sources({"main": source}).bodies[-1].block.statements
+    assert isinstance(statement, checked.Assign)
+    return statement.value
+
+
+def test_a_float_is_held_as_its_thousandths() -> None:
+    assert float_value("1.5") == checked.Literal(1500, Type.FLOAT)
+    assert float_value("-0.25") == checked.Literal(-250, Type.FLOAT)
+    assert float_value("0.250") == checked.Literal(250, Type.FLOAT)
+
+
+def test_an_int_becomes_a_float_where_one_is_wanted() -> None:
+    count = checked.VariableRead
+    assert float_value("3") == checked.Literal(3000, Type.FLOAT)
+    converted = float_value("count")
+    assert isinstance(converted, checked.ToFloat)
+    assert isinstance(converted.operand, count)
+    assert checked.type_of(converted) is Type.FLOAT
+    mixed = float_value("speed + count")
+    assert isinstance(mixed, checked.Arithmetic)
+    assert isinstance(mixed.right, checked.ToFloat)
+    assert checked.type_of(mixed) is Type.FLOAT
+    assert checked.type_of(float_value("-speed")) is Type.FLOAT
+    compared = float_value("count < speed", "bool")
+    assert isinstance(compared, checked.Comparison)
+    assert isinstance(compared.left, checked.ToFloat)
+
+
+def test_sums_on_fixed_floats_are_worked_out_while_building() -> None:
+    assert float_value("1.5 * 1.5") == checked.Literal(2250, Type.FLOAT)
+    assert float_value("1 / 3.0") == checked.Literal(333, Type.FLOAT)
+    assert float_value("-1 / 3.0") == checked.Literal(-334, Type.FLOAT)
+    assert float_value("7.5 % 2") == checked.Literal(1500, Type.FLOAT)
+    assert float_value("0.1 + 0.2 == 0.3", "bool") == checked.Literal(1, Type.BOOL)
+    assert float_value("2 < 2.5", "bool") == checked.Literal(1, Type.BOOL)
+    assert float_value("float(7) / 2") == checked.Literal(3500, Type.FLOAT)
+
+
+def test_rounding_gives_an_int() -> None:
+    assert float_value("floor(2.7)", "int") == checked.Literal(2, Type.INT)
+    assert float_value("round(-2.5)", "int") == checked.Literal(-2, Type.INT)
+    assert float_value("ceil(-2.5)", "int") == checked.Literal(-2, Type.INT)
+    rounded = float_value("round(speed * 2)", "int")
+    assert isinstance(rounded, checked.Round)
+    assert rounded.mode == "round"
+    assert checked.type_of(rounded) is Type.INT
+    assert isinstance(float_value("float(speed)"), checked.VariableRead)
+
+
+def test_maths_functions_of_fixed_numbers_are_worked_out_while_building() -> None:
+    assert float_value("abs(-2.5)") == checked.Literal(2500, Type.FLOAT)
+    assert float_value("abs(-3)", "int") == checked.Literal(3, Type.INT)
+    assert float_value("min(3, 7)", "int") == checked.Literal(3, Type.INT)
+    assert float_value("max(3, 7.5)") == checked.Literal(7500, Type.FLOAT)
+    assert float_value("clamp(15, 0, 10)", "int") == checked.Literal(10, Type.INT)
+    assert float_value("clamp(-0.5, 0, 10)") == checked.Literal(0, Type.FLOAT)
+    assert float_value("lerp(10.0, 20.0, 0.25)") == checked.Literal(12500, Type.FLOAT)
+    assert float_value("lerp(10, 20, 2)") == checked.Literal(30000, Type.FLOAT)
+    assert float_value("sqrt(6.25)") == checked.Literal(2500, Type.FLOAT)
+    assert float_value("sqrt(2)") == checked.Literal(1414, Type.FLOAT)
+    assert float_value("sin(30.0)") == checked.Literal(500, Type.FLOAT)
+    assert float_value("cos(60)") == checked.Literal(500, Type.FLOAT)
+    assert float_value("atan2(1.0, 1.0)") == checked.Literal(45000, Type.FLOAT)
+    assert float_value("atan2(-1, 0)") == checked.Literal(-90000, Type.FLOAT)
+    assert float_value("sqrt(sin(90.0) + 3)") == checked.Literal(2000, Type.FLOAT)
+
+
+def test_a_maths_function_is_an_int_only_when_every_argument_is_one() -> None:
+    whole = float_value("max(count, 2)", "int")
+    assert isinstance(whole, checked.Maths)
+    assert (whole.name, whole.type) == ("max", Type.INT)
+    assert whole.arguments[1] == checked.Literal(2, Type.INT)
+
+    mixed = float_value("max(count, speed)")
+    assert isinstance(mixed, checked.Maths)
+    assert mixed.type is Type.FLOAT
+    assert isinstance(mixed.arguments[0], checked.ToFloat)
+
+    fixed = float_value("min(speed, 2)")
+    assert isinstance(fixed, checked.Maths)
+    assert fixed.arguments[1] == checked.Literal(2000, Type.FLOAT)
+
+    for text in ("sqrt(count)", "sin(count)", "cos(count)", "lerp(count, 1, 2)", "atan2(count, 1)"):
+        value = float_value(text)
+        assert isinstance(value, checked.Maths), text
+        assert value.type is Type.FLOAT
+        assert isinstance(value.arguments[0], checked.ToFloat), text
+
+
+def test_clamp_is_the_smaller_of_its_highest_value_and_the_larger_of_the_others() -> None:
+    kept = float_value("clamp(speed, 0, 10)")
+    assert isinstance(kept, checked.Maths)
+    assert kept.name == "min"
+    assert kept.arguments[1] == checked.Literal(10000, Type.FLOAT)
+    inner = kept.arguments[0]
+    assert isinstance(inner, checked.Maths)
+    assert inner.name == "max"
+    assert inner.arguments[1] == checked.Literal(0, Type.FLOAT)
+
+
+def test_a_function_of_the_file_comes_before_a_maths_function_of_the_same_name() -> None:
+    source = "int abs(int x) {\n    return x\n}\n\nvoid f() {\n    int v = abs(-3)\n}\n"
+    (statement,) = checked_sources({"main": source}).bodies[-1].block.statements
+    assert isinstance(statement, checked.Assign)
+    assert isinstance(statement.value, checked.CallValue)
+    assert statement.value.unit.name == "abs"
+
+
+def test_dividing_two_ints_for_a_float_is_a_warning() -> None:
+    source = FLOATS + "void f() {\n    float half = count / 2\n    float third = 1 / 3\n}\n"
+    program, diagnostics = analyse_sources({"main": source})
+    assert [(item.severity, item.message, item.span.line) for item in diagnostics.in_order()] == [
+        (
+            Severity.WARNING,
+            "this division is done on whole numbers, so it rounds down before it becomes a `float`",
+            line,
+        )
+        for line in (5, 6)
+    ]
+    first, second = program.bodies[-1].block.statements
+    assert isinstance(first, checked.Assign)
+    assert isinstance(first.value, checked.ToFloat)
+    assert isinstance(second, checked.Assign)
+    assert second.value == checked.Literal(0, Type.FLOAT)
+
+
+@pytest.mark.parametrize(
+    "line",
+    ["float half = float(count / 2)", "float half = float(count) / 2", "int half = count / 2"],
+)
+def test_a_division_that_says_what_it_means_is_not_warned_about(line: str) -> None:
+    checked_sources({"main": f"{FLOATS}void f() {{\n    {line}\n}}\n"})
+
+
+def test_a_function_of_the_file_comes_before_one_of_beacon() -> None:
+    source = (
+        "float speed = 2.5\n\n"
+        "int round(int n) {\n    return n + 1\n}\n\n"
+        "void f() {\n    int a = round(3)\n    int b = floor(speed)\n}\n"
+    )
+    first, second = checked_sources({"main": source}).bodies[-1].block.statements
+    assert isinstance(first, checked.Assign)
+    assert isinstance(first.value, checked.CallValue)
+    assert first.value.unit.name == "round"
+    assert isinstance(second, checked.Assign)
+    assert isinstance(second.value, checked.Round)
+
+
+def test_only_a_function_takes_the_name_of_one_of_beacon() -> None:
+    # A variable called `round`, and a function called `round` in another file.
+    sources = {
+        "main": "float speed = 2.5\nint round = 1\n\nvoid f() {\n    round = round(speed)\n}\n",
+        "other": "int round(int n) {\n    return n\n}\n",
+    }
+    (statement,) = checked_sources(sources).bodies[0].block.statements
+    assert isinstance(statement, checked.Assign)
+    assert isinstance(statement.value, checked.Round)
+
+
+def test_a_float_is_pasted_with_no_more_digits_than_it_needs() -> None:
+    source = (
+        "const float GAP = 0.25\nconst float TWO = 2.0\n"
+        'const string TEXT = "${GAP}/${TWO}/${GAP * -2}"\n\n'
+        "void f() {\n    /say ${TEXT} ${GAP} ${TWO}\n}\n"
+    )
+    assert "raw say 0.25/2/-0.5 0.25 2\n" in dump(lower_sources({"main": source}))

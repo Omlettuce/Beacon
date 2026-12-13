@@ -2,6 +2,7 @@
 
 import pytest
 
+from beaconmc import floats
 from beaconmc.diagnostics import Diagnostics, render_all
 from beaconmc.parser import parse
 from beaconmc.source import SourceFile
@@ -25,6 +26,7 @@ from beaconmc.syntax import (
     EntryKind,
     Expression,
     File,
+    FloatLiteral,
     For,
     FunctionDecl,
     If,
@@ -69,6 +71,8 @@ def show(expression: Expression) -> str:
     match expression:
         case IntLiteral(value=number):
             return str(number)
+        case FloatLiteral(value=number):
+            return floats.written(number)
         case BoolLiteral(value=truth):
             return "true" if truth else "false"
         case StringLiteral(parts=parts):
@@ -283,6 +287,31 @@ def test_numbers_and_truth_values() -> None:
     assert value_of("-2147483648") == "-2147483648"
     assert value_of("true") == "true"
     assert value_of("false") == "false"
+
+
+def test_a_number_with_a_point_is_a_float_held_as_its_thousandths() -> None:
+    assert value_of("1.5") == "1.5"
+    assert value_of("0.250") == "0.25"
+    assert value_of("3.0") == "3.0"
+    assert value_of("2147483.647") == "2147483.647"
+    assert value_of("-2147483.648") == "-2147483.648"
+    (statement,) = body_of("x = -0.25")
+    assert isinstance(statement, Assign)
+    assert statement.value == FloatLiteral(-250, statement.value.span)
+    assert statement.value.span.end - statement.value.span.start == 5
+
+
+def test_float_is_a_type_and_a_conversion() -> None:
+    file = parse_text(
+        "float speed = 1.5\nconst float GAP = 0.3\nentity float reach\n\n"
+        "float half(float x, int n) {\n    float y = x / float(n)\n    return y\n}\n"
+    )
+    assert headers(file) == ["float half(float x, int n)"]
+    function = file.items[-1]
+    assert isinstance(function, FunctionDecl)
+    (local, _) = function.body.statements
+    assert isinstance(local, Local)
+    assert show(local.value) == "(x / float(n))"
 
 
 def test_a_minus_sign_and_its_number_are_one_literal() -> None:
@@ -753,7 +782,9 @@ def test_a_mistake_inside_the_braces_of_text_is_reported_where_it_is() -> None:
 
 def test_const_needs_a_type() -> None:
     _, messages = messages_from("const TAG = 1\n")
-    assert messages == ["expected `int`, `bool`, `string`, `for` or `if` after `const`, not `TAG`"]
+    assert messages == [
+        "expected `int`, `float`, `bool`, `string`, `vec3`, `for` or `if` after `const`, not `TAG`"
+    ]
 
 
 # --- import ----------------------------------------------------------------------

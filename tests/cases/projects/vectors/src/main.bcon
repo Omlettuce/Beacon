@@ -1,0 +1,97 @@
+# A `vec3` is three decimal numbers kept together. Each is a score of its own.
+vec3 home = vec3(0.5, 64.0, -2.25)
+vec3 velocity
+float speed = 2.5
+int count = 3
+entity vec3 push
+
+const vec3 UP = vec3(0.0, 1.0, 0.0)
+const vec3 TILTED = (UP * 2.5 - vec3(1.0, 0.0, 0.5)) / 2
+const float LONG = length(vec3(3.0, 4.0, 0.0))
+const vec3 UNIT = normalize(vec3(3.0, 4.0, 0.0))
+const vec3 SIDE = cross(UP, shapes.FORWARD)
+const float ALONG = dot(TILTED, UNIT) + shapes.FORWARD.z
+const vec3 MIDDLE = lerp(UP, shapes.FORWARD, 0.5)
+const string PLACE = "at ${UP} or ${TILTED.x}"
+
+vec3 doubled(vec3 v) {
+    return v * 2
+}
+
+vec3 towards(vec3 from, vec3 to, float share) {
+    return lerp(from, to, share)
+}
+
+void sums() {
+    vec3 a = vec3(1.0, 2.0, 3.0)
+    vec3 b = a + home
+    b -= UP
+    b *= 2.5
+    b /= count
+    b.x += 0.1
+    velocity = -a + b * speed
+    velocity = count * velocity
+    velocity = velocity / speed
+    float height = b.y
+    velocity.z = height
+}
+
+void functions() {
+    vec3 a = cross(home, velocity)
+    float far = length(a)
+    velocity = normalize(a)
+    velocity = lerp(velocity, home, 0.1)
+    velocity = doubled(velocity)
+    home = towards(home, doubled(a), 0.5) + shapes.side(a)
+    speed = dot(a, velocity) + far
+    speed = length(home - velocity)
+    speed = shapes.dot(speed, far)
+}
+
+void swaps() {
+    # A part that is read after it was stored into is worked out first.
+    home = vec3(home.y, home.x, 0.0)
+    velocity = cross(velocity, home)
+    velocity *= velocity.y
+}
+
+void known() {
+    velocity = TILTED + UNIT * 2
+    speed = LONG + ALONG + UP.y
+    /say ${UP} and ${TILTED} and ${SIDE} and ${MIDDLE}
+    /say ${PLACE} and ${LONG} and ${shapes.FORWARD}
+    const for (int i = 0; i < 3; i += 1) {
+        const vec3 step = shapes.FORWARD * i + UP / 2
+        /summon minecraft:marker ~${step.x} ~${step.y} ~${step.z}
+    }
+    const if (UP.y > 0.5) {
+        /say up is up
+    }
+}
+
+void entities() {
+    @s.push = velocity
+    @s.push += UP
+    @s.push *= 0.5
+    @s.push.y = 0.0
+    velocity = @s.push - home
+    speed = length(@s.push)
+    @e[tag=part].push = vec3(0.0, speed, 0.0)
+    as @e[tag=part] {
+        @s.push = normalize(@s.push) * speed
+    }
+}
+
+void commands() {
+    /particle minecraft:flame ${home} 0 0 0 0 1
+    /say ${velocity * 2} then ${vec3(speed, 1.5, count)}
+    if (entity @e[x=${home.x},y=${home.y},z=${home.z},distance=..2]) {
+        /say somebody is home
+    }
+}
+
+json predicate near_home {
+    "condition": "minecraft:location_check",
+    "predicate": {"position": {"y": {"min": ${UP.y}}}},
+    "offset": ${TILTED}
+}

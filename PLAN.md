@@ -97,7 +97,7 @@ in `docs/language.md`. This section is the summary.
 | Comments | `#` starts a comment and runs to the end of the line. Inside a command line, parentheses or selector brackets, and in a block header before its `{`, `#` is not a comment, so Minecraft tags such as `#minecraft:logs` work |
 | Per-entity values | Declared with `entity int cooldown`, used as `@s.cooldown` |
 | Parameters and locals | Fixed scoreboard slots; the compiler rejects recursion. An opt-in `recursive` marker using a call stack comes after v0.1 |
-| Types at v0.1 | `int` and `bool` only; fixed-point decimals are the next milestone |
+| Types at v0.1 | `int` and `bool` only. `string`, which only a constant can be, came with milestone 5. `float`, a number with three decimal places, came with milestone 7 |
 | Entry points | `on load { ... }` and `on tick { ... }` blocks; several are allowed |
 | Order of entry points | Top to bottom within a file, then files in alphabetical path order |
 | In-game loops | `while (cond) { ... }` and C-style `for (int i = 0; i < 10; i += 1) { ... }`, both with parentheses |
@@ -211,6 +211,234 @@ section 10 of `docs/language.md` are the ones someone using Beacon meets.
 | What it does not offer | Blocks, items, entities, objectives, tags: Beacon has no registry data. Nothing after the command of a mod, inside NBT or JSON text, or for a piece with a `${...}` in it. A `${...}` earlier in the command is read as a value |
 | When the editor asks | After a dot anywhere, as before. After a space, `@`, `[`, `,` and `=` only on a command line: elsewhere the server answers with nothing and does not check the files for it |
 
+### Settled for milestone 7 (2026-12-12)
+
+The design round for the decimal type (task 7.1). The owner chose each of
+these from options that were shown with code.
+
+| Decision | Choice |
+|---|---|
+| The name of the type | `float`. The other options were `decimal` and `fixed`. It is not a floating-point number: it keeps a fixed number of decimal places, and the pages say so wherever the type is introduced |
+| Decimal places | Three. A `float` is a score that holds the value times 1000, so `1.5` is the score 1500, as hand-written packs do with `data get entity @s Pos[0] 1000`. It runs from -2147483.648 to 2147483.647. The other options were two places and four |
+| `*` and `/` | Always right when the answer fits, whatever it costs in commands. The other option was the three commands a pack written by hand uses (`*=`, then `/= 1000`), which give a wrong answer once the two numbers multiplied pass 2147 |
+| Whole numbers and decimals together | An `int` can be used wherever a `float` is wanted, and becomes one by itself. The other way never happens by itself: `floor(x)`, `round(x)` or `ceil(x)` says how to round. `float(n)` turns an `int` into a `float` where that should be said outright. The build warns about `float half = 7 / 2`, where two whole numbers are divided as whole numbers first. The other options were to convert only numbers that are written out, and to convert nothing |
+
+What was filled in while `float` was built (tasks 7.2 and 7.3). The owner
+has not confirmed these one by one. They are items 100 to 121 of section 10
+of `docs/language.md`, and the main ones are:
+
+| Point | What was built |
+|---|---|
+| Writing a number | Digits, one point and digits again. More than three decimal places is a build error that names the nearest value, not a silent rounding |
+| Rounding of `*` and `/` | Down to the third decimal place, as `/` rounds down for an `int`: `-1.0 / 3` is `-0.334` |
+| `%` | Works on a `float`: `7.5 % 2` is `1.5` |
+| The limit of `/` | Right for a divisor up to 214748.364 either way, because long division multiplies the remainder by ten. A fixed divisor beyond that is a build error unless it is whole. One from the game gives a wrong answer |
+| `round` | A half goes up, also below zero: `round(-2.5)` is -2 |
+| `floor`, `round`, `ceil` | Functions that are part of Beacon, and not reserved words: a function of the same file with that name comes first, and a variable may have the name. `float` is reserved, which is a breaking change |
+| `int(x)`, `bool(x)` | Build errors that say what to write |
+| `tracks` | Not on a per-entity `float` |
+| Several entities at once | `*=` and `/=` on a per-entity `float` through a selector that can match several are build errors unless they come to one command |
+| A `float` known while building, in `${...}` | Pasted with no more digits than it needs, a whole one without a point: `0.3`, `2` |
+| A `float` from the game, in `${...}` | Stored with `double 0.001` and written by Minecraft: `.3` for 0.3, and for about one number in seven above 1 a tail of digits. Not tidied up |
+
+What `*` and `/` cost, in commands: 1 by a whole number, an `int`, or a fixed
+number that is one multiplication or one division; 7 by another fixed
+number, as a fraction; 11 and 19 by a fixed number with too many digits for
+that; 13 and 19 by a `float` from the game.
+
+The design round for the maths functions (task 7.4), also on 2026-12-12.
+The owner chose each of these from options that were shown with code.
+
+| Decision | Choice |
+|---|---|
+| How a maths function is called | By its bare name, as `floor`, `round` and `ceil` are: `sin(angle)`, `clamp(@s.hp, 0, 20)`. The names are not reserved, and a function that a file declares under one of them is the one a call in that file means, so the `maths` example builds as before. The other options were a prefix, `math.sin(angle)`, and bare names that are reserved |
+| The unit of an angle | Degrees, Minecraft's own unit: `sin(90.0)` is 1.0 and `atan2(1.0, 1.0)` is 45.0. The other option was radians |
+| How `sin` and `cos` are worked out in the pack | With sums on scores, in a helper function of about twenty scoreboard commands, to within about 0.001. Nothing is added to the world. The other options were a marker entity that is turned and moved, which needs a loaded chunk, and a table in storage that a macro line reads |
+
+What was filled in while the maths functions were built (task 7.4). The
+owner has not confirmed these one by one. They are items 122 to 135 of
+section 10 of `docs/language.md`, and the main ones are:
+
+| Point | What was built |
+|---|---|
+| Arguments | `clamp(x, low, high)`, `lerp(a, b, t)`, `atan2(y, x)`. `min` and `max` take two |
+| Types | `abs`, `min`, `max` and `clamp` give an `int` when every argument is one. Everything else is done on `float`s, and an `int` argument is used as one |
+| `clamp` | `min(max(x, low), high)`. A fixed `low` above a fixed `high` is a build error |
+| `lerp` | `a + (b - a) * t`, with `t` not kept between 0 and 1 |
+| `sqrt` | Below zero: a build error while building, 0 in the game. Within 0.001, and exact for a root with three decimal places or fewer. About 1 answer in 100 is 0.001 above the true root rounded down |
+| `sin`, `cos` | Any angle. Within 0.0006, which for about 3 angles in 100 is not the nearest thousandth |
+| `atan2` | From -180 to 180, 0 for two zeros, within 0.005 of a degree |
+| While building | A call with fixed arguments is worked out by running the same instructions, so it is the number the game would give, not the nearest to the true value |
+| In the pack | `sqrt`, `sin`, `cos` and `atan2` are functions under `_beacon/built-in/`, with scores `#built-in:<name>.<part>`. The hyphen keeps both apart from anything a program can name |
+
+What they cost, in commands for each use: `abs`, `min` and `max` 1, `clamp`
+2, `lerp` 3 and its multiplication, `sqrt` 32, `sin` and `cos` 19 each,
+`atan2` 40. The last four include putting the arguments in, the call and
+taking the answer out; the functions themselves are 29, 16, 16 and 36
+commands.
+
+How the long ones work, in short. `sqrt`: a copy of the number is multiplied
+by a power of 4 until it fills a score, a straight line gives a first root,
+and Newton's method is done once on the copy and once on the number itself,
+where the division of 1000 times the number is done in two parts. `sin` and
+`cos`: the angle is brought to within 90 degrees of where the cosine is 1,
+and a sum of three terms on the square of that angle follows, started from
+minus the square so that every step is an addition. `atan2`: the smaller of
+the two numbers is divided by the larger, both without their signs and
+scaled so that the product fits, a sum of five terms gives an angle up to 45
+degrees, and three steps turn it into the full angle. The constants were
+fitted by a search with every step done in whole numbers, so that the
+rounding of the game is part of the fit. `src/beaconmc/maths.py` has them.
+
+Two ways that were tried first and dropped. A `sin` as an odd sum times the
+angle took 20 commands and was a little less close, because the last
+product has to fit in a score. A `sqrt` that repeats Newton's method until
+it stops would have been exact, at about 90 commands and a function that
+calls itself.
+
+The design round for vectors (task 7.5), on 2026-12-13. The owner chose
+each of these from options that were shown with code.
+
+| Decision | Choice |
+|---|---|
+| The type | `vec3`, written `vec3(0.0, 1.5, -0.4)`, with the parts `.x`, `.y` and `.z`: `offset.y`, `offset.x += 0.1`. `vec3` is a reserved word. In the pack it is three scores. The other options were `vector` and `vec` |
+| Sums on vectors | `+`, `-`, `*` and `/` as signs, and the rest as plain functions, called as `sin` is: `dot(a, b)`, `cross(a, b)`, `length(v)`, `normalize(v)`. The names are not reserved, and a function of the same file with one of them comes first. The other option was words after a dot, as in `v.length()` |
+| An entity's position | Read and set like a per-entity value: `vec3 here = @s.position`, `@s.position = here`, `@s.position += velocity`. Beacon writes the `tp`, which works on players too. `${v}` in a command writes the three numbers of a vector, as in `/particle flame ${here}`. The other options were to set a position only with a command, and a function `position(@s)` to read one |
+| An entity's rotation | Both forms: `@s.yaw` and `@s.pitch` as two numbers, read with one command each and set with a `tp`, and `@s.direction`, the direction the entity looks in as a vector of length 1, which is worked out with `sin` and `cos` and takes about ninety commands. The other options were only the two numbers, or only the direction |
+
+What was filled in when vectors were built (2026-12-13). The owner has not
+confirmed these one by one; they are points 136 to 156 of section 10 of
+`docs/language.md`.
+
+| Point | What was built |
+|---|---|
+| Operators | `a + b`, `a - b`, `-a`, `a * n`, `n * a`, `a / n`, and `+=`, `-=`, `*=`, `/=`. `a * b`, `n / a`, `a + n`, `%` and every comparison, `==` included, are build errors with a hint |
+| `lerp` | Takes two `vec3`s and a number as well |
+| `normalize` of all zeros | Gives the same vector, not an error |
+| `length` | The true length rounded down, or 0.001 above, for a vector with no part beyond 2000.0. Within 8 parts in 100000 for a longer one. A fixed length that does not fit in a `float` is a build error |
+| `normalize` | Within 0.0006 in each part, for a vector of any size |
+| Order | Every part of a value is worked out before the first is stored, so `a = vec3(a.y, a.x, 0.0)` swaps |
+| In `${...}` | Three numbers with one space between them; a list in a JSON file. A whole number has no point, as for a `float`, so a place with a whole `x` or `z` is the middle of a block to Minecraft |
+| Not allowed | `tracks` on a per-entity `vec3`, and a `vec3` as the constant that counts a `const for` |
+| In the pack | Three scores, the name of the variable with `.x`, `.y`, `.z`; three objectives for a per-entity value; `#return.x`, `#return.y`, `#return.z` for a result |
+| `position`, `yaw`, `pitch`, `direction` | Not reserved. A per-entity value that a file declares under one of them comes first. They are the entity's `Pos` and `Rotation` as Minecraft holds them. A part can be read and stored. `direction` can only be read |
+| Reading | `execute store result score ... run data get entity <selector> Pos[0] 1000`: rounded down to three places. One entity only |
+| Storing | `tp` with every number after a `~`. `=`, `+=` and `-=` through any selector; `*=`, `/=` and `%=` read first and need one entity. Moving keeps the rotation, turning keeps the place, and `at @s` keeps the dimension |
+| `direction` | `(-sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch))`, each product rounded to the nearest thousandth, each part within 0.002. One part on its own works out only what it needs |
+
+What they cost, in commands: `a += b` 3; `a *= n` three times the `*` of a
+`float` (3, 21 or 39); `dot` 44; `cross` 87; `length` 58 and `normalize` 57
+for each use, the functions themselves being 53 and 50; reading `position`
+3, `yaw` or `pitch` 1, `direction` 88 (22 for `.y`, 44 for `.x` or `.z`);
+storing `position` 5 and an angle 3 with numbers from the game, and 1 with
+numbers that are known.
+
+How it is built. `vec3` is a type of the checked tree, with nodes of its
+own (`Vector`, `Scaled`, `Part`, `Pose`, `Direction`, and `PoseTarget` for
+storing). The analysis stage checks the types and works out what is known.
+Lowering takes a vector apart only when it lowers it: `_split` gives the
+three `float` expressions of any `vec3` expression, and each goes through
+the code that lowers a `float`. So the IR and everything after it know
+nothing of vectors, apart from one new instruction, `ReadData`, for the
+`data get` line. A `vec3` variable stands for three `float` variables whose
+names end in `.x`, `.y` and `.z`.
+
+Why the `tp` writes every number after a `~`. The first plan was
+`tp @s ${x} ${y} ${z}`. Minecraft reads a whole `x` or `z` written like
+that as the middle of the block, and a macro writes a number from the game
+as a whole number whenever it is one, so an entity at exactly `x` 8.0 would
+have gone to 8.5. `execute at @s positioned 0.0 0.0 0.0 run tp @s ~X ~Y ~Z`
+has no such case. What it costs: Minecraft moves a player by a `tp` with
+`~` from where the player's own game has them, so a player who is walking
+may land a little off. That is from reading how 1.21.1 works and has not
+been tried in the game.
+
+How `length` works. The squares of three scores do not fit in a score, so
+the vector is first brought to a size where its largest part is between
+13376 and 26752: divided by a whole number when it is long, multiplied when
+it is short. The sum of the three squares then fits. Its root comes from a
+straight line and two steps of Newton's method, which leave the whole root
+or one above. It is brought back to the size of the vector, which is right
+to about 8 parts in 100000. For a vector with no part beyond 2000.0 one
+more step of Newton's method follows, on the vector itself:
+`out += (x*x + y*y + z*z - out*out) / out / 2`. The four squares wrap round
+in a score, but what is left of them is small, and adding and multiplying
+scores wraps round in a way that keeps such a sum right. That step makes
+the answer the true length rounded down or one thousandth above. Beyond
+2000.0 what is left no longer fits, so the step is left out. `normalize`
+brings the vector to the same size, takes the same root, and divides each
+part by it with rounding to the nearest: `(part * 2000 + root) / (2 * root)`.
+
+One saving that was seen and not taken: `a * s` with a `float` from the
+game splits `s` into its whole number and its thousandths three times, once
+for each part. Doing it once would take 34 commands in place of 39. Task
+7.6.1 measures a whole animation, which is the place to decide.
+
+The design round for display entities and the example (task 7.6), on
+2026-12-13. The owner chose each of these from options that were shown with
+code. Nothing of it is built yet.
+
+| Decision | Choice |
+|---|---|
+| Size and offset of a display entity | Like a position: `@s.scale` and `@s.translation` are `vec3` values that every display entity has, read and stored the way `@s.position` is, as in `@s.scale = vec3(0.3, 0.3, 0.3)` and `@s.scale *= 1.1`. Beacon writes the data command, which was shown as `data merge entity @s {transformation:{scale:[0.3f,0.3f,0.3f]},start_interpolation:0}`. The names are Minecraft's own. The other options were a function that writes a `vec3` as an NBT list inside a command the author writes, and both |
+| Turning | `@s.direction` can be stored: `@s.direction = target - @s.position` turns the entity to look along a vector of any length, with one `tp ... facing`, on every entity. The other options were that and `@s.roll` for display entities, and nothing more than `yaw` and `pitch` |
+| Gliding | `teleport_duration` and `interpolation_duration` are set once, in the NBT of the `/summon` command, as the `tail` example does. Nothing new in the language. The other option was two `int` values after a selector |
+| The example | A tail that sways. The owner added, in their own words: "make sure to account for the time that the tail uses for smoothing, by aiming to teleport the tail in front of the player when the player moves, proportional to player velocity, meaning the tail is always attached to the player correctly." So the example aims each segment ahead of the owner by the owner's speed times a number of ticks, to make up for `teleport_duration` |
+
+Notes for building it, worked out and not tried in the game:
+
+- A player's speed is not in the player's data in a useful form, so the
+  example keeps where the owner was a tick ago in a per-entity `vec3` and
+  takes the difference.
+- With `teleport_duration` D, a display entity covers one part in D of what
+  is left each tick, so behind a steady walk it trails by about D ticks of
+  movement, and the game takes about one more tick to tell the client. The
+  number of ticks to aim ahead is then about D + 1. It is a constant of the
+  example for the owner to tune in the game.
+- A store into `scale` or `translation` has to set `start_interpolation:0`,
+  or a glide set with `interpolation_duration` does not start again (the
+  Minecraft Wiki, page "Display"). A whole store carries it in its
+  `data merge`. A store of one part is a `data modify`, which cannot, so a
+  second line in the same tick sets it. That the second line does the same
+  as one command would is reasoned from how the game sends an entity's data
+  once a tick, and not tried.
+- `tp ... facing` works out the angles from the entity's feet, and the place
+  is written after `~` under `at @s`, so the direction is the vector itself.
+
+What was filled in when it was built (2026-12-13) is points 157 to 164 of
+section 10 of `docs/language.md`. The main ones:
+
+| Point | Choice |
+|---|---|
+| How a store is written | `data merge entity @s {transformation:{scale:[Xf,Yf,Zf]},start_interpolation:0}`, on a macro line when a number comes from the game, as a `tp` is. Three `execute store result entity ... float 0.001` lines and one for `start_interpolation` would take four commands where the macro line takes five, and need no macro; the macro line was chosen so that a store is one line in the pack, like a move |
+| Sums | `+=`, `-=`, `*=` and `/=` on `scale` and `translation` read first and need one entity, since the game has no relative form for them |
+| A direction | Stored whole and with `=` only. `+=` and a part are build errors with a hint, because both would read the direction, which costs 88 commands |
+| Reading | `data get` rounds down, and the game keeps these numbers in 32 bits, so a size of 0.35 reads as 0.349. Rounding to the nearest instead would take a read at scale 2000, one added and a division by two: two more commands for each number. Left as it is, and written on the pages |
+
+The example is `examples/sway`. One tick of it runs 570 commands for one
+player and a tail of six segments (task 7.6.1, measured in the stand-in by
+`tests/test_sway.py`): 112 inside the seven calls of `sin` and `cos`, 102
+to move and turn the segments, 3 for the wave, and 353 for the sums on the
+scores of the tail. A plainer first version called `sin` and `cos` twice
+each for the player's angle, multiplied all three parts of the side vector,
+whose height is always 0, and worked out each segment's place from the
+start of the tail; it ran 715 commands, measured the same way. The
+example's comments say why it leaves out the height of the side vector.
+
+Savings seen in the compiler and not taken, for a later task:
+
+- A `float` from the game that is multiplied by several others is split
+  into its whole number and its thousandths each time. In the example,
+  `side.x * out` and `side.z * out` split `out` twice: 5 segments times 4
+  commands.
+- Multiplying by a constant 0 and adding the result is not left out when
+  the constant comes from a `const for`. The example avoids it with
+  `const if (i > 0)`.
+- The same call with the same argument is not shared: `sin(turn)` written
+  twice runs twice.
+- Moving and turning an entity in the same tick are two `tp` lines; one
+  `tp @s X Y Z facing ...` would do both. That needs a way to write it.
+
 Illustration of the decisions above (full programs are in `examples/`):
 
 ```
@@ -301,8 +529,10 @@ its pack format; the `.toml` file is still written by hand.
 | `declarations.py` | The project-wide table of functions, top-level variables, constants and per-entity values; names declared twice; the short names each file gives with `import`, and the mistakes in those lines |
 | `analysis.py`, `checked.py` | Name lookup, scopes and types; everything that is worked out while building (constants, text, `const for`, `const if`, the text of JSON files); the checked tree, in which every name is resolved and every expression has a type; when asked, a record of each name in the source with where it is declared, which the language server reads |
 | `jsontext.py` | The check that the text of a `json` file is JSON, written by hand so that a mistake is reported in plain words at its own character |
+| `floats.py` | The arithmetic of the type `float`, which is a whole number of thousandths: reading a number with a point, writing one for a message and for a command, multiplying, dividing and rounding as the game's commands do, and the fraction a fixed number comes to. The parser, the analysis stage and lowering all use it, so the three agree |
+| `maths.py` | The six functions that a pack gets as functions of its own: `sqrt`, `sin`, `cos`, `atan2`, `length` and `normalize`, as instructions of the IR. It also runs those instructions, with the game's rules for a score, so that the analysis stage can work a call out while building and get the number the game would give |
 | `callgraph.py` | Which function calls which; the recursion check |
-| `ir.py`, `lower.py` | The IR with its text dump and its checker; checked tree to IR. A line that inserts a value from the game is put into a macro function here |
+| `ir.py`, `lower.py` | The IR with its text dump and its checker; checked tree to IR. A line that inserts a value from the game is put into a macro function here. A `vec3` is taken apart into three `float`s here, and the `tp` line that moves or turns an entity and the `data` line that changes how a display entity is drawn are written here |
 | `commands.py` | IR instructions to command text for 1.21.1; which rows of the capability table each of those lines needs, and the error for a target that lacks one |
 | `target.py`, `targets/` | Per-version data: the pack format, the function folders, the folder of each kind of JSON file, the folder names the version no longer reads, the letters and tests of a selector, the tests whose value is one word from a list, the values that are one word from a fixed list, and, in a file of its own, the version's command tree. Also the capability table, `features.toml`, and the order of versions |
 | `commandtree.py` | Reading a version's command tree, as Minecraft's data generator writes it, into nodes: fixed words and values, what reads each value, where a command may end, and where a node carries on elsewhere in the tree |
@@ -321,7 +551,18 @@ The names used in the built pack are in `docs/output.md`.
 |---|---|
 | `int` or `bool` variable | A score in the objective `<namespace>.vars`, held by a fake player named after the variable |
 | Per-entity value | Its own objective, `<namespace>.<file>.<name>` |
-| Strings, floats, lists (after v0.1) | `data storage` |
+| `float` variable | A score like an `int`, which holds the number of thousandths. `+`, `-`, `%` and comparisons are the commands of an `int`. Lowering writes `*` and `/` out in several commands that cannot overflow, and picks the short form when the other number is whole or fixed |
+| A `float` in `${...}` | From the game: stored with `execute store result storage ... double 0.001`, and filled in by the macro. Known while building: pasted as text by the analysis stage |
+| `vec3` variable | Three scores, the holder of the variable with `.x`, `.y` and `.z` added, each a `float`. A per-entity `vec3` is three objectives. Every sum is the sum on `float`s for each part, and every part is worked out before the first is stored when the value reads what it is stored into |
+| `dot`, `cross`, `length`, `normalize` | `dot` and `cross`: multiplications of `float`s, added or subtracted. `length` and `normalize`: a call of `<namespace>:_beacon/built-in/<name>` with the three numbers in `#built-in:<name>.x`, `.y` and `.z`. `length` answers in `.out`, `normalize` in the same three scores |
+| `@s.position`, `@s.yaw`, `@s.pitch` read | `execute store result score ... run data get entity <selector> Pos[0] 1000`, one for each number. `Rotation[0]` is the yaw and `Rotation[1]` the pitch |
+| `@s.direction` | The two angles are read, and `sin` and `cos` are called: two of each for the whole vector, less for one part |
+| `@s.position`, `@s.yaw`, `@s.pitch` stored | A `tp` with every number after a `~`: `execute at @s positioned 0.0 0.0 0.0 run tp @s ~X ~Y ~Z` for `=`, without `positioned` for `+=`, and `tp @s ~ ~ ~ N ~` for an angle. With numbers from the game it is a one-line macro function |
+| `@s.direction` stored | `execute at @s run tp @s ~ ~ ~ facing ~X ~Y ~Z`, a one-line macro function with numbers from the game |
+| `@s.scale`, `@s.translation` read | `data get entity <selector> transformation.scale[0] 1000`, one for each number |
+| `@s.scale`, `@s.translation` stored | `data merge entity @s {transformation:{scale:[Xf,Yf,Zf]},start_interpolation:0}`; one part is `data modify ... transformation.scale[1] set value Nf` and a second line that sets `start_interpolation`. Another selector puts `execute as <selector> run` in front |
+| A maths function | `min` and `max`: the scoreboard operations `<` and `>`. `clamp`: one of each. `abs`: a change of sign under `execute if score ... matches ..-1`. `lerp`: `(b - a) * t + a`, with `a` worked out once. `sqrt`, `sin`, `cos`, `atan2`: a call of `<namespace>:_beacon/built-in/<name>`, with the arguments in `#built-in:<name>.<argument>` and the answer in `#built-in:<name>.out`. A pack only has the ones it uses |
+| Lists (not planned yet) | `data storage` |
 | Constant | Nothing of its own. The analysis stage writes its value wherever the name stands, so the stages after it only see numbers |
 | Text (`string`) | Nothing of its own. The analysis stage puts each piece of text together and writes it into the plain parts of the commands that use it, so the stages after it never see a text value |
 | A calculation that uses nothing from the game | Worked out by the analysis stage. The checked tree holds the result |
@@ -904,3 +1145,216 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     registry data, so that blocks, items and entities can be completed and
     checked; completion in headers and tests, which are read against the
     `execute` part of the same tree.
+- The type `float` (tasks 7.2 and 7.3) was built on 2026-12-12, after the
+  owner's four decisions of task 7.1, which are under "Settled for
+  milestone 7". None of it is released, and none of it has been run in
+  Minecraft.
+  - 7.2: `float` as a type of variable, constant, parameter, return value
+    and per-entity value; numbers with a point; `+`, `-`, `*`, `/`, `%`,
+    the comparisons and the five `op=` forms; an `int` used as a `float`;
+    `floor`, `round`, `ceil` and `float(n)`; the warning about dividing two
+    `int`s; all of it worked out while building where nothing comes from
+    the game, a `const for` that counts in a `float` included.
+  - 7.3: a `float` in `${...}`, in a command and in a header, a test, a
+    selector and a move, and pasted into text and JSON files.
+  - Checked by running: `tests/scoreboard.py` is a small stand-in for the
+    scoreboard that runs the IR lowering makes. `tests/test_floats.py`
+    builds sums, runs them there and compares the scores with exact
+    answers: `*` and `/` of two `float`s for some thousands of pairs with
+    the edges of the range among them, 21 fixed numbers on either side,
+    `x *= x`, per-entity targets, the three ways to round, and `int`s and
+    `float`s together. The stand-in follows what is known of Minecraft's
+    scores (32 bits that wrap round, `/=` and `%=` that round down, a
+    division by zero that changes nothing). It is not Minecraft.
+  - Checked by reading: the packs of the two new projects, `floats` and
+    `float_insertion`, against their sources.
+  - How Minecraft writes a decimal number into a macro line was read in the
+    code of Minecraft 1.21.4, the nearest version installed here: a
+    `DecimalFormat` with the pattern `#`, at most 15 decimal places and
+    English number signs. The same Java calls, outside the game, gave `.3`
+    for 300 thousandths, `2` for 2000, and a tail of digits such as
+    `4.068000000000001` for about 14 numbers in 100 above 8, about 4 in 100
+    from 1 to 8 and none below 1. The number read back is never further
+    than 0.0000000005 from the exact one. Not looked at: the code of
+    1.21.1 itself, and whether every reader of a command takes `.3`.
+  - Not done: a way to show a `float` to a player with clean digits. It
+    would take the whole part and three digits as four values, about ten
+    commands for each number. `${round(x)}` is what the pages suggest.
+  - A finding beside the task, not acted on: a selector such as `@r` counts
+    as matching one entity, and a sum of several commands on an `int`
+    per-entity value is written straight onto the selector, so each of its
+    commands may pick another entity. `@r.x = a + b` is the short case. A
+    `float` product or quotient of several commands is worked out on a
+    temporary value and stored with one command, so it names the entity
+    once: `@r.reach = speed * other`. The `int` path is as it was, and so
+    is a `float` sum that adds to such a product afterwards.
+  - The `tail` example's three distances are `float` constants now. They
+    were text. Its pack is unchanged, file for file.
+  - Tests: 2163 pass and 1 is skipped under Python 3.12, 3.13 and 3.14 on
+    Windows, with Ruff and Pyright clean, and the extension's 30 pass. CI
+    has not run it. New: `tests/test_floats.py`,
+    `tests/scoreboard.py`, the error case `floats`, the projects `floats`
+    and `float_insertion`, and tests of the lexer, the parser, the analysis
+    stage, the commands, the IR and the language server.
+  - The language server offers `floor`, `round` and `ceil`, and the grammar
+    of the Visual Studio Code extension knows `float` and numbers with a
+    point. Tried in the real editor on this machine, as before, with a
+    separate profile and a script: a file with `float half = count / 2` and
+    `int whole = speed` showed the warning and the error, the list of
+    completions after `int n = ro` held `floor`, `round` and `ceil` as
+    functions with their headers and `float` as a word, and the text shown
+    at a `float` variable was `float speed`. The colours were not looked at
+    in the editor: the grammar's own tests check them.
+  - Next in milestone 7: the maths functions (7.4), which need a design
+    round with the owner first, since `examples/maths` already declares
+    functions called `abs`, `min`, `max` and `clamp`.
+- The maths functions (task 7.4) were built on 2026-12-13, after the owner's
+  three decisions, which are under "Settled for milestone 7" with what was
+  filled in. None of it is released, and none of it has been run in
+  Minecraft.
+  - Where the work is: on the branch `milestone-7`, made from `main` on
+    2026-12-13, and not committed. Before that the work of 7.2 and 7.3 was
+    in the folder on the branch `target-setting-and-command-completion`.
+    While the design questions for 7.4 were open, the branch was changed in
+    GitHub Desktop, which put all of it into a stash named after that
+    branch. The owner chose to have it brought back onto a new branch. The
+    stash was applied, not dropped, so it is still there as a copy of the
+    work of 7.2 and 7.3 as it was.
+  - Built: `abs`, `min`, `max`, `clamp`, `lerp`, `sqrt`, `sin`, `cos` and
+    `atan2`, called by their bare names. The checker knows how many
+    arguments each takes and of which type, works a call out while building
+    when its arguments are fixed, and has messages for the wrong number of
+    arguments, an argument that is not a number, `sqrt` of a fixed number
+    below zero and a `clamp` whose fixed values are the wrong way round.
+    The checked tree has one new node, `Maths`. The IR has three more
+    operations, which are Minecraft's own: `<`, `>` and `><`.
+  - Checked by running: `tests/test_maths.py` runs every function on the
+    scoreboard stand-in and compares the answer with the true one, for some
+    thousands of numbers each. It checks the limits the documentation
+    gives (0.001, 0.0006, 0.005 of a degree), the round values that have to
+    be exact, the number of commands of each function and of a call, that
+    the stand-in and `maths.py` agree on every answer, and that no step of
+    the four long functions leaves the range of a score. The stand-in now
+    counts the sums that do not fit.
+  - Not checked: nothing was run in Minecraft. The operations `<`, `>` and
+    `><` are in no pack that the owner has run. What stands in for that:
+    the check of raw commands reads every line of a pack that uses all
+    nine functions and accepts it. The command tree only says that the
+    place takes a `minecraft:operation`; the nine operations themselves
+    are a list in `src/beaconmc/targets/1.21.1.toml` that was written by
+    hand in task 9.2, so that is one source and not two.
+  - Tests: 2246 pass and 1 is skipped under Python 3.12, 3.13 and 3.14 on
+    Windows, with Ruff and Pyright clean, and the extension's tests pass.
+    Its grammar did not change. CI has not run any of it.
+    New: `tests/test_maths.py`, the error case `maths_functions`, the
+    project `maths_functions`, and tests of the checker, the IR, the
+    commands and the language server. `tests/test_readable_output.py`
+    knows the first line of a function under `_beacon/built-in/`.
+  - Tried in the real editor on this machine, with a separate profile and a
+    script: a file with a `clamp` the wrong way round, `sqrt(-4.0)` and a
+    name that does not exist showed those three errors, and the list of
+    completions after `float x = s` held the nine functions as functions
+    with their headers.
+  - Two things for later, noticed here. A square such as `dx * dx` is the
+    thirteen commands of any product of two `float`s from the game, so the
+    length of a line, `sqrt(dx * dx + dz * dz)`, is about sixty commands;
+    vectors (7.5) will want a shorter way. And `abs` of a per-entity value
+    is three commands where one would do for `@s`.
+  - Next in milestone 7: vectors (7.5), which need a design round with the
+    owner first.
+- Vectors (task 7.5) were built on 2026-12-13, after the owner's four
+  decisions, which are in the table "The design round for vectors" with
+  what was filled in. None of it is released, and none of it has been run
+  in Minecraft.
+  - Where the work is: on the branch `milestone-7`, with the rest of the
+    milestone, and not committed.
+  - Built: the type `vec3` with its parts, `+`, `-`, `*` and `/`, the
+    functions `dot`, `cross`, `length` and `normalize`, `lerp` on vectors,
+    a `vec3` as a variable, a constant, a parameter, a result and a
+    per-entity value, `${...}` on a `vec3`, and `position`, `yaw`, `pitch`
+    and `direction` after a selector, read and stored. One new instruction
+    of the IR, `ReadData`, and one new row of the capability table, `data`.
+    The language server offers the four names after a selector and `x`,
+    `y`, `z` after a `vec3`, and the grammar colours `vec3`.
+  - Checked by running: `tests/test_vectors.py` runs 78 tests on the
+    scoreboard stand-in, which now also holds where an entity is, runs
+    macro lines with their values written in, and keeps every command that
+    is passed on as text. They compare each sum with the true answer part
+    by part, the functions against the limits the pages give (`length`
+    exact to a thousandth up to 2000.0 and within 8 in 100000 beyond,
+    `normalize` within 0.0006, `direction` within 0.002), the number of
+    commands of each, the order in which calls and stores happen, and the
+    exact text of every form of the `tp` line. Every line the test program
+    lowers to is read by the check of raw commands and accepted.
+  - Not checked: nothing was run in Minecraft. Three things about the game
+    are taken on trust by the stand-in: `data get` with a scale rounds down
+    (the Minecraft Wiki says so), a `data get` that finds no entity leaves 0
+    in the score (not looked up), and a `~` for an angle in `tp` under
+    `at @s` keeps the entity's angle (the Wiki says it is "relative to the
+    execution rotation"). How a walking player is moved by a `tp` with `~`
+    was not tried either. The command check accepts the `data get` and `tp`
+    lines, which shows their shape is right, not what they do.
+  - Tests: 2352 pass and 1 is skipped under Python 3.12, 3.13 and 3.14 on
+    Windows, with Ruff and Pyright clean, and the extension's 30 tests
+    pass, with cases for `vec3` in the grammar. CI has not run any of it.
+    New: `tests/test_vectors.py`, the error case `vectors` with every new
+    message, the projects `vectors` and `positions`, and tests of the IR,
+    the commands, the capability table and the language server. Four
+    examples in section 21 of the guide are built by `tests/test_docs.py`.
+  - Tried in the real editor on this machine, with a separate profile and a
+    script: a file with `here == home` and `@s.direction = UP` showed those
+    two errors, the list after `home.`, `by.` and `@s.position.` was `x`,
+    `y`, `z`, the list after `@s.` held `position`, `yaw`, `pitch` and
+    `direction` beside the file's own `push`, and the text shown at a
+    `vec3` variable was `vec3 here`.
+  - Two things changed on the way. A check that two values would share an
+    objective was written and taken out again: it can only happen with a
+    file beside a folder of the same name, which is a mistake already. And
+    a generated `tp` function now says in its first line which line of the
+    source it is for, since that line is not a command.
+  - One line of `docs/limits.md` that was wrong before this work was
+    corrected: it said the editor does not complete Minecraft's commands,
+    which it has done since task 9.1.5.
+  - Next in milestone 7: the helpers for display entities and the example
+    (7.6), which need a design round with the owner first.
+- The helpers for display entities and the example (task 7.6) were built on
+  2026-12-13, after the owner's four decisions, which are in the table "The
+  design round for display entities and the example" with what was filled
+  in. None of it is released, and none of it has been run in Minecraft.
+  - Where the work is: on the branch `milestone-7`, with the rest of the
+    milestone, and not committed.
+  - Built: `@s.scale` and `@s.translation`, read and stored like
+    `@s.position`, and storing `@s.direction`. Storing a size or an offset
+    is a `data` command with `start_interpolation:0`, and a direction is a
+    `tp ... facing`. No new instruction of the IR: they are lines that
+    lowering writes, as the `tp` of task 7.5 is. Two new build errors, for
+    a part of `direction` and for a sum on it. The language server offers
+    the two new names after a selector.
+  - The example `examples/sway`: a tail of six block displays behind a
+    player that swings in a wave, each segment smaller than the one before
+    and turned to look at it, and sent ahead by three ticks of the player's
+    movement, as the owner asked, to make up for `teleport_duration:2` and
+    the tick the game is behind the player's screen.
+  - Checked by running: `tests/test_vectors.py` has eleven tests more,
+    which check the text of every form of the new lines, what a read gives,
+    and how many commands each takes. The stand-in for the scoreboard now
+    runs `execute as` with one selector, with `@s` standing for it, so that
+    `tests/test_sway.py` can run the example's tick: where each segment is
+    sent and where it looks, for a player who stands, walks and faces
+    another way, that a walking player's tail moves by three ticks of
+    walking, and that a tick runs 570 commands (task 7.6.1). The test
+    project `displays` and the error case `vectors` hold the new lines and
+    messages, and section 22 of the guide is built by `tests/test_docs.py`.
+  - Not checked: nothing was run in Minecraft, so neither the look of the
+    tail nor whether three ticks ahead is the right number. The things
+    taken from the Minecraft Wiki are listed in section 7 of
+    `docs/output.md`. 2376 tests pass and 1 is skipped under Python 3.12,
+    3.13 and 3.14 on Windows, with Ruff and Pyright clean. CI has not run
+    any of it.
+  - Tried in the real editor on this machine, with a separate profile and
+    a script: `@s.direction += home` and `@s.direction.y = 1.0` showed the
+    two new errors, the list after `@s.` held `scale` and `translation`, and
+    the list after `@s.scale.` was `x`, `y`, `z`.
+  - Next in milestone 7: tests, documentation and release (7.7). Before a
+    release the owner may want to run `examples/sway` and the test packs of
+    the milestone in Minecraft.

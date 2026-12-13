@@ -157,8 +157,9 @@ name is declared and completes names and Minecraft commands.
 ## Limits, in short
 
 - Minecraft Java Edition 1.21.1 only.
-- Values in the game are `int` and `bool` only. There are no decimal
-  numbers, and text is fixed when the pack is built.
+- Values in the game are `int`, `float`, `bool` and `vec3` only. A `float`
+  has three decimal places, a `vec3` is three of them, and text is fixed
+  when the pack is built.
 - A function cannot call itself.
 - Beacon checks the Minecraft commands you write against the list of
   commands of 1.21.1, but not every part of them: JSON text and the names of

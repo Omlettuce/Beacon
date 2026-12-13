@@ -1,4 +1,4 @@
-src/main.bcon:12:7: error: expected `int`, `bool`, `string`, `for` or `if` after `const`, not `SEGMENTS`
+src/main.bcon:12:7: error: expected `int`, `float`, `bool`, `string`, `vec3`, `for` or `if` after `const`, not `SEGMENTS`
    12 | const SEGMENTS = 6
       |       ^^^^^^^^
   hint: A constant is written `const int SEGMENTS = 6`.
@@ -28,7 +28,7 @@ src/main.bcon:17:16: error: expected `=` after the name of the constant, not `3`
       |                ^
   hint: The value follows a `=`, as in `const int HALF = 6`.
 
-src/main.bcon:18:7: error: expected `int`, `bool`, `string`, `for` or `if` after `const`, not `void`
+src/main.bcon:18:7: error: expected `int`, `float`, `bool`, `string`, `vec3`, `for` or `if` after `const`, not `void`
    18 | const void NOTHING = 0
       |       ^^^^
   hint: A constant is written `const int SEGMENTS = 6`.
@@ -82,7 +82,7 @@ src/main.bcon:32:25: error: `ALSO_WRONG` is a `bool`, but its value is an `int`
       |                         ^
   hint: A `bool` is `true` or `false`.
 
-src/main.bcon:33:23: error: `+` needs an `int` on both sides, but the right side is a `bool`
+src/main.bcon:33:23: error: `+` needs a number on both sides, but the right side is a `bool`
    33 | const int MIXED = 1 + true
       |                       ^^^^
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import NoReturn
 
+from beaconmc import floats
 from beaconmc.diagnostics import Diagnostics
 from beaconmc.lexer import Token, TokenKind, lex
 from beaconmc.naming import (
@@ -50,6 +51,7 @@ from beaconmc.syntax import (
     EntryKind,
     Expression,
     File,
+    FloatLiteral,
     For,
     FunctionDecl,
     If,
@@ -90,7 +92,13 @@ _TEXT_HINT = (
     "Text exists only while the pack is built, so only a constant can hold it, "
     'as in `const string TAG = "tail"`.'
 )
-_EXAMPLE_VALUES = {"int": "0", "bool": "false", "string": '"tail"'}
+_EXAMPLE_VALUES = {
+    "int": "0",
+    "float": "0.0",
+    "bool": "false",
+    "string": '"tail"',
+    "vec3": "vec3(0.0, 0.0, 0.0)",
+}
 _LATER_HINT = "This word is kept for a later version of Beacon."
 _JSON_HINT = (
     "A JSON file is written `json predicate is_sneaking { ... }`: the datapack folder "
@@ -110,6 +118,11 @@ _OUTSIDE_HINT = (
     "If it belongs to the function above, check that a `}` does not end that function too early."
 )
 _PARAMETER_HINT = "A parameter is written with its type first, as in `int speed`."
+_BOOL_HINT = "To turn a number into a yes or no, compare it, as in `x != 0`."
+_ROUND_HINT = (
+    "To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` "
+    "goes to the nearest whole number and `ceil(x)` rounds up."
+)
 
 
 class _ParseError(Exception):
@@ -139,6 +152,11 @@ def _shown(text: str) -> str:
     return text if len(text) <= 40 else text[:37] + "..."
 
 
+def _a_type(word: str) -> str:
+    """A type with its article: "an `int`", "a `bool`"."""
+    return f"{'an' if word == 'int' else 'a'} `{word}`"
+
+
 def _error_hint(token: Token, *, inserted: bool) -> str | None:
     """What to say about a piece of text that is not Beacon code.
 
@@ -149,7 +167,10 @@ def _error_hint(token: Token, *, inserted: bool) -> str | None:
     text = token.text
     if text[0].isdigit():
         if "." in text:
-            return "Beacon has whole numbers only. Decimal numbers are planned for a later version."
+            return (
+                "A number with a decimal point is digits, one point and digits again, "
+                "as in `0.5`. Nothing follows it."
+            )
         return "A name starts with a letter."
     if text[0] in "&|":
         return "Write `&&` for and, `||` for or."
@@ -243,8 +264,31 @@ class _Parser:
                 message = f"{expected}, but {self._ends}"
             case _:
                 message = f"{expected}, not `{_shown(token.text)}`"
-        found = _error_hint(token, inserted=self._inserted)
+        found = _error_hint(token, inserted=self._inserted) or self._half_a_number()
         self._diagnostics.error(message, token.span, found or hint)
+
+    def _half_a_number(self) -> str | None:
+        """What to say about a point with digits on one side only: `.5` or `5.`."""
+        token = self._token
+        if token.kind is not TokenKind.DOT:
+            return None
+        before = self._tokens[self._pos - 1] if self._pos > 0 else None
+        after = self._peek()
+        if after.kind is TokenKind.NUMBER and after.span.start == token.span.end:
+            wrong, right = f".{after.text}", f"0.{after.text}"
+        elif (
+            before is not None
+            and before.kind is TokenKind.NUMBER
+            and before.span.end == token.span.start
+            and "." not in before.text
+        ):
+            wrong, right = f"{before.text}.", f"{before.text}.0"
+        else:
+            return None
+        return (
+            "A number with a decimal point has a digit on both sides of the point: "
+            f"write `{right}`, not `{wrong}`."
+        )
 
     def _fail(self, expected: str, hint: str | None = None) -> NoReturn:
         self._report_unexpected(expected, hint)
@@ -440,7 +484,7 @@ class _Parser:
     def _top_item(self) -> TopItem | None:
         token = self._token
         match token:
-            case Token(TokenKind.KEYWORD, "void" | "int" | "bool" | "string"):
+            case Token(TokenKind.KEYWORD, word) if word == "void" or word in TYPE_WORDS:
                 return self._function_or_variable()
             case Token(TokenKind.KEYWORD, "entity"):
                 return self._entity_value()
@@ -560,7 +604,10 @@ class _Parser:
         token = self._token
         if not self._at_keyword(*TYPE_WORDS):
             if token.kind is TokenKind.NAME:
-                self._fail("expected the type of the parameter, `int` or `bool`", _PARAMETER_HINT)
+                self._fail(
+                    "expected the type of the parameter: `int`, `float`, `bool` or `vec3`",
+                    _PARAMETER_HINT,
+                )
             self._fail("expected a parameter, or `)`", _PARAMETER_HINT)
         self._advance()
         self._no_text(
@@ -588,10 +635,16 @@ class _Parser:
         token = self._token
         if not self._at_keyword(*TYPE_WORDS):
             self._fail(
-                "expected `int`, `bool`, `string`, `for` or `if` after `const`", _CONSTANT_HINT
+                "expected `int`, `float`, `bool`, `string`, `vec3`, `for` or `if` after `const`",
+                _CONSTANT_HINT,
             )
         self._advance()
-        example = {"int": "6", "bool": "true"}.get(token.text, '"tail"')
+        example = {
+            "int": "6",
+            "float": "0.5",
+            "bool": "true",
+            "vec3": "vec3(0.0, 1.0, 0.0)",
+        }.get(token.text, '"tail"')
         name = self._name("a constant", f"`const {token.text}`", _CONSTANT_HINT)
         self._check_value_name(name, "a constant")
         if not self._at_operator("="):
@@ -616,7 +669,7 @@ class _Parser:
         token = self._token
         if not self._at_keyword(*TYPE_WORDS):
             self._fail(
-                "expected `int` or `bool` after `entity`",
+                "expected `int`, `float`, `bool` or `vec3` after `entity`",
                 "A per-entity value is written `entity int cooldown`.",
             )
         self._advance()
@@ -751,7 +804,7 @@ class _Parser:
 
     def _keyword_statement(self, token: Token) -> Statement:
         match token.text:
-            case "int" | "bool" | "string":
+            case word if word in TYPE_WORDS:
                 local = self._local()
                 self._end_statement()
                 return local
@@ -863,8 +916,16 @@ class _Parser:
             self._no_text(
                 first,
                 "the constant that counts the steps of a `const for` cannot be a `string`",
-                "It is an `int` or a `bool`, as in `const for (int i = 0; i < 4; i += 1)`.",
+                "It is an `int`, a `float` or a `bool`, as in "
+                "`const for (int i = 0; i < 4; i += 1)`.",
             )
+            if first.text == "vec3":
+                self._diagnostics.error(
+                    "the constant that counts the steps of a `const for` cannot be a `vec3`",
+                    first.span,
+                    "Count with a number, and make the vector from it in the body, as in "
+                    "`const for (int i = 0; i < 4; i += 1)` and `vec3(i, 0.0, 0.0)`.",
+                )
         else:
             self._no_text(first, "a variable cannot be a `string`")
         start = _EXAMPLE_VALUES[first.text]
@@ -1195,7 +1256,9 @@ class _Parser:
             return Unary("-", operand, token.span.to(operand.span))
         return self._primary()
 
-    def _number(self, token: Token, *, negative: bool, span: Span) -> IntLiteral:
+    def _number(self, token: Token, *, negative: bool, span: Span) -> IntLiteral | FloatLiteral:
+        if "." in token.text:
+            return self._decimal_number(token, negative=negative, span=span)
         value = int(token.text)
         if value > (INT_MAX + 1 if negative else INT_MAX):
             self._error(
@@ -1204,6 +1267,20 @@ class _Parser:
                 "An `int` holds whole numbers from -2147483648 to 2147483647.",
             )
         return IntLiteral(-value if negative else value, span)
+
+    def _decimal_number(self, token: Token, *, negative: bool, span: Span) -> FloatLiteral:
+        """A number written with a decimal point, as its number of thousandths."""
+        value = floats.thousandths(token.text)
+        if value is None:
+            close = floats.nearest(token.text)
+            self._error(
+                f"a `float` keeps {floats.PLACES} decimal places, and this number has more",
+                span,
+                f"The nearest it can hold is `{floats.written(-close if negative else close)}`.",
+            )
+        if value > (INT_MAX + 1 if negative else INT_MAX):
+            self._error("this number is too big for a `float`", span, floats.RANGE_HINT)
+        return FloatLiteral(-value if negative else value, span)
 
     def _primary(self) -> Expression:
         token = self._token
@@ -1241,6 +1318,21 @@ class _Parser:
             case TokenKind.KEYWORD if token.text in ("true", "false"):
                 self._advance()
                 return BoolLiteral(token.text == "true", token.span)
+            case TokenKind.KEYWORD if token.text in ("float", "vec3") and (
+                self._peek().kind is TokenKind.LPAREN
+            ):
+                # `float(n)` and `vec3(x, y, z)` read as calls. They are built
+                # in, like `floor(x)`.
+                self._advance()
+                return self._call(Name((token.text,), token.span))
+            case TokenKind.KEYWORD if token.text in ("int", "bool") and (
+                self._peek().kind is TokenKind.LPAREN
+            ):
+                self._error(
+                    f"`{token.text}(...)` does not turn a value into {_a_type(token.text)}",
+                    token.span,
+                    _ROUND_HINT if token.text == "int" else _BOOL_HINT,
+                )
             case TokenKind.KEYWORD if token.text in TEST_WORDS:
                 self._error(
                     "a Minecraft test must be inside parentheses",
