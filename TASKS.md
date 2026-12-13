@@ -324,6 +324,7 @@ in `PLAN.md`.
 - [ ] **6.2 Design how add-on modules plug into the compiler** (owner) (needs 5.7, 6.1)
   - [ ] 6.2.1 How a module is switched on in `beacon.toml`
   - [ ] 6.2.2 What a module may add: resource types, checks, new `on` events
+  - [ ] 6.2.3 Confirm the way in which the beacon pack folder is set up, regarding `beacon init` or another setup method 
 - [ ] **6.3 Module loading in the compiler** (needs 6.2)
 - [ ] **6.4 Origins resource types: powers, origins, layers** (needs 6.1, 6.3)
 - [ ] **6.5 Typed powers** (needs 6.4)
