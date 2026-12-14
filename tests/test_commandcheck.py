@@ -552,6 +552,136 @@ def test_a_value_from_the_game_is_never_a_fixed_word() -> None:
     )
 
 
+# --- the values of a command ------------------------------------------------------
+
+
+def taken(command: str) -> list[tuple[str, str | None, str]]:
+    """Each value of a command as the reading that fits takes it: its text, how
+    the list of commands names it, and the command it is part of."""
+    found = CHECKER.arguments(command)
+    assert found is not None
+    return [(command[item.start : item.end], item.node.parser, item.command) for item in found]
+
+
+def test_the_values_of_a_command_are_found_in_order() -> None:
+    assert taken('tellraw @a {"text":"a b"}') == [
+        ("@a", "minecraft:entity", "tellraw"),
+        ('{"text":"a b"}', "minecraft:component", "tellraw"),
+    ]
+    # After `run`, a value is part of the command that follows.
+    assert taken(f'execute as @e[tag=t_{UNKNOWN}] run title @s actionbar "hi"') == [
+        (f"@e[tag=t_{UNKNOWN}]", "minecraft:entity", "execute"),
+        ("@s", "minecraft:entity", "title"),
+        ('"hi"', "minecraft:component", "title"),
+    ]
+    assert taken("say hi") == [("hi", "minecraft:message", "say")]
+    assert taken("reload") == []
+
+
+def test_no_values_are_found_in_a_command_that_does_not_fit() -> None:
+    assert CHECKER.arguments("tellraw @a") is None
+    assert CHECKER.arguments("") is None
+    # The command of a mod is not read.
+    assert CHECKER.arguments("give @s stone") is None
+    assert CHECKER.arguments("execute as @a run give @s stone") is None
+
+
+# --- Minecraft 1.20.1 -----------------------------------------------------------
+
+OLDER = CommandChecker(load_target("1.20.1"))
+
+
+def older_problem(command: str) -> tuple[str, str, str | None]:
+    """What is wrong with a command in 1.20.1: the message, the part it points at, the hint."""
+    found = OLDER.check(command)
+    assert found is not None, f"nothing was found wrong with `{command}`"
+    return found.message, command[found.start : found.end], found.hint
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "particle dust 1 0 0 1 ~ ~ ~",
+        "particle minecraft:dust 1.0 0.5 .25 2 ~ ~1 ~ 0 0 0 0 10 force @a",
+        "particle dust_color_transition 1 0 0 1.5 0 0 1 ~ ~ ~",
+        "particle block stone[facing=north] ~ ~ ~",
+        "particle falling_dust minecraft:sand ~ ~ ~ 0.5 0 0.5 0 20",
+        """particle item diamond_sword{display:{Name:'"a b"'}} ~ ~ ~ 0 0 0 0.1 5""",
+        "particle vibration 1.5 64 -3 20 ~ ~ ~",
+        "particle sculk_charge 0.5 ~ ~ ~",
+        "particle shriek 10 ~ ~ ~",
+        "particle flame ~ ~1 ~ 0 0 0 0.01 5",
+        "return 1",
+        "execute if score @s a matches 1 run return 0",
+        "kill @e[type=zombie,sort=nearest,limit=1]",
+    ],
+)
+def test_a_command_minecraft_1_20_1_accepts(command: str) -> None:
+    assert OLDER.check(command) is None
+
+
+@pytest.mark.parametrize(
+    ("command", "message", "at"),
+    [
+        (
+            "particle dust{color:[1,0,0],scale:1} ~ ~ ~",
+            "Minecraft 1.20.1 does not read the options of a particle in braces",
+            "{color:[1,0,0],scale:1}",
+        ),
+        (
+            "particle dust ~ ~ ~",
+            "expected a number for `dust`, but found `~`",
+            "~",
+        ),
+        ("particle dust 1 0 0", "`dust` needs four numbers after its name", ""),
+        (
+            "particle vibration 1 2 3 1.5 ~ ~ ~",
+            "expected a whole number for `vibration`, but found `1.5`",
+            "1.5",
+        ),
+        ("random value 1..6", "Minecraft 1.20.1 has no command `random`", "random"),
+        ("return run say hi", "expected a whole number for `<value>`, but found `run`", "run"),
+        ("kill @n", "`@n` is not a selector", "@n"),
+        (
+            "function demo:f with storage demo:_beacon macro",
+            "`with storage demo:_beacon macro` is more than this command takes",
+            "with storage demo:_beacon macro",
+        ),
+    ],
+)
+def test_a_command_minecraft_1_20_1_refuses(command: str, message: str, at: str) -> None:
+    assert older_problem(command)[:2] == (message, at)
+
+
+def test_the_hint_for_a_particle_shows_how_1_20_1_reads_options() -> None:
+    assert older_problem("particle dust 1 0 0")[2] == (
+        "In Minecraft 1.20.1 the options of a particle follow its name as separate words: "
+        "`particle dust 1.0 0.0 0.0 1.0 ~ ~ ~` for red `dust` of size 1."
+    )
+    assert older_problem("particle vibration 1 2 3 1.5 ~ ~ ~")[2] == (
+        "`vibration` takes three numbers and a whole number after its name."
+    )
+
+
+def test_1_21_1_reads_the_options_of_a_particle_in_braces() -> None:
+    assert CHECKER.check("particle dust{color:[1,0,0],scale:1} ~ ~ ~") is None
+    assert CHECKER.check("particle dust 1 0 0 1 ~ ~ ~") is not None
+
+
+def test_after_the_options_of_a_particle_its_position_is_offered() -> None:
+    offered = OLDER.suggest("particle dust 1 0 0 1 ")
+    assert [suggestion.text for suggestion in offered] == ["~ ~ ~", "^ ^ ^"]
+    assert OLDER.suggest("particle dust 1 0 ") == []
+
+
+def test_the_editor_offers_the_commands_of_the_target() -> None:
+    def commands(checker: CommandChecker) -> set[str]:
+        return {suggestion.text for suggestion in checker.suggest("")}
+
+    assert "random" in commands(CHECKER)
+    assert "random" not in commands(OLDER)
+
+
 # --- a version without a list of commands ------------------------------------
 
 

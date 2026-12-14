@@ -1,0 +1,9 @@
+src/main.bcon:10:1: error: Minecraft 1.20.1 does not have macro functions
+   10 | void report() {
+      | ^^^^^^^^^^^^^
+  hint: Beacon needs this for inserting a value from the game with `${...}` anywhere but in the words of text, and it came with Minecraft 1.20.2. Build for that version or a newer one.
+
+src/main.bcon:16:1: error: Minecraft 1.20.1 does not have the `random` command
+   16 | void roll() {
+      | ^^^^^^^^^^^
+  hint: Beacon needs this for `random(low, high)`, and it came with Minecraft 1.20.2. Build for that version or a newer one.

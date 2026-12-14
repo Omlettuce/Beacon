@@ -2,7 +2,8 @@
 
 This is the working definition of the Beacon language as of version 0.3,
 which targets Minecraft Java Edition 1.21.1. It records what was agreed in
-milestones 1, 5 and 7.
+milestones 1, 5 and 7. A pack can also be built for 1.20.1, which cannot
+have everything here; item 221 of the last section says what.
 
 To learn the language, start with [getting started](getting-started.md) and
 [the guide](guide.md). This page is the exact definition they are built on.
@@ -278,6 +279,11 @@ text.
   `/say ${SEGMENTS - 1} of ${SEGMENTS}` builds as `say 5 of 6`. Text is
   always pasted in while building: with `const string TAG = "tail"`, the
   line `/tag @s add ${TAG}_owner` builds as `tag @s add tail_owner`.
+- Minecraft 1.20.1 has no macro functions. For it, a value from the game
+  can only stand in the words of the text that `tellraw`, `title` or
+  `bossbar` shows, and only an `int` or a `bool`, which the text shows as
+  the score that holds it. Anywhere else it is a build error (items 225 to
+  229 of section 10).
 
 **Inserting a `float`.** A `float` goes into the command as a real decimal
 number, so it can stand where Minecraft takes one: a coordinate, a distance,
@@ -402,8 +408,9 @@ src/main.bcon:2:6: error: Minecraft 1.21.1 has no command `scorebord`
   hint: Did you mean `scoreboard`?
 ```
 
-**What it is read against.** The list of commands of Minecraft 1.21.1, with
-what each one takes, word by word. It is the list the game's own data
+**What it is read against.** The list of commands of the Minecraft version
+the pack is built for, 1.21.1 unless `target` names another, with what each
+one takes, word by word. It is the list the game's own data
 generator writes, and it comes with Beacon. Nothing is asked of a running
 game.
 
@@ -2269,8 +2276,10 @@ Items 94 to 99 are about the Minecraft version a pack is built for. That
     1.21.1, and no raw command is read (item 88).
 98. A pack that needs something the target version does not have is not
     built. Each such thing is reported once, at the first function that
-    needs it, with the first version that has it. With the data of 1.21.1
-    alone this cannot happen yet.
+    needs it, with the first version that has it. Since 1.20.1 came, a
+    pack for it that inserts a value from the game outside text, or uses
+    `random`, meets this (item 221). In a command, the `${...}` is reported
+    instead (item 229).
 99. In the editor, a project is checked and completed for the version its
     `target` names, and a file outside a project for 1.21.1.
 
@@ -2647,6 +2656,61 @@ such a value is a build error.
      another `random`. The message says that it draws its number while the
      game runs. A `const for` copies a `random` like any other line, so each
      copy draws in the game.
+
+Items 221 to 224 are about Minecraft 1.20.1, which was added on 2026-12-15
+at the owner's request, "Add 1.20.1 compatibility". The choices were made
+while it was built and were not put to the owner one by one.
+
+221. A pack for 1.20.1 cannot have a value from the game in `${...}`, other
+     than in text (item 225), nor `random(low, high)`: 1.20.1 has neither
+     macro functions nor the `random` command, which both came with 1.20.2.
+     Item 98 reports them. A `${...}` that holds a constant or text works,
+     since it is written in while building.
+222. Everything else builds for 1.20.1 as it does for 1.21.1, apart from
+     leaving a block early, which 1.20.1 has to write without `return run`
+     (section 8 of `docs/output.md`). The program does the same.
+223. A `json` declaration names its folder as 1.21 does for every target,
+     and a pack for 1.20.1 puts the file into the folder 1.20.1 reads, such
+     as `predicates` for `json predicate`. A folder written with the name
+     1.20.1 reads, such as `json predicates`, also works for 1.20.1, but is
+     warned about for 1.21.1.
+224. Raw commands in a pack for 1.20.1 are read against the commands of
+     1.20.1. The options of a particle follow its name as separate words,
+     as 1.20.1 reads them, and their number and whether each is a number
+     is checked.
+
+Item 225 was the owner's choice on 2026-12-15, over keeping such a value a
+build error. Items 226 to 229 are the details, which were chosen while it
+was built and were not put to the owner one by one.
+
+225. In a pack for 1.20.1, a value from the game in the words of the text
+     that `tellraw`, `title` or `bossbar` shows is written as the score that
+     holds it, `{"score":{"name":"#main:kills","objective":"mypack.vars"}}`,
+     which the game fills in when the command runs. Other commands that
+     take text, such as `team modify` and `scoreboard objectives`, keep
+     their text as it is, so a value cannot stand in them.
+226. The words of text are a string where text goes, the value of
+     `"text"`, and the items of `"extra"` and of `"with"`. A string becomes
+     a list of its pieces, or its pieces take its place in the list it is
+     in. An object keeps its style, has `""` for its text, and has the
+     pieces first in its `"extra"`. Each item of `"with"` stays one piece of
+     text, since each is one argument of the `translate`. The JSON of text
+     Beacon takes apart is written again without spaces. A value anywhere
+     else in text, such as in `"color"`, in a `"hoverEvent"` or in a
+     `"selector"`, is a build error, and so is a value in text that Beacon
+     cannot read as JSON.
+227. Only an `int` or a `bool` can be shown so. A `bool` shows 1 or 0, as
+     the macro line of 1.21.1 does. A `float` or a `vec3` is a build error,
+     since a score holds the number of thousandths; the hint names
+     `round(...)`.
+228. A value that is worked out first goes into a temporary score, as for
+     a macro line. A per-entity value is copied into one that is set to 0
+     first, so that an entity with no score, or none at all, shows 0, as
+     1.21.1 does, and not nothing.
+229. In a command, a value from the game that 1.20.1 cannot have is
+     reported at its `${...}`, with what can be done. In the header of a
+     block, a test, a selector or the move of a loop, it is reported as
+     item 98 says, at the first function that needs a macro line.
 
 Two points that were open after milestone 3 were decided by the owner on
 2026-12-08, and are no longer part of this list:

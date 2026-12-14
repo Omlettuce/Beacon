@@ -13,7 +13,8 @@ brackets and quotes must close, and it ends at the next space outside them.
 Nothing is reported unless Minecraft is known to refuse it.
 
 What differs between versions is not written here. The tree, the letters and
-tests of a selector, and the values that are one of a fixed list of words
+tests of a selector, the values that are one of a fixed list of words, and
+the options of each particle in a version that reads them as separate words
 all come from the target's data.
 
 The same walk answers an editor: `CommandChecker.suggest` takes the start of
@@ -119,6 +120,16 @@ _SEVERAL = {
 }
 _COUNT_WORDS = {1: "one", 2: "two"}
 
+# The options of a particle in a version that reads them as separate words,
+# in words: what one is called, and what several are called.
+_OPTION_WORDS = {
+    "decimal": ("a number", "numbers"),
+    "integer": ("a whole number", "whole numbers"),
+    "block": ("a block", "blocks"),
+    "item": ("an item", "items"),
+}
+_COUNTED = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven"}
+
 # Values that end at the next space, whatever is in them.
 _ONE_WORD = frozenset(
     {
@@ -205,6 +216,18 @@ class Suggestion:
     kind: str
     detail: str | None = None
     """A few words about it, when there is something to say."""
+
+
+@dataclass(frozen=True)
+class Argument:
+    """A value in a command, as the reading of the command that fits takes it."""
+
+    node: Node
+    start: int
+    end: int
+    command: str
+    """The name of the command the value is part of: `tellraw` in
+    `execute as @a run tellraw @s "hi"`."""
 
 
 # What each selector stands for. A version says which letters it has.
@@ -561,12 +584,18 @@ class CommandChecker:
         }
         for parser in _RESOURCES:
             self._checks[parser] = self._resource
+        if target.particles is not None:
+            self._checks["minecraft:particle"] = self._particle
         for parser, _ in target.words:
             self._checks[parser] = self._word
 
     @property
     def version(self) -> str:
         return self._target.version
+
+    @property
+    def target(self) -> Target:
+        return self._target
 
     def check(self, text: str) -> Problem | None:
         """What is wrong with a command, given without its slash, or `None`.
@@ -580,6 +609,15 @@ class CommandChecker:
         if run.next(self._root, 0, 0):
             return None
         return run.worst
+
+    def arguments(self, text: str) -> list[Argument] | None:
+        """The values of a command, in order, as the reading that fits all of it
+        takes them. `None` when no reading fits, and for the command of a mod,
+        which is not read."""
+        run = _Run(self, text)
+        if not text.strip() or not run.next(self._root, 0, 0) or run.mod:
+            return None
+        return sorted(run.taken, key=lambda argument: argument.start)
 
     # --- what the tree says, in words ----------------------------------------
 
@@ -658,7 +696,7 @@ class CommandChecker:
     # --- measuring a value ----------------------------------------------------
 
     def kind(self, node: Node, text: str, start: int) -> str:
-        """How a value is measured: `rest`, `several`, `word` or `balanced`."""
+        """How a value is measured: `rest`, `several`, `word`, `particle` or `balanced`."""
         parser = node.parser or ""
         opening = text[start : start + 1]
         if parser == "minecraft:message":
@@ -676,6 +714,8 @@ class CommandChecker:
             return "balanced" if opening == "@" or (opening and opening in _QUOTES) else "word"
         if parser in _SELECTOR_KINDS:
             return "balanced" if opening == "@" else "word"
+        if parser == "minecraft:particle" and self._target.particles is not None:
+            return "particle"
         return "balanced"
 
     def validate(self, node: Node, value: str, start: int) -> Problem | None:
@@ -865,6 +905,41 @@ class CommandChecker:
                     )
         return None
 
+    def _particle(self, node: Node, value: str, start: int) -> Problem | None:
+        """A particle and its options, in a version that reads the options as words."""
+        end = _word_end(value, 0)
+        name = value[:end]
+        brace = min((name.find(mark) for mark in "{[" if mark in name), default=-1)
+        if brace >= 0:
+            return Problem(
+                f"Minecraft {self.version} does not read the options of a particle in braces",
+                start + brace,
+                start + end,
+                f"Until 1.20.5 they follow the name as separate words: {_PARTICLE_EXAMPLE}.",
+            )
+        options = self._target.particle_options(name)
+        for option in options:
+            if end >= len(value):
+                return Problem(
+                    f"`{name}` needs {_options_in_words(options)} after its name",
+                    start + len(value),
+                    start + len(value),
+                    f"In Minecraft {self.version} the options of a particle follow its name "
+                    f"as separate words: {_PARTICLE_EXAMPLE}.",
+                )
+            at = end + 1
+            end = _option_end(value, at, option)
+            piece = value[at:end]
+            pattern = _INT if option == "integer" else _NUMBER
+            if option in ("decimal", "integer") and pattern.fullmatch(piece) is None:
+                return Problem(
+                    f"expected {_OPTION_WORDS[option][0]} for `{name}`, but found `{piece}`",
+                    start + at,
+                    start + end,
+                    f"`{name}` takes {_options_in_words(options)} after its name.",
+                )
+        return None
+
     def _nbt(self, node: Node, value: str, start: int) -> Problem | None:
         if node.parser == "minecraft:nbt_compound_tag" and not value.startswith("{"):
             return Problem(
@@ -973,6 +1048,51 @@ class CommandChecker:
         return None
 
 
+_PARTICLE_EXAMPLE = "`particle dust 1.0 0.0 0.0 1.0 ~ ~ ~` for red `dust` of size 1"
+
+
+def _options_in_words(options: Sequence[str]) -> str:
+    """The options of a particle as a sentence names them: `three numbers and a whole number`."""
+    groups: list[tuple[str, int]] = []
+    for option in options:
+        if groups and groups[-1][0] == option:
+            groups[-1] = (option, groups[-1][1] + 1)
+        else:
+            groups.append((option, 1))
+    named = [
+        _OPTION_WORDS[option][0] if count == 1 else f"{_COUNTED[count]} {_OPTION_WORDS[option][1]}"
+        for option, count in groups
+    ]
+    return named[0] if len(named) == 1 else f"{', '.join(named[:-1])} and {named[-1]}"
+
+
+def _option_end(text: str, start: int, option: str) -> int:
+    """Where an option of a particle that starts at `start` ends.
+
+    A number ends at the next space. A block or an item can have brackets,
+    braces and quotes, and ends at the next space outside them; they are
+    known to close, since the whole value was measured so.
+    """
+    if option in ("decimal", "integer"):
+        return _word_end(text, start)
+    depth = 0
+    at = start
+    while at < len(text):
+        char = text[at]
+        if char in _QUOTES:
+            close = _closing_quote(text, at)
+            at = len(text) if close is None else close + 1
+            continue
+        if char in "[{":
+            depth += 1
+        elif char in "]}":
+            depth -= 1
+        elif char == " " and depth <= 0:
+            break
+        at += 1
+    return at
+
+
 def _split_words(value: str) -> list[tuple[int, str]]:
     """The pieces of a value that has spaces in it, each with where it starts."""
     pieces: list[tuple[int, str]] = []
@@ -1019,6 +1139,10 @@ class _Run:
         self._root = checker._root  # pyright: ignore[reportPrivateUsage]
         self.worst: Problem | None = None
         self._rank = (-1, False, -1)
+        self.taken: list[Argument] = []
+        """The values of the reading that fits, once one does, last first."""
+        self.mod = False
+        """Whether the command is one of a mod, which is not read."""
 
     def _note(self, problem: Problem, *, left_over: bool = False) -> None:
         """Keep a problem if it is further along than the one kept so far.
@@ -1075,6 +1199,7 @@ class _Run:
         end = _word_end(text, start)
         word = text[start:end]
         if node is self._root and checker.is_mod_command(word):
+            self.mod = True
             return True
         literal = node.children.get(word)
         if literal is not None and literal.literal:
@@ -1123,6 +1248,8 @@ class _Run:
                 )
                 continue
             if self._after(argument, stop, begin):
+                name = text[begin : _word_end(text, begin)]
+                self.taken.append(Argument(argument, start, stop, name))
                 return True
         return False
 
@@ -1153,6 +1280,21 @@ class _Run:
                 if end == len(text):
                     break
                 end = _word_end(text, end + 1)
+            return end
+        if kind == "particle":
+            # The name, then as many options as the version says the particle has.
+            end = _word_end(text, start)
+            target = self._checker._target  # pyright: ignore[reportPrivateUsage]
+            for option in target.particle_options(text[start:end]):
+                if end == len(text):
+                    break
+                if option in ("block", "item"):
+                    stop = self._balanced(end + 1)
+                    if stop is None:
+                        return None
+                    end = stop
+                else:
+                    end = _word_end(text, end + 1)
             return end
         return self._balanced(start)
 

@@ -1,0 +1,37 @@
+# Built for Minecraft 1.20.1, which has no macro functions. A value from the
+# game in the words of text that `tellraw`, `title` or `bossbar` shows becomes
+# the score that holds it, which the game fills in when the command runs. The
+# project `insertion` shows the macro lines 1.21.1 gets instead.
+
+int kills = 0
+bool ready = true
+entity int lives
+
+int bonus() {
+    kills += 1
+    return kills * 2
+}
+
+# A string becomes a list of its pieces. An object keeps its style and gets
+# the pieces first in its `extra`, where they take that style.
+void report() {
+    /tellraw @a "Kills: ${kills}"
+    /title @a actionbar {"text":"${kills} kills","color":"red","extra":[{"text":"!"}]}
+    /bossbar set older:kills name ["Ready: ", {"text":"${ready}","bold":true}]
+    /tellraw @a {"translate":"%s of %s","with":["${kills}", "${kills + 10}"]}
+}
+
+# The score of an entity is copied first, so that one with no score shows 0.
+void each() {
+    as @a {
+        /tellraw @s {"text":"Lives: ${@s.lives}"}
+    }
+    /execute as @a run tellraw @s ["Bonus: ${bonus()}, kills: ${kills}"]
+}
+
+# What is known while building is written in as it is.
+const int MOST = 5
+
+void known() {
+    /tellraw @a "At most ${MOST}"
+}

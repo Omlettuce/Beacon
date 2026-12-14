@@ -52,7 +52,7 @@ used_for = "`return`, `break` and `continue`"
 [macros]
 since = "1.20.2"
 what = "macro functions"
-used_for = "inserting a value from the game with `${...}`"
+used_for = "inserting a value from the game with `${...}` anywhere but in the words of text"
 
 # 23w31a: `random` was added. The page "Commands/random" was read on
 # 2026-12-14.

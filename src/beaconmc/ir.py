@@ -243,6 +243,18 @@ class ScoreCommand:
 
 
 @dataclass(frozen=True)
+class ScoreText:
+    """A command whose text shows scores, for a version without macro functions.
+
+    Each score is written where it goes as JSON text that shows it, which
+    the game fills in when the command runs:
+    `{"score":{"name":"#main:kills","objective":"mypack.vars"}}`.
+    """
+
+    parts: tuple[str | Slot, ...]
+
+
+@dataclass(frozen=True)
 class StoreCondition:
     """Store 1 when a condition holds and 0 when it does not."""
 
@@ -322,6 +334,7 @@ type Instruction = (
     | StoreResult
     | Random
     | ScoreCommand
+    | ScoreText
     | StoreCondition
     | Execute
     | Call
@@ -437,6 +450,11 @@ def show(instruction: Instruction) -> str:
             return f"{_show_operand(target)} = random {low}..{high}"
         case ScoreCommand(before, score, after):
             return f"raw {_show_text(before)}<{_show_operand(score)}>{after}"
+        case ScoreText(parts):
+            shown = (
+                part if isinstance(part, str) else f"<{_show_operand(part)}>" for part in parts
+            )
+            return f"text {''.join(shown)}"
         case StoreCondition(target, condition):
             return f"{_show_operand(target)} = {_show_condition(condition)}"
         case Execute(parts, run):
@@ -533,6 +551,10 @@ def operands(instruction: Instruction) -> Iterator[Operand]:
                     yield from _condition_operands(part)
         case StoreMacroArgument(source=source) | ScoreCommand(score=source):
             yield source
+        case ScoreText(parts=parts):
+            for part in parts:
+                if isinstance(part, Slot):
+                    yield part
         case _:
             pass
 
@@ -553,6 +575,8 @@ def texts(instruction: Instruction) -> Iterator[Text]:
     match instruction:
         case RawCommand(text=text):
             yield text
+        case ScoreText(parts=parts):
+            yield "".join(part for part in parts if isinstance(part, str))
         case MacroCommand(parts=parts):
             yield Template(parts)
         case ReadData(selector=selector):
@@ -748,6 +772,12 @@ def _check_instruction(
         case RawCommand(text=text):
             if not text.strip() or "\n" in text:
                 yield f"`{shown}`: a command must be one line that is not empty"
+        case ScoreText(parts=parts):
+            text = "".join(part for part in parts if isinstance(part, str))
+            if not text.strip() or "\n" in text:
+                yield f"`{shown}`: a command must be one line that is not empty"
+            if not any(isinstance(part, Slot) for part in parts):
+                yield f"`{shown}`: text that shows scores must show at least one"
         case AddObjective() | DefineConstant():
             pass
 

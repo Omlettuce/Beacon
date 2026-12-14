@@ -70,12 +70,11 @@ The version the pack is built for is [`target` in `beacon.toml`](#beacontoml).
 `--target` builds for another one this once, whatever the file says:
 
 ```
-beaconmc build my_pack --target 1.21.1
+beaconmc build my_pack --target 1.20.1
 ```
 
-Beacon can build for Minecraft 1.21.1 only so far, so for now there is
-nothing to choose. A version it has no data for is refused, with the
-versions it has.
+Beacon can build for Minecraft 1.21.1 and 1.20.1. A version it has no data
+for is refused, with the versions it has.
 
 ### `beaconmc watch`
 
@@ -216,16 +215,28 @@ or `data/`.
 
 **`target`** is the Minecraft version the pack is for, written in full and
 in quotes: `"1.21.1"`, not `1.21`. It decides the pack format in
-`pack.mcmeta`, the names of the folders in the pack, and the list of
-commands that the build and the editor read a command against. There is no
-`pack.mcmeta` to write by hand: the build makes it from this setting and
-`description`.
+`pack.mcmeta`, the names of the folders in the pack, the list of commands
+that the build and the editor read a command against, and how some parts of
+the language are written as commands. There is no `pack.mcmeta` to write by
+hand: the build makes it from this setting and `description`.
 
-Beacon has the data of one version so far, 1.21.1, so that is the only value
-it takes, and what a project gets when the line is left out. `beaconmc init`
-writes the line, so that a project keeps the version it was written for when
-Beacon learns others. Minecraft 1.21 has the same pack format as 1.21.1,
-which is 48.
+Beacon has the data of two versions so far:
+
+| `target` | Pack format | Folders | What it cannot build |
+|---|---|---|---|
+| `"1.21.1"` | 48 | `function`, `tags/function`, `predicate` and so on | |
+| `"1.20.1"` | 15 | `functions`, `tags/functions`, `predicates` and so on | A value from the game in `${...}`, except in the text of `tellraw`, `title` and `bossbar`; and `random(low, high)` |
+
+A project that leaves the line out gets 1.21.1. `beaconmc init` writes the
+line, so that a project keeps the version it was written for when Beacon
+learns others. Minecraft 1.21 has the same pack format as 1.21.1, which is
+48, and 1.20 the same as 1.20.1, which is 15.
+
+For 1.20.1 the source stays the same: a `json` declaration names its folder
+as 1.21 does, `json predicate ...`, and the build writes it into the folder
+1.20.1 reads, `predicates`. What 1.20.1 lacks is in
+[the limits](limits.md#minecraft), and how a pack for it differs in
+[what the built datapack looks like](output.md#8-minecraft-1201).
 
 **`mod_commands`** is for packs that run on a modded game. The build knows
 the commands of Minecraft 1.21.1 and stops at any other, because Minecraft
@@ -379,8 +390,8 @@ was made from. Everything Beacon names itself has a hyphen in it or sits
 under `_beacon/`, and neither is possible in a name you write, so the two
 never clash.
 
-- `pack.mcmeta` holds pack format 48, for Minecraft 1.21.1, and the
-  description from `beacon.toml`.
+- `pack.mcmeta` holds the pack format of the target, 48 for Minecraft
+  1.21.1, and the description from `beacon.toml`.
 - Beacon never removes a scoreboard objective. One that is no longer used
   stays in worlds where it was made, until you remove it with
   `/scoreboard objectives remove`.

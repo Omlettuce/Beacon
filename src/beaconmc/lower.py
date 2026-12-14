@@ -41,6 +41,18 @@ they are in with Minecraft's `return` command. When that function is the
 whole of what has to be left, nothing more is needed. Otherwise the statement
 first sets a flag score, and every function on the way out tests the flag
 after its call and leaves too. The last one sets the flag back to 0.
+
+**Older versions.** Leaving and doing one more thing on the same line is
+`return run`, which came with Minecraft 1.20.3. For a target without it,
+lowering writes the two apart: the block, then `return` under the same test,
+with the test stored first when the block could change what it reads; and
+the flag that is set back is copied first, so that the copy can be tested.
+A target without macro functions, which came with 1.20.2, cannot insert a
+value from the game into a command. When the value stands in the words of
+text that `tellraw`, `title` or `bossbar` shows, the text shows the score
+that holds it instead (`scoretext.py`), and any other place stays a macro
+line, which the target check reports. `lower` is given the target for
+those, and reads the capability table.
 """
 
 from __future__ import annotations
@@ -51,8 +63,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import Enum
 
-from beaconmc import checked, floats, maths
+from beaconmc import checked, floats, maths, scoretext
 from beaconmc.callgraph import has_call
+from beaconmc.commandcheck import UNKNOWN, CommandChecker
 from beaconmc.ir import (
     GENERATED_FOLDER,
     INT_MAX,
@@ -84,6 +97,7 @@ from beaconmc.ir import (
     ScoreCommand,
     ScoreCompare,
     ScoreMatches,
+    ScoreText,
     Set,
     Slot,
     StoreCondition,
@@ -100,6 +114,7 @@ from beaconmc.naming import VECTOR_PARTS
 from beaconmc.origins import OriginsBuild
 from beaconmc.originsfiles import has_command, resource_command, resource_operation
 from beaconmc.syntax import EntryKind, Span, Type
+from beaconmc.target import Target, feature
 
 RESULT = Slot("return")
 """Where a function leaves its result."""
@@ -136,13 +151,31 @@ DIMENSION_COMMENT = (
 )
 
 
-def lower(namespace: str, program: checked.Program, origins: OriginsBuild | None = None) -> Program:
-    """Lower a whole project. `origins` is the build of Origins, with the module on."""
+def lower(
+    namespace: str,
+    program: checked.Program,
+    origins: OriginsBuild | None = None,
+    target: Target | None = None,
+) -> Program:
+    """Lower a whole project. `origins` is the build of Origins, with the module on.
+
+    `target` is the version the pack is for, when it matters: without one,
+    the pack is written for a version that has everything in the capability
+    table that lowering can do without.
+    """
+    return_run = target is None or target.has(feature("return_run"))
+    # Without a list of commands, nothing can be found in one: each value stays
+    # a macro line, which the target check reports.
+    text_reader = (
+        CommandChecker(target)
+        if target is not None and target.commands is not None and not target.has(feature("macros"))
+        else None
+    )
     functions: list[Function] = []
     entries: dict[EntryKind, list[FunctionId]] = {kind: [] for kind in EntryKind}
     built_ins: set[str] = set()
     for body in program.bodies:
-        lowerer = _UnitLowerer(namespace, body.unit, origins)
+        lowerer = _UnitLowerer(namespace, body.unit, origins, return_run, text_reader)
         made = lowerer.lower(body.block)
         functions += made
         built_ins |= lowerer.built_ins
@@ -150,7 +183,13 @@ def lower(namespace: str, program: checked.Program, origins: OriginsBuild | None
             entries[body.unit.entry].append(made[0].id)
     # A maths function that takes a function of its own is in the pack once,
     # and only when something calls it.
-    functions += [maths.function(namespace, name) for name in maths.FUNCTIONS if name in built_ins]
+    functions += [
+        maths.function(namespace, name)
+        if return_run
+        else _without_return_run(maths.function(namespace, name))
+        for name in maths.FUNCTIONS
+        if name in built_ins
+    ]
 
     json_files = [_json_file(file) for file in program.json_files]
     lives = _lives(program)
@@ -227,6 +266,30 @@ def lower(namespace: str, program: checked.Program, origins: OriginsBuild | None
         track=None if track is None else track.id,
         json_files=tuple(json_files),
     )
+
+
+def _without_return_run(function: Function) -> Function:
+    """A built-in maths function for a version without `return run`.
+
+    Each `execute if ... run return run <command>` in them becomes the
+    command, then `return`, under the same test. That is the same only
+    because none of those commands changes the score the test reads.
+    """
+    body: list[Instruction] = []
+    for instruction in function.body:
+        match instruction:
+            case Execute(parts=parts, run=Return(run=Set() | Add() | Operation() as run)):
+                tested = list(operands(Execute(parts, run)))
+                assert all(isinstance(part, Condition) for part in parts)
+                assert not any(_same_place(read, run.target) for read in tested)
+                body += [Execute(parts, run), Execute(parts, Return(None))]
+            case _:
+                assert not any(
+                    isinstance(inner, Return) and inner.run is not None
+                    for inner in walk(instruction)
+                )
+                body.append(instruction)
+    return Function(function.id, function.comment, tuple(body), function.span)
 
 
 def _lives(program: checked.Program) -> list[checked.Power]:
@@ -607,11 +670,20 @@ class _UnitLowerer:
     """Lowers one function or entry block, with the blocks inside it."""
 
     def __init__(
-        self, namespace: str, unit: checked.Unit, origins: OriginsBuild | None = None
+        self,
+        namespace: str,
+        unit: checked.Unit,
+        origins: OriginsBuild | None = None,
+        return_run: bool = True,
+        text_reader: CommandChecker | None = None,
     ) -> None:
         self._namespace = namespace
         self._unit = unit
         self._origins = origins
+        self._return_run = return_run
+        """Whether the target has `return run`."""
+        self._text_reader = text_reader
+        """For a target without macro functions: what finds the text in a command."""
         self._file = unit.module.source.name
         self._holder = f"{unit.module.dotted}:{unit.name}"
         self._folder = f"{GENERATED_FOLDER}/{unit.module.slashed}/{unit.name}"
@@ -681,6 +753,11 @@ class _UnitLowerer:
 
     def _flag(self, leave: _Leave) -> Slot:
         return self._slot(leave.value)
+
+    @staticmethod
+    def _copy_of(flag: Slot) -> Slot:
+        """Where a flag is copied while it is set back, for a version without `return run`."""
+        return Slot(f"{flag.name}-was")
 
     def _objective(self, value: checked.EntityValue) -> str:
         return entity_objective(self._namespace, value)
@@ -775,8 +852,19 @@ class _UnitLowerer:
         The function where leaving is enough is where the flag goes back to 0.
         """
         flag = self._flag(leave)
-        after = None if leave in frame.flagged else Set(flag, 0)
-        frame.out.append(Execute((_is(flag, 1),), Return(after)))
+        if leave in frame.flagged:
+            frame.out.append(Execute((_is(flag, 1),), Return(None)))
+        elif self._return_run:
+            frame.out.append(Execute((_is(flag, 1),), Return(Set(flag, 0))))
+        else:
+            # Without `return run` the flag is set back first, so the test
+            # reads a copy of it.
+            copy = self._copy_of(flag)
+            frame.out += [
+                Operation(copy, "=", flag),
+                Set(flag, 0),
+                Execute((_is(copy, 1),), Return(None)),
+            ]
 
     def _checks(self, leaves: frozenset[_Leave], frame: _Frame) -> None:
         for leave in _Leave:
@@ -787,7 +875,8 @@ class _UnitLowerer:
         """A finished function without what does nothing at its end.
 
         Leaving at the end is what happens anyway. A test of a flag that only
-        leaves goes, and one that also sets the flag back becomes just that.
+        leaves goes, and one that also sets the flag back becomes just that,
+        also when it is written without `return run`.
         The test of a `when` keeps its last `return 0`, which the command that
         runs it is given.
         """
@@ -811,6 +900,14 @@ class _UnitLowerer:
                     run=Return(run=Set(target=flag, value=0) as reset),
                 ) if tested == flag and flag in flags:
                     resets.insert(0, reset)
+                case Set(target=Slot() as flag, value=0) as reset if (
+                    flag in flags
+                    and len(kept) > 1
+                    and kept[-2] == Operation(self._copy_of(flag), "=", flag)
+                ):
+                    # The copy is only read by the test that went before.
+                    resets.insert(0, reset)
+                    kept.pop()
                 case _:
                     break
             kept.pop()
@@ -1564,7 +1661,35 @@ class _UnitLowerer:
         if not ready:
             out.append(RawCommand("".join(str(piece) for piece in pieces)))
             return
+        if self._text_reader is not None:
+            text = "".join(UNKNOWN if isinstance(piece, int) else piece for piece in pieces)
+            shown = scoretext.shown(self._text_reader, text)
+            if not isinstance(shown, scoretext.Refused) and not any(
+                argument.decimal for argument in ready
+            ):
+                slots = [self._slot_of(argument.source, out) for argument in ready]
+                parts = (part if isinstance(part, str) else slots[part] for part in shown)
+                out.append(ScoreText(tuple(parts)))
+                return
         self._run_macro(what, ready, MacroCommand(pieces), out)
+
+    def _slot_of(self, operand: Operand, out: list[Instruction]) -> Slot:
+        """A fixed score that holds what an operand does, which text can show.
+
+        The score of an entity is copied, so that one that has none, or an
+        entity that is not there, shows 0, as a macro line would.
+        """
+        match operand:
+            case Slot():
+                return operand
+            case EntityScore():
+                temp = self._temp()
+                out += [Set(temp, 0), Operation(temp, "=", operand)]
+                return temp
+            case Constant(value):
+                temp = self._temp()
+                out.append(Set(temp, value))
+                return temp
 
     def _if(self, statement: checked.If, frame: _Frame) -> None:
         number = self._number("if")
@@ -1581,10 +1706,11 @@ class _UnitLowerer:
         # after the `if` block changed what the condition reads.
         flag = self._slot(f"if-{number}")
         self._condition_into(statement.condition, flag, frame.out)
-        self._branch(statement.then, [_is(flag, 1)], f"if-{number}", statement.header, line, frame)
+        then = statement.then
+        self._branch(then, [_is(flag, 1)], f"if-{number}", statement.header, line, frame, True)
         else_line = line if statement.else_span is None else statement.else_span.line
         self._branch(
-            statement.otherwise, [_is(flag, 0)], f"else-{number}", "else", else_line, frame
+            statement.otherwise, [_is(flag, 0)], f"else-{number}", "else", else_line, frame, True
         )
 
     def _branch(
@@ -1595,15 +1721,23 @@ class _UnitLowerer:
         text: str,
         line: int,
         frame: _Frame,
+        stable: bool = False,
     ) -> None:
-        """One block of an `if` statement, run when `conditions` hold."""
+        """One block of an `if` statement, run when `conditions` hold.
+
+        `stable` says that nothing the block does can change what the
+        conditions test: they read the flag of the `if`.
+        """
         flow = _flow_of_block(block)
         if not flow.falls:
             # The block always leaves, so the parent leaves straight after it.
             inner = _Frame([], frame.flagged)
             self._block(block, inner)
             site = self._site(self._trimmed(inner.out), name, text, line)
-            frame.out.append(_execute(conditions, Return(site)))
+            if site is None or self._return_run:
+                frame.out.append(_execute(conditions, Return(site)))
+            else:
+                self._run_then_leave(conditions, site, stable, frame.out)
             return
 
         inner = _Frame([], frame.flagged | flow.leaves)
@@ -1612,6 +1746,58 @@ class _UnitLowerer:
         if site is not None:
             frame.out.append(_execute(conditions, site))
         self._checks(flow.leaves, frame)
+
+    def _run_then_leave(
+        self,
+        conditions: Sequence[Condition],
+        site: Instruction,
+        stable: bool,
+        out: list[Instruction],
+    ) -> None:
+        """`execute <conditions> run return run <site>`, for a version without `return run`.
+
+        The block runs when the conditions hold, and then the parent leaves
+        when they hold. When the block could change what they test, they are
+        stored in a temporary score first, and the score is tested twice.
+        """
+        tests = list(conditions)
+        if tests and not stable and not self._unchanged_by(tests, site):
+            temp = self._temp()
+            if len(tests) == 1:
+                out.append(StoreCondition(temp, tests[0]))
+            else:
+                out.append(Set(temp, 0))
+                out.append(Execute(tuple(tests), Set(temp, 1)))
+            tests = [_is(temp, 1)]
+        out.append(_execute(tests, site))
+        out.append(_execute(tests, Return(None)))
+
+    def _unchanged_by(self, conditions: Sequence[Condition], site: Instruction) -> bool:
+        """Whether running `site` leaves what `conditions` test as it was.
+
+        Only a change to one score is looked into. A test written in
+        Minecraft's words can read any score, but not the flags that leaving
+        sets, whose names nobody writes.
+        """
+        if not isinstance(site, Set | Add | Operation):
+            return False  # a call or a command can change anything
+        written: list[Location] = [site.target]
+        if (
+            isinstance(site, Operation)
+            and site.operator == "><"
+            and isinstance(site.source, Slot | EntityScore)
+        ):
+            written.append(site.source)  # a swap changes both
+        flags = {self._flag(leave) for leave in _Leave}
+        if any(isinstance(condition.check, Test) for condition in conditions) and any(
+            place not in flags for place in written
+        ):
+            return False
+        return not any(
+            _same_place(read, place)
+            for read in operands(Execute(tuple(conditions), site))
+            for place in written
+        )
 
     def _loop(self, statement: checked.Loop, frame: _Frame) -> None:
         line = self._line = statement.span.line

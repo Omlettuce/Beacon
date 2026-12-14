@@ -211,6 +211,45 @@ section 10 of `docs/language.md` are the ones someone using Beacon meets.
 | What it does not offer | Blocks, items, entities, objectives, tags: Beacon has no registry data. Nothing after the command of a mod, inside NBT or JSON text, or for a piece with a `${...}` in it. A `${...}` earlier in the command is read as a value |
 | When the editor asks | After a dot anywhere, as before. After a space, `@`, `[`, `,` and `=` only on a command line: elsewhere the server answers with nothing and does not check the files for it |
 
+### Chosen for Minecraft 1.20.1 (task 8.5.2.1, 2026-12-15)
+
+The owner asked on 2026-12-15 to "add 1.20.1 compatibility". 1.20.1 is the
+newest version without macro functions (task 8.5.2 named it with 1.20). The
+points below were chosen while it was built and were not put to the owner
+one by one. Items 221 to 224 in section 10 of `docs/language.md` are the ones
+someone using Beacon meets.
+
+| Point | Choice |
+|---|---|
+| What 1.20.1 lacks | From the capability table: macro functions and the `random` command (1.20.2) and `return run` (1.20.3). It has `return` (1.20). The command tree confirms it: no `random`, `tick` or `transfer`, `return` takes only a number, `function` takes no `with` |
+| `return run` | Written another way, since nearly every program that leaves a block early needs it. Where the block of an `if` always leaves, the block runs under the test, then `return 0` under the same test. When the block could change what the test reads (anything but setting one score the test does not read; a test in Minecraft's words counts as reading every score but the flags of leaving), the test is first stored in a temporary score with `execute store success`, and that is tested twice. Where the function that is left is the one that sets a flag back, the flag is copied into `<flag>-was`, set back, and the copy tested: three lines for one. The built-in maths functions split their four `return run` lines the same way; each sets an answer that its test does not read |
+| Macros and `random` | Still build errors for 1.20.1, with the message of task 8.3.2. Another way to write them changes what a program does in ways the owner should choose (a `float` in text, a `tp` to numbers from the game), so it is task 8.5.2.2, for a design round. A value in text came first, as task 8.5.2.5 (below) |
+| Where lowering learns the target | `lower()` takes the target and asks the capability table whether it has `return_run`. Without a target it writes for a version that has everything, as before, so the tests that lower without one are unchanged |
+| Folders | `targets/1.20.1.toml`: `functions` and `tags/functions`, and under `[json_folders]` the old name of each of the thirteen folders 1.21 renamed, plus `function = "functions"` so that `json function ...` is refused as for 1.21.1. No `[old_folders]`: a `json predicates ...` works for 1.20.1, and gets the warning for 1.21.1 only |
+| Particles | 1.20.1 reads the options of a particle as separate words after its name. A new optional table `[particles]` in a version's data file lists, for each particle with options, what each one is: `decimal`, `integer`, `block` or `item`. With the table, the check measures a particle as its name and that many pieces, checks the numbers, and refuses options in braces. The list is the one Spyglass uses for versions before 1.20.5; the wiki's pages describe only the newer form |
+| Selectors and words | `@n` is left out. The tests of a selector and the lists of words are those of 1.21.1, which the 1.20.1 tree takes the same parsers for |
+| Not done | 1.20 itself (one more data file, task 8.5.2.3). The Origins module for 1.20.1, which would be Origins 1.10 and a build file of its own |
+
+### A value from the game in text, for 1.20.1 (task 8.5.2.5, 2026-12-15)
+
+Most examples that did not build for 1.20.1 stopped at a number written
+into the text of `tellraw` or `title`. The owner was shown two options: to
+write the score that holds the value into the text, which the game fills
+in, or to keep it a build error. The owner chose the score ("Option A").
+What was filled in while it was built was not put to the owner one by one;
+items 225 to 229 in section 10 of `docs/language.md` are what someone using
+Beacon meets.
+
+| Point | Choice |
+|---|---|
+| Which commands | `tellraw`, `title` and `bossbar`, which fill in the scores of their text for the player or the bar. `team modify` and `scoreboard objectives` also take text, and keep it as it is, so a value in them stays an error. The list is `SHOWING` in `scoretext.py` |
+| Where in the text | The words: a string where text goes, `"text"`, and the items of `"extra"` and `"with"`. Not `"color"`, an event, `"selector"`, `"nbt"` or a key: an error at the `${...}`. Finding the text uses the reading of the command against the tree (`CommandChecker.arguments`), so it works after `execute ... run` too |
+| Taking the JSON apart | Read with Python's `json`, as 1.20.1 reads text strictly. A string becomes the list of its pieces; in a list or `"extra"` its pieces take its place, which means the same, since a string has no style. An object keeps its style, has `""` for its text, and has the pieces first in its `"extra"`, where they take its style. An item of `"with"` stays one item. The JSON is written again without spaces |
+| Types | `int` and `bool`, as 1 or 0, as the macro line shows them. A `float` would show thousandths and a `vec3` three of them, so both are an error that names `round(...)`. Showing a `float` with its point (a score for the whole part and three for the digits) is left for the design round of task 8.5.2.2 |
+| An entity's score | Copied into a temporary score set to 0 first: a score component of an entity with no score shows nothing, and the macro line of 1.21.1 shows 0 |
+| Messages | In the analysis stage, at the `${...}`, for each kind: not in such text, not in its words, not JSON, not whole. A value in a header, a test, a selector or a move still reaches the target check, whose hint for macros now says "anywhere but in the words of text" |
+| The IR | A new instruction, `ScoreText`, holds the command in pieces with a `Slot` for each score. `commands.py` writes each as `{"score":{"name":"#…","objective":"….vars"}}`. It needs only the row `commands` of the capability table |
+
 ### Settled for milestone 7 (2026-12-12)
 
 The design round for the decimal type (task 7.1). The owner chose each of
@@ -635,7 +674,8 @@ same day. The plan and the port are outside this repository, in the
 | Where the port lives | A project folder of its own, outside this repository. Formless stays the owner's to publish or not. The owner then chose the place, the same day: the project `formless` in the `datapacks` folder of the test world, which they had made with `beaconmc init --module origins`, building into `formless-pack` beside it, with `FORMLESS.md` in that folder too. The other options were `examples/formless` in this repository, and a smaller example for 6.17 drawn from it later |
 | The names in the built pack | The new names that Beacon's layout gives: the origin `formless:formless` becomes `formless:formless/formless`, a power such as `formless:legs` becomes `formless:formless/legs`, and some functions move, such as `formless:legs/tick` to `formless:legs/main/tick`. A player who has the origin chooses it again. The other options were keeping the origin's file under `data/`, and a way in Beacon to name a file outside its source path |
 | Random numbers | A function with a bare name, like the maths functions: `int pick = random(0, 3)`, built as `execute store result score <holder> run random value 0..3`. `random` is not a reserved word. Task 7.9 builds it and fills in the details, such as values from the game as its arguments. The other options were the answer of any command as a value, `int pick = (/random value 0..3)`, and raw commands that write into Beacon's own score names |
-| The generated drawing code | `tools/legs_draw.py` keeps writing `.mcfunction` files, into the project's `data/`, which Beacon copies unchecked. It stops writing `seg/complete`, which read a score by its name, and writes the number of segments into a Beacon file as a constant. The other options were a script that writes Beacon source, and Beacon working the numbers out itself, which it cannot do today |
+| The generated drawing code | `tools/legs_draw.py` keeps writing `.mcfunction` files, into the project's `data/`, which Beacon copies unchecked. It stops writing `seg/complete`, which read a score by its name, and writes the number of segments into a Beacon file as a constant. The other options were a script that writes Beacon source, and Beacon working the numbers out itself, which it cannot do today. Later the same day, with the port built, the owner asked for it to be finished, and the script writes Beacon source after all (task 6.19.10) |
+| The debug function that sets the block of the segments | Asked when the port was finished. Formlesser's `debug/legs/block` took the block's name typed in chat as a macro argument, which Beacon cannot write. The owner chose to take the block from the item in the player's main hand instead, so the function is Beacon source with no macro: `/function formless:debug/material`, named so because `block` is reserved. The other options were keeping the hand-written macro function under `data/`, and keeping it until a design round on a Beacon function that takes text from chat |
 | Behaviour that changes | All of section 6 of `FORMLESS.md`: the husk, the legs and Fragile go through `on start` and `on stop`; `permission_level` and the unused debug functions are left out; the styles are numbered so that 0, segments, is the one a world starts with. The other options were keeping Formlesser's behaviour exactly, and choosing one by one |
 
 ### Settled for `random` (2026-12-14)
@@ -695,16 +735,18 @@ is where the capability table (`targets/features.toml`, task 8.2) is
 consulted: `needs` names the rows for one instruction, and `check_target`
 reports a program that needs a row the target does not have. The IR itself
 leans on two things older versions do not have, macro functions (1.20.2) and
-`return run` (1.20.3). Lowering will need another way to write those for
-older targets (task 8.5); until then such a target gets the error.
+`return run` (1.20.3). For a target without `return run`, which 1.20.1 is,
+lowering writes leaving a block in two lines (task 8.5.2.1). Macro functions
+have no other way yet, so a target without them gets the error (task 8.5.2.2).
 
 Also for milestone 8, in the command check: what differs between versions is
 read from the target's data (the tree, the selector's letters and tests, the
 lists of words), but how each kind of value is measured is written in
 `commandcheck.py`, as 1.21.1 reads it. A particle is one piece there
 (`dust{color:[1,0,0],scale:1}`), which holds since 1.20.5. Before that its
-options were separate words. A version that reads a kind of value
-differently needs that put into its data file first.
+options were separate words, and the data file of such a version lists them
+under `[particles]` (1.20.1 is the first). A version that reads another kind
+of value differently needs that put into its data file first.
 `scripts/refresh_targets.py <version>` fetches a version's tree and compares
 its pack format; the `.toml` file is still written by hand.
 
@@ -719,11 +761,12 @@ its pack format; the `.toml` file is still written by hand.
 | `floats.py` | The arithmetic of the type `float`, which is a whole number of thousandths: reading a number with a point, writing one for a message and for a command, multiplying, dividing and rounding as the game's commands do, and the fraction a fixed number comes to. The parser, the analysis stage and lowering all use it, so the three agree |
 | `maths.py` | The six functions that a pack gets as functions of its own: `sqrt`, `sin`, `cos`, `atan2`, `length` and `normalize`, as instructions of the IR. It also runs those instructions, with the game's rules for a score, so that the analysis stage can work a call out while building and get the number the game would give |
 | `callgraph.py` | Which function calls which; the recursion check |
-| `ir.py`, `lower.py` | The IR with its text dump and its checker; checked tree to IR. A line that inserts a value from the game is put into a macro function here. A `vec3` is taken apart into three `float`s here, and the `tp` line that moves or turns an entity and the `data` line that changes how a display entity is drawn are written here |
+| `ir.py`, `lower.py` | The IR with its text dump and its checker; checked tree to IR. A line that inserts a value from the game is put into a macro function here, or, for a target without macro functions, becomes text that shows a score (`ScoreText`) where `scoretext.py` can place it. For a target without `return run`, leaving a block is written in two lines here. A `vec3` is taken apart into three `float`s here, and the `tp` line that moves or turns an entity and the `data` line that changes how a display entity is drawn are written here |
 | `commands.py` | IR instructions to command text for 1.21.1; which rows of the capability table each of those lines needs, and the error for a target that lacks one |
-| `target.py`, `targets/` | Per-version data: the pack format, the function folders, the folder of each kind of JSON file, the folder names the version no longer reads, the letters and tests of a selector, the tests whose value is one word from a list, the values that are one word from a fixed list, and, in a file of its own, the version's command tree. Also the capability table, `features.toml`, and the order of versions |
+| `target.py`, `targets/` | Per-version data: the pack format, the function folders, the folder of each kind of JSON file, the folder names the version no longer reads, the letters and tests of a selector, the tests whose value is one word from a list, the values that are one word from a fixed list, the options of each particle in a version that reads them as words, and, in a file of its own, the version's command tree. Also the capability table, `features.toml`, and the order of versions |
 | `commandtree.py` | Reading a version's command tree, as Minecraft's data generator writes it, into nodes: fixed words and values, what reads each value, where a command may end, and where a node carries on elsewhere in the tree |
-| `commandcheck.py` | Reading one raw command against that tree the way the game does, and saying where it stops fitting. It knows what a number, a selector, a position, NBT, a name, a time and a range look like. Every other kind of value is only measured. The analysis stage calls it for each command, after the constants are pasted in. `suggest` walks the start of a command the same way and says what can be written at its end, for the language server |
+| `scoretext.py` | For a target without macro functions: finds whether each value from the game in a command stands in the words of text that `tellraw`, `title` or `bossbar` shows, and takes the JSON apart so that the score that holds it goes there. The analysis stage asks it in order to report a value it cannot place, and lowering in order to write the command |
+| `commandcheck.py` | Reading one raw command against that tree the way the game does, and saying where it stops fitting. `arguments` gives the values of the reading that fits, with the command each is part of. It knows what a number, a selector, a position, NBT, a name, a time and a range look like. Every other kind of value is only measured. The analysis stage calls it for each command, after the constants are pasted in. `suggest` walks the start of a command the same way and says what can be written at its end, for the language server |
 | `emit.py` | The pack in memory, with the JSON files the source declares; copying `data/`, merging tags, writing and cleaning the output folder |
 | `origins.py`, `targets/origins/` | The Origins module's data: for each build of Origins, a `.toml` file with the Minecraft versions it runs on, the commands it adds, its folders, how a type's namespace is read, what each event of a `power` block builds and the commits of its source, and a `.types.json` file with every type of power, action and condition and the fields each reads. `scripts/refresh_origins.py` writes the second from the source of Origins, Apoli and Calio, and `LICENSES.txt` beside them. The module code reads both, finds the build for a project, and finds a type as Apoli does |
 | `originsfiles.py` | The files the blocks of the Origins module become: a `power` block's `multiple` power, with a sub-power for each `on` block from the build's `[events]` table. The compiler adds them to the JSON files after the analysis stage, before the checks of `originscheck.py`, so that a built power is checked as a written one is |
@@ -764,7 +807,7 @@ The names used in the built pack are in `docs/output.md`.
 | `\|\|`, and a function call on the right of `&&` | Worked out into a score first. A right-hand side that calls a function goes into a function of its own, which only runs when the left side has not decided the answer |
 | `while` / `for` (in game) | Generated function that calls itself |
 | A move in a loop | The self-call is wrapped in the move: `execute positioned ^ ^ ^0.1 if ... run function <loop>` |
-| `return`, `break`, `continue` | Minecraft's `return` command leaves the generated function. When more than one function has to be left, a flag score is set first and every function on the way out tests it after its call |
+| `return`, `break`, `continue` | Minecraft's `return` command leaves the generated function. When more than one function has to be left, a flag score is set first and every function on the way out tests it after its call. For 1.20.1, which has no `return run`, what 1.21.1 does on the line of `return run` comes first, then `return` under the same test |
 | Function arguments and results | Copied into the called function's parameter scores; the result comes back in the score `#return`. The `return` command only leaves a function early (the `return run` form needs 1.20.3 or later) |
 | `/` and `%` | Minecraft's own `scoreboard players operation` (`/=` and `%=`), with nothing added |
 | `${...}` on an in-game value | The value is copied into storage, then a one-line macro function runs (1.20.2 or later) |
@@ -1899,3 +1942,92 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   - Not checked: the colours were not looked at in Visual Studio Code
     itself; the tests use the same library it colours with. The language
     server did not change.
+- Task 6.19.10 was added and done the same day, when the owner asked for
+  the Formless port to be finished: nothing of the port is under `data/`
+  now. `tools/legs_draw.py` writes `src/legs/draw/curve.bcon` and
+  `src/legs/draw/chain.bcon` in place of 242 `.mcfunction` files, with no
+  macro in them: the segments of the leg being drawn carry a tag while it
+  is drawn, in place of the macro argument `leg`, and the segments are
+  summoned of air and given their block from storage by `seg.init`, in
+  place of the macro argument `block`. `debug/legs/block` became
+  `debug/material`, which takes the block held in the main hand, as the
+  owner chose ("Settled for the Formless port"). Section 9 of
+  `FORMLESS.md` says how.
+  - Checked: the build gives no error and no warning, and has no macro
+    line but Beacon's own. A script compared each of the 242 drawing
+    functions Beacon builds with the one it replaces, with the names and
+    tags mapped, and all are the same command for command. Breaking a
+    `tp` and a call in a copy gave build errors. Nothing in this
+    repository but Markdown changed.
+  - Not checked: nothing of the port has been run in Minecraft, and the
+    commands a tick have not been counted.
+  - Found for Beacon: the check of raw commands let through a `/summon`
+    whose NBT has a list that mixes a word with numbers,
+    `[-0.0300q,-0.0300f,...]`, which Minecraft refuses. That the headers
+    of context blocks and the tests are not checked is in
+    `docs/limits.md` already.
+- Minecraft 1.20.1 was added on 2026-12-15, when the owner asked to "add
+  1.20.1 compatibility": task 8.5.2.1, a new sub-task of 8.5.2. The choices
+  are under "Chosen for Minecraft 1.20.1". Nothing of it is committed or
+  released.
+  - Built: `targets/1.20.1.toml` and `1.20.1.commands.json`, fetched with
+    `scripts/refresh_targets.py 1.20.1` from mcmeta's tag `1.20.1-summary`,
+    whose list of versions gives pack format 15, as the wiki's page "Pack
+    format" does. `target = "1.20.1"` and `--target 1.20.1` build a pack
+    with the folders `functions`, `tags/functions` and the plural folders of
+    `json` files. Lowering writes leaving without `return run` for it, the
+    command check reads particles as 1.20.1 does, and the editor checks and
+    completes against 1.20.1.
+  - Checked: `tests/test_return_run.py` lowers the project `leaving`, a set
+    of harder cases (a block that changes its own test, a test that reads
+    `#return`, nested loops whose `break` share a flag, a context block)
+    and the maths functions for both versions, runs both in the stand-in
+    for the scoreboard from the same scores, and compares the commands and
+    scores. Two deliberate mistakes in the new lowering, not storing the
+    test and not setting the flag back, each made tests fail. The projects
+    `older_target` and `older_target_lacks_macros` fix the pack and the
+    messages; four examples in section 8 of `docs/output.md` are built for
+    1.20.1 by `tests/test_docs.py`, which has a new mark
+    `<!-- target: 1.20.1 -->`. Built for 1.20.1, `cooldown`, `hello`,
+    `mixed` and `tail` build; `countdown`, `kill_counter`, `maths`,
+    `multifile`, `raycast` and `sway` stop at the macro error, all but
+    `sway` for a number written into `tellraw` or `title` text. The four
+    checks passed, and the tests under Python 3.13 and 3.14 (2643 passed,
+    one skipped as before).
+  - Not checked: nothing has been run in Minecraft 1.20.1. That `return`
+    in 1.20.1 ends only the function it is in, also after `execute ... run`
+    and in a function run for several entities, is from how 1.20.1's
+    function queue is remembered to work (each waiting command is marked
+    with its depth, and `return` drops the rest at its own depth); the
+    wiki's pages on `return` and functions give the dates but not this. The
+    particle options are from Spyglass's parser, not from the game. The
+    editor was not tried in Visual Studio Code for 1.20.1; the server tests
+    cover it.
+  - What could follow: task 8.5.2.2, another way to write a value from the
+    game for 1.20.1 (a score component in JSON text, a marker entity or
+    `execute store ... entity` for a `tp`) and `random`, which needs the
+    owner's choices; 1.20 (task 8.5.2.3); the Origins module for 1.20.1.
+- A value from the game in text, for 1.20.1, was built the same day (task
+  8.5.2.5), after the owner chose to show it as a score. The details are
+  under "A value from the game in text, for 1.20.1". Nothing of it is
+  committed or released.
+  - Built: `scoretext.py`, `CommandChecker.arguments`, the IR instruction
+    `ScoreText`, the four messages in the analysis stage, and the hint of
+    the target check for macros. Built for 1.20.1, `kill_counter`, `maths`,
+    `multifile` and `raycast` build now too; `countdown` stops at a value
+    in the position of `particle` and `summon`, and `sway` at its `tp`.
+  - Checked: `tests/test_score_text.py` takes JSON apart for each kind of
+    text and refuses each kind of place, and runs a program for 1.21.1 and
+    for 1.20.1 in the stand-in for the scoreboard, which fills in a score
+    in text as the game does, and compares the words and style a player
+    would see, run by run. Putting the pieces after the old `extra`, and
+    dropping the style of an object, each made it fail. The projects
+    `older_target_text` and `older_target_text_with_mistakes` fix the pack
+    and the messages, and an example in section 8 of `docs/output.md` is
+    built for 1.20.1. The four checks passed, and the tests under Python
+    3.13 and 3.14 (2686 passed, one skipped as before).
+  - Not checked: nothing of it has been run in Minecraft. That `tellraw`,
+    `title` and `bossbar` fill in the scores of their text, that `team
+    modify` and `scoreboard objectives` do not, that a score with no number
+    shows nothing, and that 1.20.1 reads text as strict JSON, are from how
+    the game is remembered to work, not from its code or the wiki.

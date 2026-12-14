@@ -1,0 +1,101 @@
+# Minecraft Java Edition 1.20.1.
+#
+# Everything the compiler knows about one Minecraft version is in a file like
+# this. To add a version, add a file named after it; no code changes.
+#
+# 1.20.1 has the `return` command, but not macro functions or the `random`
+# command (both 1.20.2), nor `return run` (1.20.3): see `features.toml`.
+# Lowering writes leaving a block without `return run` for this version; a
+# program that needs the other two cannot be built for it.
+
+version = "1.20.1"
+pack_format = 15
+
+# Folder names under data/<namespace>/. 1.21 made them singular.
+[folders]
+function = "functions"
+function_tag = "tags/functions"
+
+# A `json` declaration names the folder of its file as 1.21 does, such as
+# `predicate` or `tags/block`. These are the folders 1.20.1 reads for those
+# names, which 1.21 renamed (snapshots 24w19a and 24w21a). `function` is here
+# so that a `json function ...` is refused as `json functions ...` is: the
+# game reads only `.mcfunction` files from that folder.
+[json_folders]
+advancement = "advancements"
+function = "functions"
+item_modifier = "item_modifiers"
+loot_table = "loot_tables"
+predicate = "predicates"
+recipe = "recipes"
+structure = "structures"
+"tags/block" = "tags/blocks"
+"tags/entity_type" = "tags/entity_types"
+"tags/fluid" = "tags/fluids"
+"tags/function" = "tags/functions"
+"tags/game_event" = "tags/game_events"
+"tags/item" = "tags/items"
+
+# The commands of this version are in `1.20.1.commands.json`, next to this
+# file: the tree the game's own data generator writes, as collected by
+# github.com/misode/mcmeta under the tag `1.20.1-summary`
+# (`commands/data.min.json`). `scripts/refresh_targets.py` fetches it. Raw
+# commands are checked against it.
+
+# The letters a selector can have after `@`. `@n` came with 1.21.
+[selectors]
+variables = ["a", "e", "p", "r", "s"]
+options = [
+    "advancements", "distance", "dx", "dy", "dz", "gamemode", "level", "limit",
+    "name", "nbt", "predicate", "scores", "sort", "tag", "team", "type",
+    "x", "x_rotation", "y", "y_rotation", "z",
+]
+
+# Tests of a selector whose value is one word from a fixed list. The editor
+# offers these words. The build does not read the value of a test.
+[selectors.values]
+gamemode = ["adventure", "creative", "spectator", "survival"]
+sort = ["arbitrary", "furthest", "nearest", "random"]
+
+# Values that are one word from a fixed list, by the parser the tree names.
+[words]
+"minecraft:color" = [
+    "aqua", "black", "blue", "dark_aqua", "dark_blue", "dark_gray", "dark_green",
+    "dark_purple", "dark_red", "gold", "gray", "green", "light_purple", "red",
+    "reset", "white", "yellow",
+]
+"minecraft:entity_anchor" = ["eyes", "feet"]
+"minecraft:gamemode" = ["adventure", "creative", "spectator", "survival"]
+"minecraft:heightmap" = [
+    "motion_blocking", "motion_blocking_no_leaves", "ocean_floor", "world_surface",
+]
+"minecraft:operation" = ["%=", "*=", "+=", "-=", "/=", "<", "=", ">", "><"]
+"minecraft:swizzle" = [
+    "x", "xy", "xyz", "xz", "xzy", "y", "yx", "yxz", "yz", "yzx", "z", "zx", "zxy", "zy", "zyx",
+]
+"minecraft:template_mirror" = ["front_back", "left_right", "none"]
+"minecraft:template_rotation" = ["180", "clockwise_90", "counterclockwise_90", "none"]
+
+# A particle whose options follow its name as separate words, and what each
+# of them is: `decimal` (a number), `integer` (a whole number), `block` or
+# `item`. 1.20.5 put the options in braces after the name, as one piece;
+# before that, `/particle dust 1 0 0 1 ~ ~ ~` gave the colour and the size of
+# `dust` as four numbers. A particle that is not listed has no options.
+#
+# The wiki's pages on particles describe only the form since 1.20.5. This
+# list is the one the Spyglass language server uses for versions before
+# 1.20.5 (github.com/SpyglassMC/Spyglass,
+# `packages/java-edition/src/mcfunction/parser/argument.ts`, read on
+# 2026-12-15): a colour is three numbers, `vibration` is a place and a time.
+[particles]
+block = ["block"]
+block_marker = ["block"]
+dust = ["decimal", "decimal", "decimal", "decimal"]
+dust_color_transition = [
+    "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "decimal",
+]
+falling_dust = ["block"]
+item = ["item"]
+sculk_charge = ["decimal"]
+shriek = ["integer"]
+vibration = ["decimal", "decimal", "decimal", "integer"]

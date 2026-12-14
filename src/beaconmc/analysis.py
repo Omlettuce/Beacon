@@ -22,7 +22,7 @@ import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 
-from beaconmc import checked, floats, maths, syntax
+from beaconmc import checked, floats, maths, scoretext, syntax
 from beaconmc.commandcheck import UNKNOWN, CommandChecker, shown
 from beaconmc.declarations import (
     ConstantSymbol,
@@ -55,6 +55,7 @@ from beaconmc.origins import (
 from beaconmc.project import SOURCE_FOLDER, SOURCE_SUFFIX, Module
 from beaconmc.source import Span
 from beaconmc.syntax import EntryKind, Type, type_name
+from beaconmc.target import feature
 
 _PATH_HINT = (
     "A path names the folders, then the file, then the name: "
@@ -474,6 +475,9 @@ def _stored_hint(expected: Type, found: Type) -> str | None:
 
 
 _UNKNOWN = "${...}"
+_TEXT_COMMANDS = (
+    ", ".join(f"`{name}`" for name in scoretext.SHOWING[:-1]) + f" or `{scoretext.SHOWING[-1]}`"
+)
 """What stands for a value from the game when a selector is looked at while building."""
 
 
@@ -3468,6 +3472,7 @@ class _BodyChecker(_Checker):
         # For each character of the command: where it is in the file, or the
         # `${...}` that it came out of.
         places: list[int | Span] = []
+        kinds: list[Type] = []  # the type of each value from the game, in order
         for written, origins, part in zip(statement.parts, statement.origins, parts, strict=True):
             if isinstance(written, str):
                 pieces.append(written)
@@ -3488,10 +3493,12 @@ class _BodyChecker(_Checker):
                 piece = UNKNOWN
             pieces.append(piece)
             places += [written.span] * len(piece)
+            if not isinstance(part, str):
+                kinds += [checked.type_of(part)] * piece.count(UNKNOWN)
         text = "".join(pieces)
         problem = checker.check(text)
         if problem is None:
-            return True
+            return self._check_shown(statement, checker, text, places, kinds)
 
         file = statement.span.file
         hint = problem.hint
@@ -3515,6 +3522,83 @@ class _BodyChecker(_Checker):
         hint = None if hint is None else shown(hint)
         if pasted:
             # What was pasted in may differ from one copy of a `const for` to the next.
+            self._value_error(message, span, hint)
+            return self._dead > 0
+        self._error(message, span, hint)
+        return False
+
+    def _check_shown(
+        self,
+        statement: syntax.Command,
+        checker: CommandChecker,
+        text: str,
+        places: list[int | Span],
+        kinds: list[Type],
+    ) -> bool:
+        """For a version without macro functions: whether each value from the
+        game in a command can be shown as a score. The result says whether
+        all can.
+
+        `text` is the command with `UNKNOWN` for each value, and `places`
+        and `kinds` say where in the file each character came from and the
+        type of each value.
+        """
+        macros = feature("macros")
+        if not kinds or checker.target.has(macros):
+            return True
+        version = checker.version
+        example = '`/tellraw @a {"text":"Kills: ${kills}"}`'
+        found = scoretext.shown(checker, text)
+        if isinstance(found, scoretext.Refused):
+            at = found.at
+            match found.reason:
+                case "command":
+                    message = f"Minecraft {version} cannot insert a value from the game here"
+                    hint = (
+                        f"Macro functions came with Minecraft {macros.since}. Before that, Beacon "
+                        f"can only show a value from the game in the text of "
+                        f"{_TEXT_COMMANDS}, as the score that holds it: {example}."
+                    )
+                case "part":
+                    message = (
+                        f"Minecraft {version} cannot insert a value from the game into this part "
+                        "of the text"
+                    )
+                    hint = (
+                        f"Without macro functions, which came with Minecraft {macros.since}, a "
+                        "value from the game can only stand in the words of text, such as in "
+                        f'the value of `"text"`: {example}.'
+                    )
+                case "json":
+                    message = "Beacon cannot read this text as JSON"
+                    hint = (
+                        f"For Minecraft {version}, which has no macro functions, Beacon shows a "
+                        "value from the game in text as the score that holds it, and has to read "
+                        "the JSON to put the score in. Check its quotes, commas and brackets."
+                    )
+        else:
+            numbers = [kind for kind in kinds if kind in (Type.FLOAT, Type.VEC3)]
+            if not numbers:
+                return True
+            at = [char for char in range(len(text)) if text[char] == UNKNOWN][
+                kinds.index(numbers[0])
+            ]
+            message = (
+                f"Minecraft {version} cannot show a `{type_name(numbers[0])}` from the game in text"
+            )
+            whole = (
+                "Show a whole number instead: `round(...)` makes a `float` whole."
+                if numbers[0] is Type.FLOAT
+                else "Show its parts one at a time, each made whole with `round(...)`."
+            )
+            hint = (
+                f"Without macro functions, which came with Minecraft {macros.since}, text shows "
+                f"a value from the game as the score that holds it, which is a whole number. "
+                f"{whole}"
+            )
+        span = places[at]
+        assert isinstance(span, Span), "a value from the game came out of a `${...}`"
+        if any(isinstance(written, syntax.Insert) for written in statement.parts):
             self._value_error(message, span, hint)
             return self._dead > 0
         self._error(message, span, hint)

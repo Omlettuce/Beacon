@@ -1,0 +1,39 @@
+src/main.bcon:10:20: error: Minecraft 1.20.1 cannot insert a value from the game here
+   10 |     /say there are ${kills}
+      |                    ^^^^^^^^
+  hint: Macro functions came with Minecraft 1.20.2. Before that, Beacon can only show a value from the game in the text of `tellraw`, `title` or `bossbar`, as the score that holds it: `/tellraw @a {"text":"Kills: ${kills}"}`.
+
+src/main.bcon:11:30: error: Minecraft 1.20.1 cannot insert a value from the game here
+   11 |     /team modify red prefix "${kills} "
+      |                              ^^^^^^^^
+  hint: Macro functions came with Minecraft 1.20.2. Before that, Beacon can only show a value from the game in the text of `tellraw`, `title` or `bossbar`, as the score that holds it: `/tellraw @a {"text":"Kills: ${kills}"}`.
+
+src/main.bcon:12:15: error: Minecraft 1.20.1 cannot insert a value from the game here
+   12 |     /tp @s ~ ~${kills} ~
+      |               ^^^^^^^^
+  hint: Macro functions came with Minecraft 1.20.2. Before that, Beacon can only show a value from the game in the text of `tellraw`, `title` or `bossbar`, as the score that holds it: `/tellraw @a {"text":"Kills: ${kills}"}`.
+
+src/main.bcon:17:38: error: Minecraft 1.20.1 cannot insert a value from the game into this part of the text
+   17 |     /tellraw @a {"text":"x","color":"${kills}"}
+      |                                      ^^^^^^^^
+  hint: Without macro functions, which came with Minecraft 1.20.2, a value from the game can only stand in the words of text, such as in the value of `"text"`: `/tellraw @a {"text":"Kills: ${kills}"}`.
+
+src/main.bcon:18:17: error: Minecraft 1.20.1 cannot insert a value from the game into this part of the text
+   18 |     /tellraw @a ${kills}
+      |                 ^^^^^^^^
+  hint: Without macro functions, which came with Minecraft 1.20.2, a value from the game can only stand in the words of text, such as in the value of `"text"`: `/tellraw @a {"text":"Kills: ${kills}"}`.
+
+src/main.bcon:23:26: error: Beacon cannot read this text as JSON
+   23 |     /tellraw @a {'text':'${kills}'}
+      |                          ^^^^^^^^
+  hint: For Minecraft 1.20.1, which has no macro functions, Beacon shows a value from the game in text as the score that holds it, and has to read the JSON to put the score in. Check its quotes, commas and brackets.
+
+src/main.bcon:28:25: error: Minecraft 1.20.1 cannot show a `float` from the game in text
+   28 |     /tellraw @a "Speed: ${speed}"
+      |                         ^^^^^^^^
+  hint: Without macro functions, which came with Minecraft 1.20.2, text shows a value from the game as the score that holds it, which is a whole number. Show a whole number instead: `round(...)` makes a `float` whole.
+
+src/main.bcon:29:21: error: Minecraft 1.20.1 cannot show a `vec3` from the game in text
+   29 |     /tellraw @s "At ${@s.position}"
+      |                     ^^^^^^^^^^^^^^
+  hint: Without macro functions, which came with Minecraft 1.20.2, text shows a value from the game as the score that holds it, which is a whole number. Show its parts one at a time, each made whole with `round(...)`.

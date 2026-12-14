@@ -73,6 +73,93 @@ def test_the_folders_that_1_21_renamed() -> None:
     assert target.renamed_folder("powers") is None
 
 
+# --- Minecraft 1.20.1 ------------------------------------------------------------
+
+
+def test_1_20_1() -> None:
+    # The pack format from mcmeta's list of versions, which the refresh script
+    # compares, and the Minecraft Wiki's page "Pack format" (15 for 1.20 and 1.20.1).
+    target = load_target("1.20.1")
+    assert (
+        target.version,
+        target.pack_format,
+        target.function_folder,
+        target.function_tag_folder,
+    ) == ("1.20.1", 15, "functions", "tags/functions")
+    assert target.commands is not None
+    assert "random" not in target.commands.children
+    assert target.old_folders == ()
+
+
+def test_1_20_1_reads_each_kind_of_json_file_from_the_folder_1_21_renamed() -> None:
+    renamed = load_target("1.21.1").old_folders
+    target = load_target("1.20.1")
+    assert {new: target.json_folder(new) for _, new in renamed} == {
+        new: old for old, new in renamed
+    }
+    assert target.json_folder("worldgen/biome") == "worldgen/biome"
+    assert target.json_folder("damage_type") == "damage_type"
+
+
+def test_what_a_selector_can_be_in_1_20_1() -> None:
+    target = load_target("1.20.1")
+    assert target.selector_variables == ("a", "e", "p", "r", "s")  # no `@n` before 1.21
+    assert target.selector_options == load_target("1.21.1").selector_options
+
+
+def test_1_20_1_has_return_but_not_macros_random_or_return_run() -> None:
+    target = load_target("1.20.1")
+    assert {key for key in features() if target.has(feature(key))} == {
+        "commands",
+        "data",
+        "storage",
+        "return",
+    }
+
+
+def test_the_options_of_a_particle_in_1_20_1() -> None:
+    target = load_target("1.20.1")
+    assert target.particle_options("dust") == ("decimal",) * 4
+    assert target.particle_options("minecraft:dust") == ("decimal",) * 4
+    assert target.particle_options("dust_color_transition") == ("decimal",) * 7
+    assert target.particle_options("vibration") == ("decimal", "decimal", "decimal", "integer")
+    assert target.particle_options("block") == ("block",)
+    assert target.particle_options("item") == ("item",)
+    assert target.particle_options("flame") == ()
+
+
+def test_1_21_1_reads_a_particle_and_its_options_as_one_piece() -> None:
+    target = load_target("1.21.1")
+    assert target.particles is None
+    assert target.particle_options("dust") == ()
+
+
+def test_a_data_file_can_list_the_options_of_particles() -> None:
+    tables = '\n[particles]\ndust = ["decimal", "integer"]\nempty = []\n'
+    target = read_target(data(tables), "9.9.toml", "9.9")
+    assert target.particles == (("dust", ("decimal", "integer")), ("empty", ()))
+
+
+@pytest.mark.parametrize(
+    ("tables", "message"),
+    [
+        (
+            '\n[particles]\ndust = ["colour"]\n',
+            "9.9.toml: `colour` under `[particles]`, for `dust`, is not one of "
+            "`decimal`, `integer`, `block`, `item`",
+        ),
+        (
+            '\n[particles]\ndust = "decimal"\n',
+            "9.9.toml: `dust` under `[particles]` must be a list of words",
+        ),
+    ],
+)
+def test_options_of_particles_that_are_wrong(tables: str, message: str) -> None:
+    with pytest.raises(TargetError) as raised:
+        read_target(data(tables), "9.9.toml", "9.9")
+    assert str(raised.value) == message
+
+
 DATA = (
     'version = "9.9"\n'
     "pack_format = 99\n"
@@ -171,8 +258,9 @@ def test_values_that_are_one_word_from_a_list() -> None:
     assert target.words_of("minecraft:block_pos") is None
 
 
-def test_every_list_of_words_is_for_a_value_the_commands_have() -> None:
-    target = load_target()
+@pytest.mark.parametrize("version", available_targets())
+def test_every_list_of_words_is_for_a_value_the_commands_have(version: str) -> None:
+    target = load_target(version)
     assert target.commands is not None
     used: set[str] = set()
     waiting = [target.commands]
@@ -182,6 +270,8 @@ def test_every_list_of_words_is_for_a_value_the_commands_have() -> None:
             used.add(node.parser)
         waiting.extend(node.children.values())
     assert {parser for parser, _ in target.words} <= used
+    if target.particles is not None:
+        assert "minecraft:particle" in used
 
 
 def test_a_data_file_without_selectors_or_words_has_none() -> None:
@@ -290,7 +380,7 @@ def test_a_data_file_whose_version_is_not_one() -> None:
 
 
 def test_the_versions_are_listed_oldest_first(another_version: str) -> None:
-    assert available_targets() == ("1.21.1", another_version)
+    assert available_targets() == ("1.20.1", "1.21.1", another_version)
     assert load_target(another_version).pack_format == 99
 
 

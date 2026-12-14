@@ -48,7 +48,8 @@ execute if score #main:dash.if-0 hello.vars matches 0 run function hello:_beacon
 ```
 
 **Status.** Version 0.3 is the current release. It builds packs for Minecraft
-Java Edition 1.21.1.
+Java Edition 1.21.1. The next version also builds packs for 1.20.1, with less
+of the language.
 
 ## What is in the language
 
@@ -197,13 +198,15 @@ name is declared and completes names and Minecraft commands.
 
 ## Limits, in short
 
-- Minecraft Java Edition 1.21.1 only.
+- Minecraft Java Edition 1.21.1 only. The next version adds 1.20.1, which
+  can insert a value from the game with `${...}` only into the text of
+  `tellraw`, `title` and `bossbar`.
 - Values in the game are `int`, `float`, `bool` and `vec3` only. A `float`
   has three decimal places, a `vec3` is three of them, and text is fixed
   when the pack is built.
 - A function cannot call itself.
 - Beacon checks the Minecraft commands you write against the list of
-  commands of 1.21.1, but not every part of them: JSON text and the names of
+  commands of the version it builds for, but not every part of them: JSON text and the names of
   items, blocks and functions are left to Minecraft, which reports a mistake
   in one when the pack loads.
 

@@ -21,6 +21,10 @@ from beaconmc.commandtree import CommandTreeError, Node, read_tree
 
 DEFAULT_TARGET = "1.21.1"
 
+PARTICLE_OPTIONS = ("decimal", "integer", "block", "item")
+"""What an option of a particle can be, in a version that reads them as words:
+a number, a whole number, a block or an item."""
+
 _SUFFIX = ".toml"
 _COMMANDS_SUFFIX = ".commands.json"
 _FEATURES_NAME = "features.toml"
@@ -78,6 +82,11 @@ class Target:
     words: tuple[tuple[str, tuple[str, ...]], ...] = ()
     """Values that are one word from a fixed list: the parser the command
     tree names for the value, then the words."""
+    particles: tuple[tuple[str, tuple[str, ...]], ...] | None = None
+    """For a version that reads the options of a particle as separate words
+    after its name, as versions before 1.20.5 do: each particle that has
+    options, with what each option is (one of `PARTICLE_OPTIONS`). `None` for
+    a version that reads a particle and its options as one piece."""
 
     def has(self, feature: Feature) -> bool:
         """Whether this version has a feature of the capability table."""
@@ -90,6 +99,13 @@ class Target:
     def words_of(self, parser: str) -> tuple[str, ...] | None:
         """The words a value read by this parser can be, when it is one of a fixed list."""
         return dict(self.words).get(parser)
+
+    def particle_options(self, particle: str) -> tuple[str, ...]:
+        """What follows the name of a particle in a version that reads its options as words.
+
+        The name may start with `minecraft:`. A particle that is not listed has no options.
+        """
+        return dict(self.particles or ()).get(particle.removeprefix("minecraft:"), ())
 
     def json_folder(self, kind: str) -> str:
         """The folder under `data/<namespace>/` for a kind of JSON file."""
@@ -234,6 +250,7 @@ def _parse(data: dict[str, Any], name: str, version: str, commands: Node | None)
                 _words(data.get("selectors", {}), "options", "[selectors]", name),
                 _word_lists(data.get("selectors", {}), "values", name, "[selectors.values]"),
                 _word_lists(data, "words", name),
+                _particles(data, name),
             )
         case _:
             raise TargetError(
@@ -265,6 +282,21 @@ def _words(table: Any, key: str, where: str, name: str) -> tuple[str, ...]:
     ):
         raise TargetError(f"{name}: `{key}` under `{where}` must be a list of words")
     return tuple(cast(list[str], found))
+
+
+def _particles(data: dict[str, Any], name: str) -> tuple[tuple[str, tuple[str, ...]], ...] | None:
+    """The optional table `[particles]` of a data file."""
+    if "particles" not in data:
+        return None
+    found = _word_lists(data, "particles", name)
+    for particle, options in found:
+        for option in options:
+            if option not in PARTICLE_OPTIONS:
+                raise TargetError(
+                    f"{name}: `{option}` under `[particles]`, for `{particle}`, is not one of "
+                    + ", ".join(f"`{known}`" for known in PARTICLE_OPTIONS)
+                )
+    return found
 
 
 def _word_lists(

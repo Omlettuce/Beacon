@@ -23,8 +23,9 @@ compiler does. A page marks its blocks with the word after the opening fence:
 
 `<!-- namespace: name -->` sets the namespace for the examples after it,
 `<!-- modules: origins -->` switches modules on for them (`<!-- modules: -->`
-switches them off again), and `<!-- example -->` starts a new project where
-the rules above would not.
+switches them off again), `<!-- target: 1.20.1 -->` builds them for that
+version (`<!-- target: -->` goes back to the default), and
+`<!-- example -->` starts a new project where the rules above would not.
 A block with any other word, or none, is not looked at.
 """
 
@@ -52,6 +53,7 @@ MAIN = "src/main.bcon"
 _FENCE = re.compile(r"```\s*([a-z]*)\s*([a-z]*)\s*")
 _NAMESPACE = re.compile(r"<!-- namespace: ([a-z][a-z0-9_]*) -->")
 _MODULES = re.compile(r"<!-- modules:([a-z, ]*)-->")
+_TARGET = re.compile(r"<!-- target:([0-9. ]*)-->")
 _FILE_NAME = re.compile(r"# (src/[a-z0-9_/]+\.bcon)\s*")
 
 
@@ -64,6 +66,7 @@ class Example:
     """The line of the page its first block starts on."""
     namespace: str
     modules: tuple[str, ...] = ()
+    target: str | None = None
     files: dict[str, str] = field(default_factory=dict[str, str])
     fails: bool = False
     functions: list[tuple[int, list[str]]] = field(default_factory=list[tuple[int, list[str]]])
@@ -82,8 +85,10 @@ class Example:
     def config(self) -> str:
         """Its `beacon.toml`."""
         listed = ", ".join(f'"{module}"' for module in self.modules)
-        return f'namespace = "{self.namespace}"\n' + (
-            f"modules = [{listed}]\n" if self.modules else ""
+        return (
+            f'namespace = "{self.namespace}"\n'
+            + (f"modules = [{listed}]\n" if self.modules else "")
+            + (f'target = "{self.target}"\n' if self.target else "")
         )
 
 
@@ -91,6 +96,7 @@ def examples(document: Path) -> Iterator[Example]:
     """The projects a page shows, top to bottom."""
     namespace = DEFAULT_NAMESPACE
     modules: tuple[str, ...] = ()
+    target: str | None = None
     current: Example | None = None
     lines = document.read_text(encoding="utf-8").splitlines()
     at = 0
@@ -105,7 +111,15 @@ def examples(document: Path) -> Iterator[Example]:
             switched = _MODULES.fullmatch(line.strip())
             if switched is not None:
                 modules = tuple(word.strip() for word in switched[1].split(",") if word.strip())
-            marked = named is not None or switched is not None or line.strip() == NEW_EXAMPLE
+            aimed = _TARGET.fullmatch(line.strip())
+            if aimed is not None:
+                target = aimed[1].strip() or None
+            marked = (
+                named is not None
+                or switched is not None
+                or aimed is not None
+                or line.strip() == NEW_EXAMPLE
+            )
             if marked and current is not None:
                 yield current
                 current = None
@@ -130,7 +144,7 @@ def examples(document: Path) -> Iterator[Example]:
             if current is None or file in current.files or said:
                 if current is not None:
                     yield current
-                current = Example(document, start, namespace, modules)
+                current = Example(document, start, namespace, modules, target)
             current.files[file] = "\n".join(body) + "\n"
             current.fails = current.fails or note == "error"
         elif kind in ("mcfunction", "messages", "files", "json"):

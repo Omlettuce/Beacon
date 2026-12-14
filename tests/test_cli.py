@@ -314,6 +314,19 @@ def test_target_on_the_command_line_wins_over_beacon_toml(
     assert pack_format(project) == 48
 
 
+def test_build_for_minecraft_1_20_1(project: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["build", str(project)]) == 0
+    assert (project / "build" / "data" / "demo" / "function").is_dir()
+    assert main(["build", str(project), "--target", "1.20.1"]) == 0
+    assert capsys.readouterr().err == ""
+    assert pack_format(project) == 15
+    # The folders of 1.20.1, and nothing left over from the build for 1.21.1.
+    assert (project / "build" / "data" / "demo" / "functions").is_dir()
+    assert (project / "build" / "data" / "minecraft" / "tags" / "functions").is_dir()
+    assert not (project / "build" / "data" / "demo" / "function").exists()
+    assert not (project / "build" / "data" / "minecraft" / "tags" / "function").exists()
+
+
 @pytest.mark.parametrize("command", ["build", "watch"])
 @pytest.mark.parametrize("version", ["1.8", "1.21", "latest"])
 def test_a_target_on_the_command_line_that_beacon_has_no_data_for(
@@ -324,7 +337,7 @@ def test_a_target_on_the_command_line_that_beacon_has_no_data_for(
     assert captured.out == ""
     assert captured.err == (
         f"beaconmc: error: `{version}` is not a Minecraft version Beacon can build for\n"
-        "  hint: Beacon can build for Minecraft 1.21.1 only.\n"
+        "  hint: Beacon can build for Minecraft 1.20.1 and 1.21.1.\n"
     )
     assert not (project / "build").exists()
 

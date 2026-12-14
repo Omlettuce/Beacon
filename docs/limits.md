@@ -5,10 +5,27 @@ cannot do, and what to do instead where there is something.
 
 ## Minecraft
 
-- **Java Edition 1.21.1 only.** Every pack is written for that version: data
-  pack format 48. Other versions have not been tried. Support for more
-  versions is planned, newer ones first. `target` in `beacon.toml` names the
-  version, and `"1.21.1"` is the only one it takes so far.
+- **Java Edition 1.21.1 and 1.20.1 only.** `target` in `beacon.toml` names
+  the version, and 1.21.1 is the one a project gets without it. Support for
+  more versions is planned.
+- **1.20.1 cannot build everything.** It has neither macro functions nor
+  the `random` command, which both came with 1.20.2. Text can show a
+  score, so a value from the game in the words of the text of `tellraw`,
+  `title` or `bossbar` works for 1.20.1, as long as it is an `int` or a
+  `bool`: `/tellraw @a "Kills: ${kills}"`. A `float` cannot be shown that
+  way, as a score holds a whole number; `${round(speed)}` can. Beacon has
+  no other way to write a macro line or `random` yet, so a pack for 1.20.1
+  cannot insert a value from the game anywhere else, which includes
+  storing one into `@s.position`, `@s.yaw`, `@s.pitch`, `@s.direction`,
+  `@s.scale` and `@s.translation`, and cannot use `random(low, high)`. The
+  build says so: in a command at the `${...}`, and otherwise at the first
+  function that needs either. A `${...}` with a constant or text in it is
+  written in while building, and works for 1.20.1.
+- **1.20.1 has not been run.** No pack built for 1.20.1 has been loaded in
+  Minecraft 1.20.1 yet. That `return` ends only the function it is in, also
+  when the function runs for several entities, and that `tellraw`, `title`
+  and `bossbar` fill in a score in their text, is from reading how 1.20.1
+  works, not from trying it.
 - **Vanilla, and one mod.** The core language is for Minecraft without
   mods. [The Origins module](origins.md) knows the Origins mod 1.13.0-pre.4,
   on Fabric: it checks powers, origins and layers written as JSON, and
@@ -180,7 +197,7 @@ cannot do, and what to do instead where there is something.
 ## Commands
 
 - **A command is checked, but not all of it.** A line that starts with `/`
-  is read against the list of commands of Minecraft 1.21.1: its words, its
+  is read against the list of commands of the target version: its words, its
   numbers, selectors, positions, NBT and NBT paths. These parts are not looked into,
   and a mistake in one shows up when Minecraft loads the pack. Look in
   `logs/latest.log`.
@@ -188,7 +205,9 @@ cannot do, and what to do instead where there is something.
   - A block or an item with its states and components, as in
     `minecraft:chest[facing=north]`.
   - A particle with its options, an item slot, a scoreboard criterion and
-    a display slot.
+    a display slot. For 1.20.1, where the options of a particle follow its
+    name as separate words, how many there are and that the numbers are
+    numbers is checked, and options in braces are refused.
   - The values of the tests in a selector. `@e[distance=near]` builds. The
     names of the tests are checked.
 - **Nothing that is named is looked up.** Whether a function, an objective,

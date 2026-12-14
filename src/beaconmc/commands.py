@@ -12,6 +12,7 @@ the target version does not have.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
 
 from beaconmc import floats
@@ -43,6 +44,7 @@ from beaconmc.ir import (
     ScoreCommand,
     ScoreCompare,
     ScoreMatches,
+    ScoreText,
     Set,
     Slot,
     StoreCondition,
@@ -92,6 +94,12 @@ def _score(operand: Operand, namespace: str) -> str:
             return f"#{value} {variables_objective(namespace)}"
 
 
+def _shown_score(slot: Slot, namespace: str) -> str:
+    """JSON text that shows a score, which the game fills in."""
+    score = {"name": f"#{slot.name}", "objective": variables_objective(namespace)}
+    return json.dumps({"score": score}, separators=(",", ":"))
+
+
 def _range(low: int, high: int) -> str:
     if low == high:
         return str(low)
@@ -123,6 +131,10 @@ def command(instruction: Instruction, namespace: str) -> str:
 
 def _line(instruction: Instruction, namespace: str) -> str:
     match instruction:
+        case ScoreText(parts):
+            return "".join(
+                part if isinstance(part, str) else _shown_score(part, namespace) for part in parts
+            )
         case RawCommand(text):
             return text
         case Set(target, value):

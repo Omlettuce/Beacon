@@ -77,6 +77,22 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   lines, the tests `power @s ...` and `origin @s ...`, and the JSON of a
   sub-power and of an `origins` action line. Before, `on hurt` and the
   other events were coloured as the header of an `execute on` block.
+- Packs for Minecraft 1.20.1: `target = "1.20.1"` in `beacon.toml`, or
+  `--target 1.20.1` on `build` and `watch`. The pack gets pack format 15 and
+  the folders 1.20.1 reads, such as `functions`, `tags/functions` and, for
+  `json predicate ...`, `predicates`. Raw commands are read against the
+  commands of 1.20.1, in the build and in the editor, including the options
+  of a particle written as separate words, as in
+  `particle dust 1.0 0.0 0.0 1.0 ~ ~ ~`. Leaving a block early is written
+  without `return run`, which 1.20.1 does not have. 1.20.1 has no macro
+  functions either, so a value from the game in `${...}` in the words of the
+  text of `tellraw`, `title` or `bossbar` becomes the score that holds it,
+  which the game fills in: `/tellraw @a "Kills: ${kills}"` is built as
+  `tellraw @a ["Kills: ",{"score":{...}}]`. A `float` or a `vec3` cannot be
+  shown that way. A value from the game anywhere else, and
+  `random(low, high)`, cannot be built for 1.20.1 yet, and the build says
+  so, in a command at the `${...}`. Nothing built for 1.20.1 has been run in
+  Minecraft yet.
 
 ### Changed
 

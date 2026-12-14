@@ -337,18 +337,38 @@ def test_a_project_is_checked_for_the_version_it_names(
     assert editor.settle()[editor.uri("src/main.bcon")] == []
 
 
+def test_the_messages_follow_minecraft_1_20_1(editor: Editor) -> None:
+    text = MAIN + "\nvoid kill_nearest() {\n    /kill @n\n}\n"
+    editor.open("src/main.bcon", text)
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+    editor.open("beacon.toml", TOML + 'target = "1.20.1"\n')
+    # 1.20.1 has no `@n`, and cannot insert `${total}` into `/say`, which is
+    # not text that shows a score.
+    assert first_lines(editor.settle()[editor.uri("src/main.bcon")]) == [
+        "Minecraft 1.20.1 cannot insert a value from the game here",
+        "`@n` is not a selector",
+    ]
+
+
+def test_completion_follows_minecraft_1_20_1(editor: Editor) -> None:
+    assert "random" in offered(editor, "/r")
+    editor.open("beacon.toml", TOML + 'target = "1.20.1"\n')
+    assert "random" not in offered(editor, "/r")
+    assert "@n" not in offered(editor, "/kill @")
+
+
 def test_a_version_beacon_has_no_data_for_is_reported_in_beacon_toml(editor: Editor) -> None:
     editor.open("src/main.bcon")
-    toml = TOML + 'target = "1.20.1"\n'
+    toml = TOML + 'target = "1.20.4"\n'
     editor.open("beacon.toml", toml)
     found = editor.settle()
     (diagnostic,) = found[editor.uri("beacon.toml")]
     assert diagnostic["message"] == (
-        "`1.20.1` is not a Minecraft version Beacon can build for\n"
-        "Beacon can build for Minecraft 1.21.1 only. "
+        "`1.20.4` is not a Minecraft version Beacon can build for\n"
+        "Beacon can build for Minecraft 1.20.1 and 1.21.1. "
         'Write the version in full, as in `target = "1.21.1"`.'
     )
-    assert diagnostic["range"] == span(toml, '"1.20.1"')
+    assert diagnostic["range"] == span(toml, '"1.20.4"')
     assert found[editor.uri("src/main.bcon")] == []
 
 

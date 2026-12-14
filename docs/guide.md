@@ -1933,5 +1933,5 @@ None of this has been run in Minecraft yet. Section 4.8 of the
 ## What is not here
 
 Text that changes in the game, functions that call themselves and versions
-of Minecraft other than 1.21.1 are not in Beacon yet.
+of Minecraft other than 1.21.1 and 1.20.1 are not in Beacon yet.
 [Known limits](limits.md) has the whole list and what to do instead.

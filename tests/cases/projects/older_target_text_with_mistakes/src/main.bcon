@@ -1,0 +1,30 @@
+# Built for Minecraft 1.20.1, which has no macro functions. A value from the
+# game can only be shown in the words of text that `tellraw`, `title` or
+# `bossbar` shows, and as a whole number. Anywhere else it is a build error.
+
+int kills = 0
+float speed = 1.5
+
+# Not in text, or in text that the command does not fill in.
+void outside_text() {
+    /say there are ${kills}
+    /team modify red prefix "${kills} "
+    /tp @s ~ ~${kills} ~
+}
+
+# In text, but not in its words.
+void not_in_words() {
+    /tellraw @a {"text":"x","color":"${kills}"}
+    /tellraw @a ${kills}
+}
+
+# Text that is not JSON: JSON has no single quotes.
+void not_json() {
+    /tellraw @a {'text':'${kills}'}
+}
+
+# A score holds a whole number.
+void not_whole() {
+    /tellraw @a "Speed: ${speed}"
+    /tellraw @s "At ${@s.position}"
+}

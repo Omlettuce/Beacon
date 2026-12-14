@@ -1,0 +1,4 @@
+namespace = "older"
+description = "Values from the game that Minecraft 1.20.1 cannot show"
+
+target = "1.20.1"

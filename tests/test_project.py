@@ -202,7 +202,7 @@ def test_a_target_that_is_not_text(tmp_path: Path, value: str) -> None:
     )
 
 
-@pytest.mark.parametrize("version", ["1.20.1", "1.21", "latest", "9.9", ""])
+@pytest.mark.parametrize("version", ["1.20.4", "1.21", "latest", "9.9", ""])
 def test_a_target_beacon_has_no_data_for(tmp_path: Path, version: str) -> None:
     toml = TOML + f'target = "{version}"\n'
     project, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))

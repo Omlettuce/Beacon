@@ -1,0 +1,4 @@
+namespace = "older"
+description = "Text that shows values from the game, for Minecraft 1.20.1"
+
+target = "1.20.1"

@@ -36,6 +36,7 @@ from beaconmc.ir import (
     Return,
     ScoreCompare,
     ScoreMatches,
+    ScoreText,
     Set,
     Slot,
     StoreCondition,
@@ -204,6 +205,10 @@ def is_positive(score: Slot | EntityScore) -> Condition:
         ),
         (MacroCommand(("say ", 0, " of ", 1)), "$say $(v0) of $(v1)"),
         (MacroCommand((0, " ${plain}")), "$$(v0) ${plain}"),
+        (
+            ScoreText(("tellraw @a [", Slot("main:x"), ',"!"]')),
+            'tellraw @a [{"score":{"name":"#main:x","objective":"demo.vars"}},"!"]',
+        ),
         (AddObjective("demo.vars", "dummy"), "scoreboard objectives add demo.vars dummy"),
         (
             AddObjective("demo.main.kills", "minecraft.killed:minecraft.zombie"),
@@ -358,6 +363,8 @@ NEEDS: list[tuple[Instruction, set[str]]] = [
     ),
     (MacroCall(MACRO), {"commands", "macros"}),
     (MacroCommand(("say ", 0)), {"commands", "macros"}),
+    # Text that shows a score is how a version without macros shows a value.
+    (ScoreText(("tellraw @a ", Slot("main:x"))), {"commands"}),
     # A header with a value from the game makes its line a macro line.
     (Execute((Modifiers(Template(("as @e[tag=t_", 0, "]"))),), Call(GO)), {"commands", "macros"}),
     (Return(MacroCall(MACRO)), {"commands", "return", "return_run", "macros"}),
@@ -427,7 +434,8 @@ def test_what_a_version_lacks_is_reported_once_where_it_is_first_needed() -> Non
         (
             "Minecraft 1.20.1 does not have macro functions",
             1,
-            "Beacon needs this for inserting a value from the game with `${...}`, "
+            "Beacon needs this for inserting a value from the game with `${...}` anywhere but in "
+            "the words of text, "
             "and it came with Minecraft 1.20.2. Build for that version or a newer one.",
         ),
         (
@@ -468,7 +476,9 @@ COUNT = """\
 int n = 2
 
 void count() {
-    /say ${n}
+    as @e[limit=${n}] {
+        /say hi
+    }
 }
 """
 
@@ -482,8 +492,9 @@ def test_a_project_is_not_built_for_a_version_that_lacks_what_it_needs(tmp_path:
         "src/main.bcon:3:1: error: Minecraft 1.20.1 does not have macro functions\n"
         "    3 | void count() {\n"
         "      | ^^^^^^^^^^^^\n"
-        "  hint: Beacon needs this for inserting a value from the game with `${...}`, "
-        "and it came with Minecraft 1.20.2. Build for that version or a newer one.\n"
+        "  hint: Beacon needs this for inserting a value from the game with `${...}` anywhere "
+        "but in the words of text, and it came with Minecraft 1.20.2. Build for that version "
+        "or a newer one.\n"
     )
 
     # One version later it builds, into the folders that version reads.

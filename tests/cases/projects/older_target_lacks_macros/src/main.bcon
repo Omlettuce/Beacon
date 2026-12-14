@@ -1,0 +1,24 @@
+# Macro functions and the `random` command came with Minecraft 1.20.2. A value
+# from the game outside a command needs a macro line, and so does `random`,
+# and Beacon has no other way to write either for 1.20.1 yet. Each is
+# reported once, at the first function that needs it. The project
+# `older_target_text` shows values from the game in text, which 1.20.1 can
+# show.
+
+int count = 3
+
+void report() {
+    as @e[tag=team_${count}] {
+        /say hi
+    }
+}
+
+void roll() {
+    count = random(1, 6)
+}
+
+void report_again() {
+    as @e[limit=${count}] {
+        /say again
+    }
+}

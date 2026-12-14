@@ -1,0 +1,67 @@
+# Built for Minecraft 1.20.1, which has `return` but not `return run`.
+# Where 1.21.1 leaves and does one more thing on the same line, 1.20.1 gets
+# two lines. The project `leaving` shows what 1.21.1 gets.
+
+int count = 3
+int total = 0
+float size = 2.0
+entity int stop
+
+# A `json` declaration names its folder as 1.21 does; 1.20.1 reads `predicates`.
+json predicate is_sneaking {
+  "condition": "minecraft:entity_properties",
+  "entity": "this",
+  "predicate": { "flags": { "is_sneaking": true } }
+}
+
+json tags/function hooks { "values": ["older:main/report"] }
+
+on load {
+    /say built for 1.20.1
+}
+
+# The options of a particle follow its name as separate words before 1.20.5.
+on tick {
+    as @a {
+        if (@s.stop > 0) {
+            return
+        }
+        /particle dust 1.0 0.0 0.0 1.0 ~ ~1 ~
+    }
+}
+
+# The block changes what its test reads, so the test is stored first.
+int report() {
+    if (count > 2) {
+        /say there are many
+        count = 0
+        return 1
+    }
+    return 0
+}
+
+# Setting `#return` cannot change the test, so it is not stored.
+int sign(int n) {
+    if (n < 0) {
+        return -1
+    }
+    return 1
+}
+
+# The flag of `break` is copied before it is set back.
+void count_up() {
+    for (int i = 0; i < 10; i += 1) {
+        if (i >= count) {
+            if (total > 20) {
+                break
+            }
+            total += i
+        }
+        total += 1
+    }
+}
+
+# The built-in square root leaves early for a number that is not above zero.
+void grow() {
+    size = sqrt(size)
+}

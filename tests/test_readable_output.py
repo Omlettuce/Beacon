@@ -83,6 +83,7 @@ def test_every_generated_function_starts_by_naming_its_source_line(project: Path
         if (project / name).is_file():
             continue  # written by hand in the project's `data/` folder, and copied
         first = lines[0]
+        name = name.replace("/functions/", "/function/", 1)  # the folder's name before 1.21
         if name.endswith("/function/_beacon/setup.mcfunction"):
             assert first == SETUP_COMMENT
             continue

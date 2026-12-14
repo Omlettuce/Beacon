@@ -1,8 +1,9 @@
 # How Beacon output is laid out (draft)
 
 This document fixes the names Beacon uses inside the datapack it builds:
-functions, scoreboard objectives, score holders and storage. It targets
-Minecraft Java Edition 1.21.1 (data pack format 48).
+functions, scoreboard objectives, score holders and storage. It describes
+packs for Minecraft Java Edition 1.21.1 (data pack format 48). Section 8 says
+how a pack for 1.20.1 differs.
 
 The conventions come from three datapacks written by hand in milestone 1
 (`examples/cooldown/expected/`, `examples/maths/expected/` and
@@ -30,7 +31,8 @@ For a short version of this page, see "Where things end up" in
 ```
 
 - `pack.mcmeta` holds `"pack_format": 48` and the description from
-  `beacon.toml`.
+  `beacon.toml`. For 1.20.1 the pack format is 15 and the folders are
+  `functions` and `tags/functions` (section 8).
 - Every file the compiler makes is UTF-8 without a byte-order mark, with LF
   line endings. Files from the project's `data/` folder are copied byte for
   byte.
@@ -234,6 +236,7 @@ them in the sidebar.
 | Flag holding the condition of `if` number n | `#<file>:<function>.if-<n>` | `#main:dash.if-0` |
 | Temporary value | `#<file>:<function>.tmp-<n>` | `#helpers:is_even.tmp-0` |
 | Flag set by a `return`, `break` or `continue` that has more than one function to leave (section 6) | `#<file>:<function>.return`, `.break`, `.continue` | `#main:look.return` |
+| Copy of such a flag while it is set back, in a pack for 1.20.1 (section 8) | `#<file>:<function>.return-was`, `.break-was`, `.continue-was` | `#main:look.return-was` |
 | One part of a `vec3`, whatever kind of value it is | the holder of the value, then `.x`, `.y` or `.z` | `#main:home.x`, `#main:dash.speed.z` |
 | Result of the function called last | `#return` | |
 | Result of the function called last, when it is a `vec3` | `#return.x`, `#return.y`, `#return.z` | |
@@ -247,8 +250,8 @@ Two local variables of one function that share a name (allowed when the first
 has ended before the second starts) share a holder.
 
 None of the generated holders can be the name of a variable: `if-0`,
-`tmp-0` and `built-in` contain a hyphen, and `return`, `break` and
-`continue` are reserved words.
+`tmp-0`, `return-was` and `built-in` contain a hyphen, and `return`,
+`break` and `continue` are reserved words.
 
 A number only gets a score when a command needs one: a number on the
 right-hand side of `*`, `/` or `%`, and `#-1` to make a worked-out value
@@ -1234,8 +1237,174 @@ Not run in the game:
   are only in the test projects. Each of those has its built pack next to it,
   so one can be tried by copying, for example,
   `tests/cases/projects/leaving/expected` into a world's `datapacks` folder.
+- anything built for Minecraft 1.20.1 (section 8). Its packs are fixed by
+  `tests/cases/projects/older_target`.
 
 The commands for all of these are fixed by the snapshot packs under
 `tests/cases/projects/`, one project for each part of the language, so a
 change in what the compiler writes shows up in a test. That checks that the
 output stays the same, not that Minecraft runs it as intended.
+
+## 8. Minecraft 1.20.1
+
+A pack built with `target = "1.20.1"` follows the rules above, with these
+differences.
+
+- `pack.mcmeta` holds `"pack_format": 15`.
+- The folders have the names 1.20.1 reads: `data/<namespace>/functions/`
+  and `data/minecraft/tags/functions/`. A `json` declaration names its
+  folder as 1.21 does, and of the thirteen folders 1.21 renamed (section 7)
+  the file goes into the old one: `json predicate is_sneaking` in
+  `src/main.bcon` is `data/<namespace>/predicates/main/is_sneaking.json`.
+  Any other folder keeps its name.
+- Raw commands are read against the list of commands of 1.20.1. It has no
+  `random`, `tick` or `transfer`, no `@n`, no `return run` and no
+  `function ... with`, and the options of a particle follow its name as
+  separate words: `particle dust 1.0 0.0 0.0 1.0 ~ ~ ~`.
+
+**Leaving without `return run`.** 1.20.1 has `return`, but not `return run`,
+which came with 1.20.3. Where a pack for 1.21.1 leaves a function and does
+one more thing on the same line, a pack for 1.20.1 does the thing first and
+then leaves under the same test, in two lines:
+
+<!-- target: 1.20.1 -->
+
+```bcon
+int sign(int n) {
+    if (n < 0) {
+        return -1
+    }
+    return 1
+}
+```
+
+```mcfunction
+execute if score #main:sign.n mypack.vars matches ..-1 run scoreboard players set #return mypack.vars -1
+execute if score #main:sign.n mypack.vars matches ..-1 run return 0
+scoreboard players set #return mypack.vars 1
+```
+
+When the block could change what its test reads, as a call or a change to a
+variable the test reads can, the test is stored in a temporary score first,
+and the score is tested twice:
+
+```bcon
+int count = 3
+
+int report() {
+    if (count > 2) {
+        count = 0
+        return 1
+    }
+    return 0
+}
+```
+
+```mcfunction
+execute store success score #main:report.tmp-0 mypack.vars if score #main:count mypack.vars matches 3..
+execute if score #main:report.tmp-0 mypack.vars matches 1 run function mypack:_beacon/main/report/if-0
+execute if score #main:report.tmp-0 mypack.vars matches 1 run return 0
+scoreboard players set #return mypack.vars 0
+```
+
+The function where leaving is enough sets the flag of section 6 back to 0
+before it leaves. Since that changes what the test reads, the flag is first
+copied into the holder of the flag with `-was` added, and the copy is
+tested:
+
+```bcon
+int total = 0
+
+void count_up() {
+    for (int i = 0; i < 10; i += 1) {
+        if (i >= 3) {
+            if (total > 20) {
+                break
+            }
+            total += i
+        }
+    }
+}
+```
+
+```mcfunction
+execute if score #main:count_up.i mypack.vars matches 3.. run function mypack:_beacon/main/count_up/if-0
+scoreboard players operation #main:count_up.break-was mypack.vars = #main:count_up.break mypack.vars
+scoreboard players set #main:count_up.break mypack.vars 0
+execute if score #main:count_up.break-was mypack.vars matches 1 run return 0
+```
+
+At the end of a function the copy and the test go, as in section 6, and
+only the line that sets the flag back stays. The functions under
+`_beacon/built-in/` leave early in the same two lines: `sqrt` of a number
+that is not above zero sets its answer to 0, then leaves.
+
+**A value from the game in text.** Macro functions came with 1.20.2, so a
+pack for 1.20.1 cannot insert a value into a command. Text can show a score
+instead, which the game fills in when the command runs. So where a value
+from the game stands in the words of the text that `tellraw`, `title` or
+`bossbar` shows, the text shows the score that holds it, and no macro line
+is needed. A string becomes a list of its pieces. An object keeps its
+style, has `""` for its text, and has the pieces first in its `extra`, where
+they take that style:
+
+```bcon
+int kills = 0
+
+void report() {
+    /tellraw @a "Kills: ${kills}"
+    /title @a actionbar {"text":"${kills} left","color":"red"}
+}
+```
+
+```mcfunction
+tellraw @a ["Kills: ",{"score":{"name":"#main:kills","objective":"mypack.vars"}}]
+title @a actionbar {"text":"","color":"red","extra":[{"score":{"name":"#main:kills","objective":"mypack.vars"}}," left"]}
+```
+
+A value that is worked out first goes into a temporary score, as it would
+for a macro line. A per-entity value is copied into one, set to 0 first, so
+that an entity with no score shows 0, as the macro line of 1.21.1 does,
+and not nothing. Text Beacon takes apart is written again without spaces
+between the parts of its JSON.
+
+**What 1.20.1 does not have.** Anywhere else, a value from the game in
+`${...}` is a build error for 1.20.1. In a command it is reported at the
+`${...}`, which can also be in text that is not its words, such as a
+`"color"`, or be a `float` or a `vec3`, which a score cannot show:
+
+```bcon error
+int count = 3
+
+void report() {
+    /say there are ${count}
+}
+```
+
+```messages
+src/main.bcon:4:20: error: Minecraft 1.20.1 cannot insert a value from the game here
+    4 |     /say there are ${count}
+      |                    ^^^^^^^^
+  hint: Macro functions came with Minecraft 1.20.2. Before that, Beacon can only show a value from the game in the text of `tellraw`, `title` or `bossbar`, as the score that holds it: `/tellraw @a {"text":"Kills: ${kills}"}`.
+```
+
+In the header of a block, a test, a selector or the move of a loop it is
+reported at the first function that needs a macro line, and so is
+`random(low, high)`, as the `random` command came with 1.20.2 too.
+
+<!-- target: -->
+
+**Not run.** No pack built for 1.20.1 has been loaded in Minecraft 1.20.1.
+The tests run each program written for 1.20.1 and for 1.21.1 in the
+stand-in for the scoreboard and compare what they do
+(`tests/test_return_run.py`), and, for text, the words and style a player
+would see (`tests/test_score_text.py`). That `return` in 1.20.1 ends the
+function it is in and nothing more, also after `execute ... run` and in a
+function that runs once for each of several entities, is from how 1.20.1 is
+known to run functions: the commands still to run wait in a queue, each
+marked with how deep its function was called, and `return` takes off what
+is left at its own depth. No page of the Minecraft Wiki says so, and it has
+not been tried. That `tellraw`, `title` and `bossbar` fill in the scores of
+their text, that other commands such as `team modify` do not, and that a
+score with no number shows nothing, is from how the game is known to work,
+and has not been tried in 1.20.1 either.

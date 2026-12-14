@@ -185,7 +185,7 @@ def _compile(
         )
     if diagnostics.has_errors or project.config is None:
         return project, None, files, declarations, target
-    lowered = lower(project.config.namespace, program, build)
+    lowered = lower(project.config.namespace, program, build, target)
     check_target(
         lowered, target, project.config.target_span or project.config_file.start(), diagnostics
     )

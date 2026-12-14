@@ -1,0 +1,6 @@
+namespace = "older"
+description = "A pack for Minecraft 1.20.1"
+
+# 1.20.1 has pack format 15 and reads the folders `functions` and
+# `tags/functions`. Raw commands are read against its own list of commands.
+target = "1.20.1"

@@ -30,6 +30,7 @@ from beaconmc.ir import (
     Return,
     ScoreCompare,
     ScoreMatches,
+    ScoreText,
     Set,
     Slot,
     StoreCondition,
@@ -127,6 +128,7 @@ def test_names() -> None:
         (StoreMacroArgument(1, X, decimal=True), "argument 1 = #main:x as float"),
         (MacroCall(MACRO), "call macro demo:_beacon/main/go/macro-0"),
         (MacroCommand(("say ", 0, " of ", 1)), "macro say <0> of <1>"),
+        (ScoreText(('tellraw @a ["x is ",', X, "]")), 'text tellraw @a ["x is ",<#main:x>]'),
         (AddObjective("demo.vars", "dummy"), "objective demo.vars dummy"),
         (DefineConstant(-1), "constant -1"),
     ],
@@ -201,6 +203,7 @@ def test_operands_are_the_scores_an_instruction_uses_itself() -> None:
     assert list(operands(ReadData(Y, "@s", "Pos[0]", 1000))) == [Y]
     assert list(operands(Call(GO))) == []
     assert list(operands(RawCommand("say hi"))) == []
+    assert list(operands(ScoreText(("tellraw @a [", X, ",", Y, "]")))) == [X, Y]
 
 
 # --- the check ---------------------------------------------------------------
@@ -328,6 +331,14 @@ WRONG_TARGET = cast("Slot", Constant(2))
         (
             (Execute((POSITIVE,), AddObjective("demo.vars", "dummy")),),
             "`objective demo.vars dummy` cannot be inside another",
+        ),
+        (
+            (ScoreText(('tellraw @a "x"',)),),
+            '`text tellraw @a "x"`: text that shows scores must show at least one',
+        ),
+        (
+            (ScoreText((X,)),),
+            "`text <#main:x>`: a command must be one line that is not empty",
         ),
     ],
 )

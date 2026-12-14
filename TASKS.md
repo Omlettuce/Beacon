@@ -379,6 +379,7 @@ test world; the owner's choices for it are under
   - [x] 6.19.7 The debug functions
   - [x] 6.19.8 The two changes to `tools/legs_draw.py`
   - [ ] 6.19.9 The checks of section 5 of `FORMLESS.md`, and the run in Minecraft (owner), which is also 6.15.2
+  - [x] 6.19.10 The rest as Beacon source: `tools/legs_draw.py` writes Beacon files, and `debug/legs/block` becomes `debug/material` (added when the owner asked for the port to be finished)
 
 ## Milestone 7: Maths for animation
 
@@ -437,6 +438,11 @@ Beacon, so 7.9.2 did not change it.
 - [ ] **8.5 Older versions, with alternative lowering where a feature is missing** (needs 8.3)
   - [ ] 8.5.1 1.20.2 to 1.20.6
   - [ ] 8.5.2 1.20 and 1.20.1 (no macros)
+    - [x] 8.5.2.1 1.20.1: its data, folders and commands, and leaving a block without `return run` (added when the owner asked for 1.20.1 on 2026-12-15)
+    - [ ] 8.5.2.2 Another way to write a value from the game in `${...}` outside text (a `tp`, a header, a selector, a `float` in text), and `random`, for 1.20.1 (needs a design round with the owner)
+    - [ ] 8.5.2.3 1.20
+    - [ ] 8.5.2.4 Load a pack built for 1.20.1 in Minecraft 1.20.1 (owner)
+    - [x] 8.5.2.5 A value from the game in the words of the text of `tellraw`, `title` and `bossbar`, for 1.20.1, shown as a score (the owner chose this on 2026-12-15)
   - [ ] 8.5.3 1.15 to 1.19 (no `return`)
   - [ ] 8.5.4 1.13 and 1.14 (no storage)
 - [ ] **8.6 Building for several versions in one run** (needs 8.4, 8.5)

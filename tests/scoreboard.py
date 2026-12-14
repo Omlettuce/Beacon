@@ -21,8 +21,10 @@ standing for that selector. An entity has the numbers a test gives it with
 `set_data`, and `data get` reads them as Minecraft does: times the scale,
 rounded down, and 0 when there is no such number. A command that is passed on as text is not
 run: it is kept in `ran`, so a test can see what would have run, with the
-values a macro line inserts written in. Anything else that needs more than
-scores raises `NotImplementedError`.
+values a macro line inserts written in. Text that shows a score is kept
+the way the game fills it in, as text with the number: `{"text":"3"}`, and
+with no number when the score was never set. Anything else that needs more
+than scores raises `NotImplementedError`.
 
 A value that a macro line inserts is written here as the number its score
 stands for. The game works it out as a decimal number, which can add digits
@@ -31,6 +33,7 @@ far behind the point.
 
 from __future__ import annotations
 
+import json
 import math
 import random
 from dataclasses import replace
@@ -60,6 +63,7 @@ from beaconmc.ir import (
     ScoreCommand,
     ScoreCompare,
     ScoreMatches,
+    ScoreText,
     Set,
     Slot,
     StoreCondition,
@@ -120,6 +124,10 @@ class Scoreboard:
     def get(self, name: str) -> int:
         """The value of a score. One that was never set reads as 0."""
         return self._scores.get(Slot(name), 0)
+
+    def scores(self) -> dict[Operand, int]:
+        """Every score that has been set, as it is now."""
+        return dict(self._scores)
 
     def set_entity(self, selector: str, objective: str, value: int) -> None:
         self._scores[EntityScore(selector, objective)] = value
@@ -182,6 +190,13 @@ class Scoreboard:
             raise NotImplementedError("a change of context other than `as` with one selector")
         return selector
 
+    def _shown(self, part: str | Slot) -> str:
+        """A piece of text that shows scores, as the game fills it in."""
+        if isinstance(part, str):
+            return self._text(part)
+        number = self._scores.get(self._place(part))
+        return json.dumps({"text": "" if number is None else str(number)}, separators=(",", ":"))
+
     def _read(self, operand: Operand) -> int:
         if isinstance(operand, Constant) and operand not in self._scores:
             raise AssertionError(f"setup does not define the constant {operand.value}")
@@ -241,6 +256,8 @@ class Scoreboard:
                 self.ran.append(f"{self._text(before)}{self._read(score)}{after}")
             case RawCommand(text=text):
                 self.ran.append(self._text(text))
+            case ScoreText(parts=parts):
+                self.ran.append("".join(self._shown(part) for part in parts))
             case MacroCommand(parts=parts):
                 self.ran.append(self._text(Template(parts)))
             case StoreMacroArgument(index=index, source=source, decimal=decimal):

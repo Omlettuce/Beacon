@@ -6,7 +6,8 @@ changes it. It takes about ten minutes.
 ## What you need
 
 - **Minecraft Java Edition 1.21.1**, and a world where you can use commands.
-  Beacon builds packs for that version only for now.
+  Beacon can also build for 1.20.1, with less of the language: see `target`
+  in [commands and settings](commands.md#beacontoml).
 - **Python 3.12 or newer.** `python --version` shows which one you have.
   Beacon is a Python program, but you do not write any Python to use it.
 
@@ -257,7 +258,8 @@ is an error nothing is written, so the pack from the last good build stays as
 it was. `beaconmc watch` keeps running and builds again when you save.
 
 The Minecraft commands on `/` lines are checked too, against the list of
-commands of Minecraft 1.21.1. A misspelt command, a word in the wrong place
+commands of the Minecraft version the pack is for, 1.21.1 unless `target`
+says otherwise. A misspelt command, a word in the wrong place
 or a number that is too large stops the build like any other mistake. The
 check does not reach everything: whether an item or a function you name
 exists, and what is inside JSON text, is still Minecraft's to report when
