@@ -837,10 +837,10 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   give has a test. The packs were read line by line against their sources
   when they were first made.
 - On GitHub: the work of milestones 3 and 4 was merged into `main` on
-  2026-12-08 (commit `a6e885dc`). The workflow passed for it: the four checks
+  2026-12-08 (commit `e28a0409`). The workflow passed for it: the four checks
   on Windows and Linux with Python 3.12, 3.13 and 3.14, and the job that tests
   and packages the VS Code extension, which ran there for the first time. It
-  also passed for the commit that set version 0.1.0 (`8f87827b`).
+  also passed for the commit that set version 0.1.0 (`1d021a71`).
 - The repository is at `https://github.com/Omlettuce/Beacon`. It was at
   `WHYBRUHHH/Beacon` until 2026-12-11. GitHub sends the old address on to the
   new one, but that stops if someone else takes the old account name, so
@@ -949,9 +949,9 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   - It was not checked from this machine. PyPI was not asked, and no tag
     `v0.1.0` shows through `origin`, which still names the old address
     `WHYBRUHHH/Beacon` here.
-  - The files that were prepared for it were built from `f8a0f5de` on
+  - The files that were prepared for it were built from `f10de30e` on
     `main`, the commit with the links to the new address, not from
-    `8f87827b`.
+    `1d021a71`.
 - For after the release:
   - The extension's page on the Marketplace was uploaded before the
     repository moved, so its links name the old address. They change when a
@@ -1079,7 +1079,7 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   - All of milestone 5 was committed on the branch `milestone-5`, in three
     commits: the features, the note that 0.1.0 is released, and the
     preparation of 0.2.0. The owner merged the branch into `main` and
-    pushed it on 2026-12-11 (`c1ad0625`), and pointed `origin` at
+    pushed it on 2026-12-11 (`1e081c52`), and pointed `origin` at
     `Omlettuce/Beacon`.
 - Prepared for the release of milestone 5 (5.10) on 2026-12-11. The owner
   chose that day to prepare the files before trying the packs in Minecraft,
@@ -1126,7 +1126,7 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     is `$env:TWINE_PASSWORD = (Get-Clipboard -Raw).Trim()` with the token on
     the clipboard, then `twine upload`, then
     `Remove-Item Env:TWINE_PASSWORD`.
-- On 2026-12-11, after the upload, commit `2589d7e` was tagged `v0.2.0`,
+- On 2026-12-11, after the upload, commit `22021d3` was tagged `v0.2.0`,
   and `main` and the tag were pushed to GitHub. Before the tag was made,
   every file in the two packages in `dist/` was compared with that commit:
   the 766 files of the source archive other than `PKG-INFO`, which the build
@@ -1141,7 +1141,7 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
 - Still open after the release of 0.2.0, all of it the owner's, and none of
   it in the way of other work:
   - There is no tag `v0.1.0`. The files of 0.1.0 were built from
-    `f8a0f5de`.
+    `f10de30e`.
   - In the game: a selector with a value from the game that finds an
     entity, and the functions `order` and `beside_a_macro_mark`. A check
     with a number to look for: attach the tail of the `tail` pack, run
@@ -1621,7 +1621,7 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
   - The version is 0.3.0 in pyproject.toml, the changelog entry is dated,
     the README has a section on what is new in 0.3, and the pages say "new
     in version 0.3" where they said "newer than 0.2.0".
-  - A first build was made from a separate worktree of commit `c8d20c4`
+  - A first build was made from a separate worktree of commit `c2a6680`
     with only the version changes, while `tracks data` was still being
     built in the folder. The owner then chose to ship `tracks data` in
     0.3.0 too, so that build was set aside and never put in `dist/`.
@@ -1646,7 +1646,7 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     of milestone 7 has been run in Minecraft, and CI has not run it.
 
 - Milestone 6 was started on 2026-12-14, on the branch `milestone-6` from
-  `main` at `49543eb`, and nothing of it is committed. Tasks 6.1 and 6.2
+  `main` at `0628398`, and nothing of it is committed. Tasks 6.1 and 6.2
   were decided with the owner; 6.3, 6.4 and 6.5 were built next,
   with the choices listed under "Chosen for tasks 6.3 to 6.5".
   - Checked: Ruff and Pyright are clean, and 2479 tests pass and 1 is
