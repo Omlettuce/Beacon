@@ -1,0 +1,151 @@
+{
+  "type": "apoli:multiple",
+  "name": "Smoke",
+  "description": "Puffs smoke while you sneak.",
+  "loading_priority": 2,
+  "tick": {
+    "type": "apoli:action_over_time",
+    "interval": 20,
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-tick"
+    }
+  },
+  "tick_2": {
+    "type": "apoli:action_over_time",
+    "interval": 1,
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-tick_2"
+    }
+  },
+  "gained": {
+    "type": "origins:action_on_callback",
+    "entity_action_gained": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-gained"
+    }
+  },
+  "lost": {
+    "type": "origins:action_on_callback",
+    "entity_action_lost": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-lost"
+    }
+  },
+  "added": {
+    "type": "origins:action_on_callback",
+    "entity_action_added": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-added"
+    }
+  },
+  "removed": {
+    "type": "origins:action_on_callback",
+    "entity_action_removed": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-removed"
+    }
+  },
+  "respawned": {
+    "type": "origins:action_on_callback",
+    "entity_action_respawned": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-respawned"
+    }
+  },
+  "chosen": {
+    "type": "origins:action_on_callback",
+    "entity_action_chosen": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-chosen"
+    }
+  },
+  "key_primary": {
+    "type": "apoli:action_on_key_press",
+    "cooldown": 40,
+    "key": "key.origins.primary_active",
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-key_primary"
+    }
+  },
+  "key_secondary": {
+    "type": "apoli:action_on_key_press",
+    "key": "key.origins.secondary_active",
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-key_secondary"
+    }
+  },
+  "hurt": {
+    "type": "apoli:action_when_damage_taken",
+    "cooldown": 10,
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-hurt"
+    }
+  },
+  "kill": {
+    "type": "apoli:self_action_on_kill",
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-kill"
+    }
+  },
+  "hit": {
+    "type": "apoli:action_on_hit",
+    "cooldown": 5,
+    "bientity_action": {
+      "type": "apoli:and",
+      "actions": [
+        {
+          "type": "apoli:target_action",
+          "action": {
+            "type": "apoli:execute_command",
+            "command": "tag @s add pw.target"
+          }
+        },
+        {
+          "type": "apoli:actor_action",
+          "action": {
+            "type": "apoli:execute_command",
+            "command": "function pw:_beacon/main/smoke/on-hit"
+          }
+        },
+        {
+          "type": "apoli:target_action",
+          "action": {
+            "type": "apoli:execute_command",
+            "command": "tag @s remove pw.target"
+          }
+        }
+      ]
+    }
+  },
+  "land": {
+    "type": "apoli:action_on_land",
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-land"
+    }
+  },
+  "wake": {
+    "type": "apoli:action_on_wake_up",
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function pw:_beacon/main/smoke/on-wake"
+    }
+  },
+  "death": {
+    "type": "apoli:action_on_death",
+    "bientity_action": {
+      "type": "apoli:target_action",
+      "action": {
+        "type": "apoli:execute_command",
+        "command": "function pw:_beacon/main/smoke/on-death"
+      }
+    }
+  },
+  "eyes": { "type": "origins:night_vision", "strength": 0.6 }
+}

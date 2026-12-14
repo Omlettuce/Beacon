@@ -108,7 +108,7 @@ def _calls_in_block(block: checked.Block) -> Iterator[tuple[checked.Unit, Span]]
                 for part in parts:
                     if not isinstance(part, str):
                         yield from _calls_in(part)
-            case checked.Break() | checked.Continue():
+            case checked.Break() | checked.Continue() | checked.ActionLine():
                 pass
 
 
@@ -149,6 +149,7 @@ def _calls_in(expression: checked.Expression) -> Iterator[tuple[checked.Unit, Sp
         case (
             checked.EntityRead(selector=text)
             | checked.MinecraftTest(text=text)
+            | checked.HasTest(selector=text)
             | checked.Pose(selector=text)
             | checked.Direction(selector=text)
         ):

@@ -21,8 +21,10 @@ compiler does. A page marks its blocks with the word after the opening fence:
   without the `Build failed` line that ends it. Without a block of this kind,
   the project must build with nothing to report.
 
-`<!-- namespace: name -->` sets the namespace for the examples after it, and
-`<!-- example -->` starts a new project where the rules above would not.
+`<!-- namespace: name -->` sets the namespace for the examples after it,
+`<!-- modules: origins -->` switches modules on for them (`<!-- modules: -->`
+switches them off again), and `<!-- example -->` starts a new project where
+the rules above would not.
 A block with any other word, or none, is not looked at.
 """
 
@@ -49,6 +51,7 @@ MAIN = "src/main.bcon"
 
 _FENCE = re.compile(r"```\s*([a-z]*)\s*([a-z]*)\s*")
 _NAMESPACE = re.compile(r"<!-- namespace: ([a-z][a-z0-9_]*) -->")
+_MODULES = re.compile(r"<!-- modules:([a-z, ]*)-->")
 _FILE_NAME = re.compile(r"# (src/[a-z0-9_/]+\.bcon)\s*")
 
 
@@ -60,6 +63,7 @@ class Example:
     line: int
     """The line of the page its first block starts on."""
     namespace: str
+    modules: tuple[str, ...] = ()
     files: dict[str, str] = field(default_factory=dict[str, str])
     fails: bool = False
     functions: list[tuple[int, list[str]]] = field(default_factory=list[tuple[int, list[str]]])
@@ -74,10 +78,19 @@ class Example:
     def name(self) -> str:
         return f"{self.document.name}:{self.line}"
 
+    @property
+    def config(self) -> str:
+        """Its `beacon.toml`."""
+        listed = ", ".join(f'"{module}"' for module in self.modules)
+        return f'namespace = "{self.namespace}"\n' + (
+            f"modules = [{listed}]\n" if self.modules else ""
+        )
+
 
 def examples(document: Path) -> Iterator[Example]:
     """The projects a page shows, top to bottom."""
     namespace = DEFAULT_NAMESPACE
+    modules: tuple[str, ...] = ()
     current: Example | None = None
     lines = document.read_text(encoding="utf-8").splitlines()
     at = 0
@@ -89,7 +102,11 @@ def examples(document: Path) -> Iterator[Example]:
             named = _NAMESPACE.fullmatch(line.strip())
             if named is not None:
                 namespace = named[1]
-            if (named is not None or line.strip() == NEW_EXAMPLE) and current is not None:
+            switched = _MODULES.fullmatch(line.strip())
+            if switched is not None:
+                modules = tuple(word.strip() for word in switched[1].split(",") if word.strip())
+            marked = named is not None or switched is not None or line.strip() == NEW_EXAMPLE
+            if marked and current is not None:
                 yield current
                 current = None
             continue
@@ -113,7 +130,7 @@ def examples(document: Path) -> Iterator[Example]:
             if current is None or file in current.files or said:
                 if current is not None:
                     yield current
-                current = Example(document, start, namespace)
+                current = Example(document, start, namespace, modules)
             current.files[file] = "\n".join(body) + "\n"
             current.fails = current.fails or note == "error"
         elif kind in ("mcfunction", "messages", "files", "json"):
@@ -135,7 +152,7 @@ EXAMPLES = [example for document in DOCUMENTS for example in examples(document)]
 
 @pytest.mark.parametrize("example", EXAMPLES, ids=lambda example: example.name)
 def test_an_example_does_what_its_page_says(example: Example, tmp_path: Path) -> None:
-    files = {"beacon.toml": f'namespace = "{example.namespace}"\n', **example.files}
+    files = {"beacon.toml": example.config, **example.files}
     result = compile_project(write_project(tmp_path, files))
     reported = render_all(result.diagnostics).rstrip("\n")
 

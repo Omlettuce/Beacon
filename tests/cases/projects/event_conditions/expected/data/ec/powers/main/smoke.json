@@ -1,0 +1,148 @@
+{
+  "type": "apoli:multiple",
+  "tick": {
+    "type": "apoli:action_over_time",
+    "interval": 20,
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function ec:_beacon/main/smoke/on-tick"
+    },
+    "condition": {
+      "type": "apoli:all_of",
+      "conditions": [
+        {
+          "type": "apoli:sneaking"
+        },
+        {
+          "type": "apoli:on_fire",
+          "inverted": true
+        },
+        {
+          "type": "apoli:health",
+          "comparison": "<",
+          "compare_to": 6.5
+        },
+        {
+          "type": "apoli:resource",
+          "resource": "ec:main/mana",
+          "comparison": ">=",
+          "compare_to": 10
+        }
+      ]
+    }
+  },
+  "tick_2": {
+    "type": "apoli:action_over_time",
+    "interval": 1,
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function ec:_beacon/main/smoke/on-tick_2"
+    },
+    "condition": {
+      "type": "apoli:command",
+      "command": "function ec:_beacon/main/smoke/when-tick_2",
+      "comparison": "==",
+      "compare_to": 1
+    }
+  },
+  "key_primary": {
+    "type": "apoli:action_on_key_press",
+    "key": "key.origins.primary_active",
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function ec:_beacon/main/smoke/on-key_primary"
+    },
+    "condition": {
+      "type": "apoli:any_of",
+      "conditions": [
+        {
+          "type": "apoli:any_of",
+          "conditions": [
+            {
+              "type": "apoli:swimming"
+            },
+            {
+              "type": "apoli:food_level",
+              "comparison": ">=",
+              "compare_to": 6
+            }
+          ],
+          "inverted": true
+        },
+        {
+          "type": "apoli:command",
+          "command": "function ec:_beacon/main/smoke/when-key_primary",
+          "comparison": "==",
+          "compare_to": 1
+        }
+      ]
+    }
+  },
+  "land": {
+    "type": "apoli:action_on_land",
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function ec:_beacon/main/smoke/on-land"
+    },
+    "condition": {
+      "type": "apoli:all_of",
+      "conditions": [
+        {
+          "type": "apoli:command",
+          "command": "function ec:_beacon/main/smoke/when-land",
+          "comparison": "==",
+          "compare_to": 1
+        },
+        {
+          "type": "apoli:sneaking",
+          "inverted": true
+        },
+        {
+          "type": "apoli:relative_health",
+          "comparison": "!=",
+          "compare_to": 1
+        }
+      ]
+    }
+  },
+  "hurt": {
+    "type": "apoli:action_when_damage_taken",
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function ec:_beacon/main/smoke/on-hurt"
+    },
+    "condition": {
+      "type": "apoli:any_of",
+      "conditions": [
+        {
+          "type": "apoli:all_of",
+          "conditions": [
+            {
+              "type": "apoli:sneaking"
+            },
+            {
+              "type": "apoli:command",
+              "command": "function ec:_beacon/main/smoke/when-hurt",
+              "comparison": "==",
+              "compare_to": 1
+            }
+          ]
+        },
+        {
+          "type": "apoli:all_of",
+          "conditions": [
+            {
+              "type": "apoli:in_rain"
+            },
+            {
+              "type": "apoli:command",
+              "command": "function ec:_beacon/main/smoke/when-hurt-2",
+              "comparison": "==",
+              "compare_to": 1
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

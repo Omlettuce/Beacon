@@ -1,0 +1,16 @@
+power wings {
+    json glide { "type": "origins:elytra_flight", "render_elytra": true }
+}
+
+origin owl {
+    name "Owl"
+    impact high
+    powers wings.glide
+    json { "unchoosable": true }
+}
+
+# A layer with no `origins` line gets one for the origins choosable in it.
+layer second {
+    name "Second origin"
+    json { "allow_random": true }
+}

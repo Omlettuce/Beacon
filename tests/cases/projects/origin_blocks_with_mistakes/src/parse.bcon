@@ -1,0 +1,16 @@
+# Mistakes in how origins and layers are written.
+origin Fox {
+}
+
+origin hare {
+    on tick {
+    }
+    json eyes { "type": "origins:night_vision" }
+    json [ ]
+    choosable origins:origin
+    /say hi
+}
+
+layer late
+{
+}

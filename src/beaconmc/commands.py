@@ -39,12 +39,14 @@ from beaconmc.ir import (
     RawCommand,
     ReadData,
     Return,
+    ScoreCommand,
     ScoreCompare,
     ScoreMatches,
     Set,
     Slot,
     StoreCondition,
     StoreMacroArgument,
+    StoreResult,
     Template,
     Test,
     Text,
@@ -133,8 +135,10 @@ def _line(instruction: Instruction, namespace: str) -> str:
                 f"scoreboard players operation {_score(target, namespace)} "
                 f"{operation} {_score(source, namespace)}"
             )
-        case ReadData():
-            return f"execute {_read_data(instruction, namespace)}"
+        case ReadData() | StoreResult():
+            return f"execute {_store(instruction, namespace)}"
+        case ScoreCommand(before, score, after):
+            return f"{_text(before)}{_score(score, namespace)}{after}"
         case StoreCondition(target, condition):
             return (
                 f"execute store success score {_score(target, namespace)} "
@@ -145,14 +149,16 @@ def _line(instruction: Instruction, namespace: str) -> str:
                 _text(part.text) if isinstance(part, Modifiers) else _condition(part, namespace)
                 for part in parts
             ]
-            if isinstance(run, ReadData):
+            if isinstance(run, ReadData | StoreResult):
                 # `store` is a part of `execute` as well, so the two are one command.
-                return f"execute {' '.join(written)} {_read_data(run, namespace)}"
+                return f"execute {' '.join(written)} {_store(run, namespace)}"
             return f"execute {' '.join(written)} run {_line(run, namespace)}"
         case Call(function):
             return f"function {function}"
         case Return(run):
-            return "return 0" if run is None else f"return run {_line(run, namespace)}"
+            if run is None:
+                return f"return {instruction.value}"
+            return f"return run {_line(run, namespace)}"
         case StoreMacroArgument(index, source, decimal):
             stored_as = floats.STORED_AS if decimal else "int 1"
             return (
@@ -169,13 +175,13 @@ def _line(instruction: Instruction, namespace: str) -> str:
             return f"scoreboard players set {_score(Constant(value), namespace)} {value}"
 
 
-def _read_data(instruction: ReadData, namespace: str) -> str:
-    """The `store` and `run` parts of the `execute` command that reads data."""
+def _store(instruction: ReadData | StoreResult, namespace: str) -> str:
+    """The `store` and `run` parts of the `execute` command that stores a result."""
+    store = f"store result score {_score(instruction.target, namespace)}"
+    if isinstance(instruction, StoreResult):
+        return f"{store} run {_text(instruction.command)}"
     times = "" if instruction.scale is None else f" {instruction.scale}"
-    return (
-        f"store result score {_score(instruction.target, namespace)} "
-        f"run data get entity {_text(instruction.selector)} {instruction.path}{times}"
-    )
+    return f"{store} run data get entity {_text(instruction.selector)} {instruction.path}{times}"
 
 
 # --- what the commands need from the game -------------------------------------

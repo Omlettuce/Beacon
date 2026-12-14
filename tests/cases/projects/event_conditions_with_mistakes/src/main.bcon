@@ -1,0 +1,24 @@
+# Mistakes in conditions on events. Each line says what is wrong with it.
+resource mana 0..100
+entity int cooldown
+
+power smoke {
+    on tick when (health) {
+    }
+    on tick when (sneaking > 3) {
+    }
+    on tick when (food_level < 2.5) {
+    }
+    on tick when (health < @s.cooldown) {
+    }
+    on tick when (@s.mana >= 2.5) {
+    }
+    on tick when (sneking) {
+    }
+    on tick when (xyzzy < 3) {
+    }
+    on tick when (@s.cooldown) {
+    }
+    on tick when (sneaking && @s.cooldown + 1) {
+    }
+}

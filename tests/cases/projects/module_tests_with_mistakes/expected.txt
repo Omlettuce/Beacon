@@ -1,0 +1,39 @@
+src/main.bcon:10:21: error: a `power` test runs in the game, so it cannot be used in the value of a constant
+   10 | const bool EARLY = (power @s smoke)
+      |                     ^^^^^^^^^^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:13:24: error: there is no power called `smok` in this file
+   13 |     bool a = (power @s smok)
+      |                        ^^^^
+  hint: Did you mean `smoke`?
+
+src/main.bcon:14:24: error: `smoke` has no sub-power called `eye`
+   14 |     bool b = (power @s smoke.eye)
+      |                        ^^^^^^^^^
+  hint: Did you mean `smoke.eyes`?
+
+src/main.bcon:15:24: error: the pack has no power called `mtbad:main/nothing`
+   15 |     bool c = (power @s mtbad:main/nothing)
+      |                        ^^^^^^^^^^^^^^^^^^
+  hint: A `json powers <name>` in `src/<file>.bcon` is `mtbad:<file>/<name>`.
+
+src/main.bcon:16:32: error: there is no layer called `nowhere` in this file
+   16 |     bool d = (origin @s fox in nowhere)
+      |                                ^^^^^^^
+  hint: A layer of this pack is declared as `layer nowhere { ... }`, and one of Origins or of another pack is named by its full name, such as `origins:origin`.
+
+src/main.bcon:17:32: error: the pack has no layer called `mtbad:main/nolayer`
+   17 |     bool e = (origin @s fox in mtbad:main/nolayer)
+      |                                ^^^^^^^^^^^^^^^^^^
+  hint: A `json origin_layers <name>` in `src/<file>.bcon` is `mtbad:<file>/<name>`.
+
+src/main.bcon:18:25: error: the pack has no origin called `mtbad:main/fax`
+   18 |     bool f = (origin @s mtbad:main/fax)
+      |                         ^^^^^^^^^^^^^^
+  hint: Did you mean `mtbad:main/fox`?
+
+src/main.bcon:19:24: error: expected the name of a power after `power @s`, not `5`
+   19 |     bool g = (power @s 5)
+      |                        ^
+  hint: It is written `power @s smoke`, or `power @s origins:no_shield`.

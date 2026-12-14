@@ -1,0 +1,47 @@
+{
+  "type": "apoli:multiple",
+  "start": {
+    "type": "origins:action_on_callback",
+    "entity_action_gained": {
+      "type": "apoli:execute_command",
+      "command": "function le:_beacon/main/legs/on-start"
+    },
+    "entity_action_added": {
+      "type": "apoli:execute_command",
+      "command": "function le:_beacon/main/legs/on-start"
+    },
+    "entity_action_respawned": {
+      "type": "apoli:execute_command",
+      "command": "function le:_beacon/main/legs/on-start"
+    }
+  },
+  "stop": {
+    "type": "origins:action_on_callback",
+    "entity_action_lost": {
+      "type": "apoli:execute_command",
+      "command": "function le:_beacon/main/legs/on-stop"
+    },
+    "entity_action_removed": {
+      "type": "apoli:execute_command",
+      "command": "function le:_beacon/main/legs/on-stop"
+    }
+  },
+  "stop_death": {
+    "type": "apoli:action_on_death",
+    "bientity_action": {
+      "type": "apoli:target_action",
+      "action": {
+        "type": "apoli:execute_command",
+        "command": "function le:_beacon/main/legs/on-stop"
+      }
+    }
+  },
+  "tick": {
+    "type": "apoli:action_over_time",
+    "interval": 1,
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function le:_beacon/main/legs/on-tick"
+    }
+  }
+}

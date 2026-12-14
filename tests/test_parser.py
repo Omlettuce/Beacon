@@ -7,6 +7,7 @@ from beaconmc.diagnostics import Diagnostics, render_all
 from beaconmc.parser import parse
 from beaconmc.source import SourceFile
 from beaconmc.syntax import (
+    ActionLine,
     Assign,
     Binary,
     Block,
@@ -29,6 +30,7 @@ from beaconmc.syntax import (
     FloatLiteral,
     For,
     FunctionDecl,
+    HasTest,
     If,
     ImportDecl,
     Insert,
@@ -37,9 +39,13 @@ from beaconmc.syntax import (
     Local,
     Move,
     Name,
+    PowerDecl,
+    Resource,
+    ResourceDecl,
     Return,
     Statement,
     StringLiteral,
+    ToggleDecl,
     Type,
     Unary,
     VariableDecl,
@@ -92,6 +98,13 @@ def show(expression: Expression) -> str:
             return f"({show(left)} {operator} {show(right)})"
         case MinecraftTest(text=text):
             return f"<{text}>"
+        case HasTest(word=word, selector=selector, name=name, layer=layer):
+            shown = f"<{word} {selector} {_block_name(name)}"
+            return shown + (">" if layer is None else f" in {_block_name(layer)}>")
+
+
+def _block_name(name: Name | Resource) -> str:
+    return name.dotted if isinstance(name, Name) else f"full {name.text}"
 
 
 def value_of(text: str) -> str:
@@ -357,6 +370,56 @@ def test_minecraft_tests() -> None:
     assert value_of("(predicate demo:ok || @s.cooldown > 0 || biome ~ ~ ~ plains)") == (
         "((<predicate demo:ok> || (@s.cooldown > 0)) || <biome ~ ~ ~ plains>)"
     )
+
+
+def test_power_and_origin_tests() -> None:
+    assert value_of("(power @s smoke.eyes && !power @a[tag=x] origins:no_shield)") == (
+        "(<power @s smoke.eyes> && (!<power @a[tag=x] full origins:no_shield>))"
+    )
+    assert value_of("(origin @s fox in origins:origin || origin @p birds.owl in extra)") == (
+        "(<origin @s fox in full origins:origin> || <origin @p birds.owl in extra>)"
+    )
+    # `power` and `origin` without a selector after them are names.
+    assert value_of("power + origin") == "(power + origin)"
+
+
+def test_resource_and_toggle_lines() -> None:
+    first, second, third, power = parse_text(
+        "resource mana LOW..game.HIGH = 100 shown\n"
+        "resource charge -5..5\n"
+        "toggle flying key primary default !OFF\n"
+        "power smoke {\n"
+        "    resource heat 0..20\n"
+        "    toggle lit key secondary\n"
+        "}\n"
+    ).items
+    assert isinstance(first, ResourceDecl)
+    assert (first.name, show(first.lowest), show(first.highest)) == ("mana", "LOW", "game.HIGH")
+    assert first.start is not None and show(first.start) == "100"
+    assert first.shown
+    assert first.span.file.text[first.span.start : first.span.end] == (
+        "resource mana LOW..game.HIGH = 100 shown"
+    )
+    assert isinstance(second, ResourceDecl)
+    assert (show(second.lowest), second.start, second.shown) == ("-5", None, False)
+    assert isinstance(third, ToggleDecl)
+    assert (third.name, third.key) == ("flying", "primary")
+    assert third.default is not None and show(third.default) == "(!OFF)"
+    assert isinstance(power, PowerDecl)
+    heat, lit = power.items
+    assert isinstance(heat, ResourceDecl) and isinstance(lit, ToggleDecl)
+    assert (heat.name, lit.name, lit.key, lit.default) == ("heat", "lit", "secondary", None)
+
+
+def test_action_lines() -> None:
+    first, second = body_of(
+        'origins add_velocity { "y": ${LIFT} }\norigins apoli:heal {\n    "amount": 2\n}'
+    )
+    assert isinstance(first, ActionLine) and isinstance(second, ActionLine)
+    assert (first.name, second.name) == ("add_velocity", "apoli:heal")
+    assert first.parts[0] == '{ "y": ' and first.parts[2] == " }"
+    assert first.span.file.text[first.span.start : first.span.end] == "origins add_velocity"
+    assert second.parts == ('{\n        "amount": 2\n    }',)
 
 
 def test_spans_of_expressions() -> None:

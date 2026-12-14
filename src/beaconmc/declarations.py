@@ -4,6 +4,10 @@ The result is one table of every top-level name: functions, variables,
 constants and per-entity values, each under its full path. `game.round.number` is the name
 `number` in `src/game/round.bcon`.
 
+The powers, origins and layers of the Origins module have a table each. They
+are never named where a value or a function can be, so a power and a
+function can share a name.
+
 Beside it are the short names each file gives to other files with `import`.
 """
 
@@ -21,6 +25,12 @@ from beaconmc.syntax import (
     File,
     FunctionDecl,
     ImportDecl,
+    LayerDecl,
+    OriginDecl,
+    PowerDecl,
+    ResourceDecl,
+    ToggleDecl,
+    TopItem,
     VariableDecl,
 )
 
@@ -57,10 +67,11 @@ class VariableSymbol:
 
 @dataclass(frozen=True)
 class EntitySymbol:
-    """A per-entity value and the file that declares it."""
+    """A per-entity value and the file that declares it. A `resource` or a
+    `toggle` line declares one too, at the top level or in a `power` block."""
 
     module: Module
-    decl: EntityDecl
+    decl: EntityDecl | ResourceDecl | ToggleDecl
 
     @property
     def path(self) -> tuple[str, ...]:
@@ -79,6 +90,30 @@ class ConstantSymbol:
         return (*self.module.path, self.decl.name)
 
 
+@dataclass(frozen=True)
+class BlockSymbol:
+    """A power, origin or layer of the Origins module and the file that declares it."""
+
+    module: Module
+    decl: PowerDecl | OriginDecl | LayerDecl | ResourceDecl | ToggleDecl
+    """A `resource` or `toggle` line at the top level of a file is a power."""
+
+    @property
+    def path(self) -> tuple[str, ...]:
+        return (*self.module.path, self.decl.name)
+
+    @property
+    def word(self) -> str:
+        """`power`, `origin` or `layer`."""
+        match self.decl:
+            case PowerDecl() | ResourceDecl() | ToggleDecl():
+                return "power"
+            case OriginDecl():
+                return "origin"
+            case LayerDecl():
+                return "layer"
+
+
 type Symbol = FunctionSymbol | VariableSymbol | EntitySymbol | ConstantSymbol
 
 
@@ -89,6 +124,10 @@ def kind_of(symbol: Symbol) -> str:
             return "a function"
         case VariableSymbol():
             return "a variable"
+        case EntitySymbol(decl=ResourceDecl()):
+            return "a resource"
+        case EntitySymbol(decl=ToggleDecl()):
+            return "a toggle"
         case EntitySymbol():
             return "a per-entity value"
         case ConstantSymbol():
@@ -107,6 +146,15 @@ class Declarations:
     """For each source file, the short names it gives to files with `import`:
     the name, then the path of the file it stands for. `None` is an import
     whose file was not found, which was reported."""
+    blocks: Mapping[str, Mapping[tuple[str, ...], BlockSymbol]] = field(
+        default_factory=dict[str, Mapping[tuple[str, ...], BlockSymbol]]
+    )
+    """Every power, origin and layer of the Origins module, by `power`,
+    `origin` or `layer`, then by full path."""
+
+    @property
+    def powers(self) -> Mapping[tuple[str, ...], BlockSymbol]:
+        return self.blocks.get("power", {})
 
     def imported(self, module: Module, name: str) -> tuple[str, ...] | None:
         """The path of the file a short name stands for in a file.
@@ -146,15 +194,46 @@ def collect(files: Sequence[tuple[Module, File]], diagnostics: Diagnostics) -> D
     The first declaration of a name is the one that stays in the table.
     """
     symbols: dict[tuple[str, ...], Symbol] = {}
+    blocks: dict[str, dict[tuple[str, ...], BlockSymbol]] = {
+        "power": {},
+        "origin": {},
+        "layer": {},
+    }
     for module, file in files:
+        items: list[TopItem] = []
         for item in file.items:
+            items.append(item)
+            if isinstance(item, PowerDecl):
+                # The resources and toggles of a power are names of the file.
+                items.extend(
+                    part for part in item.items if isinstance(part, ResourceDecl | ToggleDecl)
+                )
+        top = set(map(id, file.items))
+        for item in items:
             symbol: Symbol
+            if isinstance(item, PowerDecl | OriginDecl | LayerDecl) or (
+                isinstance(item, ResourceDecl | ToggleDecl) and id(item) in top
+            ):
+                block = BlockSymbol(module, item)
+                first_block = blocks[block.word].setdefault(block.path, block)
+                if first_block is not block:
+                    article = "an" if block.word == "origin" else "a"
+                    diagnostics.error(
+                        f"there is already {article} {block.word} called `{item.name}` "
+                        "in this file",
+                        item.name_span,
+                        f"The first one is on line {first_block.decl.name_span.line}. "
+                        "Give one of them another name.",
+                    )
+                    continue
             match item:
+                case PowerDecl() | OriginDecl() | LayerDecl():
+                    continue
                 case FunctionDecl():
                     symbol = FunctionSymbol(module, item)
                 case VariableDecl():
                     symbol = VariableSymbol(module, item)
-                case EntityDecl():
+                case EntityDecl() | ResourceDecl() | ToggleDecl():
                     symbol = EntitySymbol(module, item)
                 case ConstantDecl():
                     symbol = ConstantSymbol(module, item)
@@ -172,7 +251,7 @@ def collect(files: Sequence[tuple[Module, File]], diagnostics: Diagnostics) -> D
             )
     modules = {module.path: module for module, _ in files}
     imports = {module.path: _imports(module, file, modules, diagnostics) for module, file in files}
-    return Declarations(symbols, modules, imports)
+    return Declarations(symbols, modules, imports, blocks)
 
 
 def _source_name(path: tuple[str, ...]) -> str:

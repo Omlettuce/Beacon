@@ -1,0 +1,44 @@
+src/main.bcon:6:19: error: `health` is a number, so it needs a comparison
+    6 |     on tick when (health) {
+      |                   ^^^^^^
+  hint: It is written as in `health < 6`.
+
+src/main.bcon:8:19: error: `sneaking` is true or false, so it is not compared
+    8 |     on tick when (sneaking > 3) {
+      |                   ^^^^^^^^^^^^
+  hint: Write `sneaking` on its own, or `!sneaking`.
+
+src/main.bcon:10:19: error: `food_level` is a whole number
+   10 |     on tick when (food_level < 2.5) {
+      |                   ^^^^^^^^^^^^^^^^
+  hint: Compare it with a whole number, as in `food_level < 6`.
+
+src/main.bcon:12:28: error: `@s.cooldown` is read in the game, so it cannot be used in the number a condition of Origins is compared with
+   12 |     on tick when (health < @s.cooldown) {
+      |                            ^^^^^^^^^^^
+  hint: A condition of Origins is written into the power while the pack is built, so the number it is compared with can only be a number, a constant or a calculation on them.
+
+src/main.bcon:14:30: error: a resource holds whole numbers
+   14 |     on tick when (@s.mana >= 2.5) {
+      |                              ^^^
+  hint: Compare it with a whole number, as in `@s.mana >= 10`.
+
+src/main.bcon:16:19: error: `sneking` is not a name of this file or a condition of Origins
+   16 |     on tick when (sneking) {
+      |                   ^^^^^^^
+  hint: Did you mean `sneaking`?
+
+src/main.bcon:18:19: error: `xyzzy` is not a name of this file or a condition of Origins
+   18 |     on tick when (xyzzy < 3) {
+      |                   ^^^^^^^^^
+  hint: The conditions of Origins that are compared with a number are `air`, `brightness`, `fall_distance`, `food_level`, `health`, `relative_health`, `saturation_level`, `time_of_day`, `xp_levels` and `xp_points`.
+
+src/main.bcon:20:19: error: the condition of `when` must be a `bool`, but this is an `int`
+   20 |     on tick when (@s.cooldown) {
+      |                   ^^^^^^^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.
+
+src/main.bcon:22:31: error: the condition of `when` must be a `bool`, but this is an `int`
+   22 |     on tick when (sneaking && @s.cooldown + 1) {
+      |                               ^^^^^^^^^^^^^^^
+  hint: To turn a number into a yes or no, compare it, as in `x != 0`.

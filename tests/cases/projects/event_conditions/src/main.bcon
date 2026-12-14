@@ -1,0 +1,28 @@
+# Conditions on events. A word that is no name of the file is a condition of
+# Origins, and so is a comparison of one, or of a resource of `@s`, with a
+# number. Any other part is a function of its own.
+const int LOW = 6
+
+resource mana 0..100 = 100 shown
+toggle glow key secondary
+entity int cooldown
+int count = 0
+
+power smoke {
+    on tick every 20 when (sneaking && !on_fire && health < LOW + 0.5 && @s.mana >= 10) {
+        /say low and sneaking
+    }
+    on tick when (@s.cooldown > 0 && block ~ ~-1 ~ minecraft:water) {
+        @s.cooldown -= 1
+    }
+    on key primary when (!(swimming || 6 <= food_level) || (@s.cooldown == 0 && entity @s[tag=ready])) {
+        /say pressed
+    }
+    on land when (count < 3 && !sneaking && relative_health != 1) {
+        count += 1
+    }
+    # Parts next to each other that Origins cannot test are one function.
+    on hurt when (sneaking && count > 0 && @s.glow || (in_rain && !(count == 2))) {
+        /say hurt
+    }
+}

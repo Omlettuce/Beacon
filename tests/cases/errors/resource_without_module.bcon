@@ -1,0 +1,3 @@
+# A resource and a toggle without the Origins module.
+resource mana 0..10
+toggle flying key primary

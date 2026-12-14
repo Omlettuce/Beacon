@@ -11,7 +11,7 @@ catches that and skips the rest of the statement.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import NoReturn
 
 from beaconmc import floats
@@ -20,18 +20,21 @@ from beaconmc.lexer import Token, TokenKind, lex
 from beaconmc.naming import (
     MODIFIER_WORDS,
     PATH_NAME_RULE,
+    POWER_EVENTS,
     TEST_WORDS,
     TYPE_WORDS,
     VALUE_NAME_RULE,
     is_folder_name,
     is_path_name,
     is_value_name,
+    listed,
     reserved_word_use,
     suggest_path_name,
     suggest_value_name,
 )
 from beaconmc.source import SourceFile, Span
 from beaconmc.syntax import (
+    ActionLine,
     Assign,
     Binary,
     Block,
@@ -49,24 +52,35 @@ from beaconmc.syntax import (
     EntityRef,
     EntryBlock,
     EntryKind,
+    EventBlock,
     Expression,
     File,
     FloatLiteral,
     For,
     FunctionDecl,
+    HasTest,
     If,
     ImportDecl,
     Insert,
     IntLiteral,
     JsonDecl,
+    JsonPart,
+    LayerDecl,
     Local,
     Move,
     Name,
+    OriginDecl,
     Parameter,
+    PowerDecl,
+    PowerItem,
+    Resource,
+    ResourceDecl,
     Return,
+    Setting,
     Statement,
     StringLiteral,
     Test,
+    ToggleDecl,
     TopItem,
     TrackedData,
     Type,
@@ -119,6 +133,31 @@ _OUTSIDE_HINT = (
     "If it belongs to the function above, check that a `}` does not end that function too early."
 )
 _PARAMETER_HINT = "A parameter is written with its type first, as in `int speed`."
+_POWER_HINT = (
+    "A power is written `power smoke {`, then its settings and its `on` blocks, each on a "
+    "line of its own, then `}`."
+)
+_EVENT_HINT = (
+    f"The events are {listed(POWER_EVENTS)}. `on tick every 20 {{ ... }}` runs every 20 ticks."
+)
+_COOLDOWN_EVENTS = tuple(event for event, takes in POWER_EVENTS.items() if "cooldown" in takes)
+_MORE_FIELDS_HINT = (
+    "Here `json { ... }` holds the fields of the file that have no line of their own, "
+    'such as `json { "unchoosable": true }`. Only a power has sub-powers with names.'
+)
+_RESOURCE_HINT = (
+    "A resource is written `resource mana 0..100`: its name, its lowest and highest values, "
+    "then `= 100` for the value it starts at and `shown` for a bar on the screen, which can "
+    "be left out."
+)
+_TOGGLE_HINT = (
+    "A toggle is written `toggle flying key primary`: its name and the key that flips it, "
+    "`primary` or `secondary`, then `default true` to start it on, which can be left out."
+)
+_SUB_POWER_HINT = (
+    "A sub-power is written `json eyes { ... }`: its name, then its JSON from `{` to `}`, "
+    'with its `"type"`.'
+)
 _BOOL_HINT = "To turn a number into a yes or no, compare it, as in `x != 0`."
 _ROUND_HINT = (
     "To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` "
@@ -196,6 +235,8 @@ class _Parser:
         self._inserted = inserted  # the tokens are the inside of a `${...}` in a command
         # What to say when the tokens run out.
         self._ends = "the `${...}` ends here" if inserted else "the line ends here"
+        # Whether `..` ends the expression being read: the lowest value of a resource.
+        self._before_range = False
 
     # --- tokens --------------------------------------------------------------
 
@@ -205,6 +246,11 @@ class _Parser:
 
     def _at(self, *kinds: TokenKind) -> bool:
         return self._token.kind in kinds
+
+    def _at_word(self, word: str) -> bool:
+        """Whether the next token is a name that is this word, which means something
+        here although it is not reserved."""
+        return self._token.kind is TokenKind.NAME and self._token.text == word
 
     def _at_keyword(self, *words: str) -> bool:
         return self._token.kind is TokenKind.KEYWORD and self._token.text in words
@@ -514,6 +560,15 @@ class _Parser:
             case Token(TokenKind.NAME, "json"):
                 self._advance()
                 self._fail("expected the folder of the JSON file after `json`", _JSON_HINT)
+            case Token(TokenKind.NAME, "power"):
+                return self._power()
+            case Token(TokenKind.NAME, "origin" | "layer"):
+                return self._origin_or_layer()
+            case Token(TokenKind.NAME, "resource" | "toggle") if self._peek().kind in (
+                TokenKind.NAME,
+                TokenKind.KEYWORD,
+            ):
+                return self._value_power()
             case Token(TokenKind.KEYWORD, "recursive"):
                 self._error(f"`{token.text}` cannot be used yet", token.span, _LATER_HINT)
             case Token(TokenKind.KEYWORD, word) if word in _STATEMENT_WORDS | MODIFIER_WORDS:
@@ -755,6 +810,378 @@ class _Parser:
         self._end_block()
         return EntryBlock(EntryKind(word.text), body, on.span.to(word.span))
 
+    # --- blocks of the Origins module -----------------------------------------
+
+    def _power(self) -> PowerDecl:
+        """`power`, a name, and a block of settings, `on` blocks and sub-powers."""
+        keyword = self._advance()
+        name = self._name("the power", "`power`", _POWER_HINT)
+        if not is_path_name(name.text):
+            suggestion = suggest_path_name(name.text)
+            self._diagnostics.error(
+                f"`{name.text}` cannot be the name of a power",
+                name.span,
+                "The name of a power becomes part of a file name in the pack, "
+                f"so it must {PATH_NAME_RULE}."
+                + (f" Try `{suggestion}`." if suggestion is not None else ""),
+            )
+        items: list[PowerItem] = []
+        self._settings_block(f"`power {name.text}`", lambda: items.append(self._power_item()))
+        return PowerDecl(name.text, name.span, tuple(items), keyword.span.to(name.span))
+
+    def _origin_or_layer(self) -> OriginDecl | LayerDecl:
+        """`origin` or `layer`, a name, and a block of settings."""
+        keyword = self._advance()
+        what = f"the {keyword.text}"
+        shape = (
+            f"An {keyword.text} is written `{keyword.text} fox {{`, then its settings, each on "
+            "a line of its own, then `}`."
+            if keyword.text == "origin"
+            else "A layer is written `layer extra {`, then its settings, each on a line of "
+            "its own, then `}`."
+        )
+        name = self._name(what, f"`{keyword.text}`", shape)
+        if not is_path_name(name.text):
+            suggestion = suggest_path_name(name.text)
+            self._diagnostics.error(
+                f"`{name.text}` cannot be the name of "
+                + ("an origin" if keyword.text == "origin" else "a layer"),
+                name.span,
+                f"The name becomes part of a file name in the pack, so it must {PATH_NAME_RULE}."
+                + (f" Try `{suggestion}`." if suggestion is not None else ""),
+            )
+        items: list[Setting | JsonPart] = []
+
+        def item() -> None:
+            token = self._token
+            match token:
+                case Token(TokenKind.JSON):
+                    items.append(self._json_part(named=False))
+                case Token(TokenKind.NAME):
+                    items.append(self._setting())
+                case Token(TokenKind.KEYWORD, "on"):
+                    self._error(
+                        f"an {keyword.text} has no `on` blocks"
+                        if keyword.text == "origin"
+                        else "a layer has no `on` blocks",
+                        token.span,
+                        "Code that runs when something happens goes in a `power` block, which "
+                        "the origin lists in its `powers` line.",
+                    )
+                case _:
+                    self._fail("expected a setting", shape)
+
+        self._settings_block(f"`{keyword.text} {name.text}`", item)
+        span = keyword.span.to(name.span)
+        if keyword.text == "origin":
+            return OriginDecl(name.text, name.span, tuple(items), span)
+        return LayerDecl(name.text, name.span, tuple(items), span)
+
+    def _settings_block(self, after: str, item: Callable[[], None]) -> None:
+        """A block of lines that are not statements, up to and including its `}`.
+
+        `item` reads one line of it. `after` names what the block belongs to,
+        for the message when its `{` is missing.
+        """
+        if not self._at(TokenKind.LBRACE):
+            if self._at(TokenKind.NEWLINE) and self._next_after_blank_lines().kind is (
+                TokenKind.LBRACE
+            ):
+                # The brace is there, on a later line. Say so and carry on from it.
+                self._diagnostics.error(
+                    f"the `{{` must be on the same line as {after}",
+                    self._token.span,
+                    f"Move it up to the end of that line, as in {after[:-1]} {{`.",
+                )
+                while self._at(TokenKind.NEWLINE):
+                    self._advance()
+            else:
+                self._fail(f"expected `{{` after {after}", _BLOCK_HINT)
+        opening = self._advance()
+        if self._at(TokenKind.RBRACE):  # an empty block written `{ }`
+            self._advance()
+            self._end_block()
+            return
+        if not self._at(TokenKind.NEWLINE, TokenKind.EOF):
+            self._report_unexpected("expected a new line after `{`", _LINE_HINT)
+            self._skip_statement()
+        while True:
+            if self._at(TokenKind.NEWLINE):
+                self._advance()
+            elif self._at(TokenKind.RBRACE):
+                self._advance()
+                self._end_block()
+                return
+            elif self._at(TokenKind.EOF):
+                self._diagnostics.error(
+                    "this `{` is never closed",
+                    opening.span,
+                    "Add a `}` on a line of its own where the block ends.",
+                )
+                return
+            else:
+                try:
+                    item()
+                except _ParseError:
+                    self._skip_statement()
+
+    def _power_item(self) -> PowerItem:
+        """One line of a `power` block: a setting, an `on` block or a sub-power."""
+        token = self._token
+        match token:
+            case Token(TokenKind.KEYWORD, "on"):
+                return self._event()
+            case Token(TokenKind.JSON):
+                return self._json_part(named=True)
+            case Token(TokenKind.NAME, "json"):
+                self._advance()
+                self._fail("expected the name of the sub-power after `json`", _SUB_POWER_HINT)
+            case Token(TokenKind.NAME, "resource" | "toggle") if self._peek().kind in (
+                TokenKind.NAME,
+                TokenKind.KEYWORD,
+            ):
+                return self._value_power()
+            case Token(TokenKind.NAME, "origins") if self._peek().kind is TokenKind.RESOURCE:
+                self._error(
+                    "an `origins` line goes in an `on` block of the power",
+                    token.span.to(self._peek().span),
+                    "An action runs when an event comes, as in "
+                    '`on gained { origins heal { "amount": 2 } }`. A power of its own is '
+                    "written as a sub-power, `json name { ... }`.",
+                )
+            case Token(TokenKind.NAME):
+                return self._setting()
+            case Token(TokenKind.COMMAND):
+                self._error(
+                    "a command in a power must be inside an `on` block",
+                    token.span,
+                    "`on gained { ... }` runs its commands when the power is gained, and "
+                    "`on tick { ... }` runs them every tick.",
+                )
+            case _:
+                self._fail("expected a setting, an `on` block or a sub-power", _POWER_HINT)
+
+    def _value_power(self) -> ResourceDecl | ToggleDecl:
+        """A line `resource mana 0..100 = 100 shown` or `toggle flying key primary default
+        false`, at the top level of a file or in a `power` block."""
+        keyword = self._advance()
+        resource = keyword.text == "resource"
+        hint = _RESOURCE_HINT if resource else _TOGGLE_HINT
+        name = self._name(f"the {keyword.text}", f"`{keyword.text}`", hint)
+        if not is_path_name(name.text):
+            suggestion = suggest_path_name(name.text)
+            self._diagnostics.error(
+                f"`{name.text}` cannot be the name of a {keyword.text}",
+                name.span,
+                f"The name becomes part of a file name in the pack, so it must {PATH_NAME_RULE}."
+                + (f" Try `{suggestion}`." if suggestion is not None else ""),
+            )
+        if resource:
+            self._before_range = True
+            try:
+                lowest = self._expression()
+            finally:
+                self._before_range = False
+            dots = self._token
+            if not (
+                dots.kind is TokenKind.DOT
+                and self._peek().kind is TokenKind.DOT
+                and self._peek().span.start == dots.span.end
+            ):
+                self._fail("expected `..` and the highest value after the lowest", hint)
+            self._advance()
+            self._advance()
+            highest = self._expression()
+            last = highest.span
+            start: Expression | None = None
+            if self._at_operator("="):
+                self._advance()
+                start = self._expression()
+                last = start.span
+            shown = self._at_word("shown")
+            if shown:
+                last = self._advance().span
+            if not self._at(TokenKind.RBRACE):
+                self._end_statement()
+            return ResourceDecl(
+                name.text, name.span, lowest, highest, start, shown, keyword.span.to(last)
+            )
+        if not self._at_word("key"):
+            self._fail("expected `key` after the name of the toggle", hint)
+        self._advance()
+        key = self._token
+        if not (key.kind is TokenKind.NAME and key.text in ("primary", "secondary")):
+            self._fail("expected `primary` or `secondary` after `key`", hint)
+        self._advance()
+        last = key.span
+        default: Expression | None = None
+        if self._at_word("default"):
+            self._advance()
+            default = self._expression()
+            last = default.span
+        if not self._at(TokenKind.RBRACE):
+            self._end_statement()
+        return ToggleDecl(name.text, name.span, key.text, key.span, default, keyword.span.to(last))
+
+    def _setting(self) -> Setting:
+        """A word, and the values after it up to the end of the line: `name "Smoke"`."""
+        word = self._advance()
+        if word.text == "choosable":
+            if not self._at_keyword("in"):
+                self._fail(
+                    "expected `in` after `choosable`",
+                    "`choosable in origins:origin` puts the origin on the screen where a "
+                    "player chooses one.",
+                )
+            self._advance()
+        values: list[Expression | Resource] = []
+        while not self._at(TokenKind.NEWLINE, TokenKind.EOF, TokenKind.RBRACE):
+            if self._at(TokenKind.FULL_NAME):
+                found = self._advance()
+                values.append(Resource(found.text, found.span))
+            else:
+                values.append(self._expression())
+            if not self._at(TokenKind.COMMA):
+                break
+            self._advance()
+        end = values[-1].span if values else word.span
+        if not self._at(TokenKind.RBRACE):
+            self._end_statement()
+        return Setting(word.text, word.span, tuple(values), word.span.to(end))
+
+    def _event(self) -> EventBlock:
+        """`on`, an event, what limits it, and its block: `on tick every 20 { ... }`."""
+        on = self._advance()
+        word = self._token
+        if word.kind is not TokenKind.NAME or word.text not in POWER_EVENTS:
+            self._fail("expected an event after `on`", _EVENT_HINT)
+        self._advance()
+        options = POWER_EVENTS[word.text]
+        last = word.span
+        key: str | None = None
+        if word.text == "key":
+            if not (self._at(TokenKind.NAME) and self._token.text in ("primary", "secondary")):
+                self._fail(
+                    "expected `primary` or `secondary` after `on key`",
+                    "`on key primary { ... }` runs when the player presses the key of the "
+                    "primary active power, and `on key secondary` the key of the secondary one.",
+                )
+            found = self._advance()
+            key, last = found.text, found.span
+        numbers: dict[str, Expression] = {}
+        while self._at(TokenKind.NAME) and self._token.text in ("every", "cooldown"):
+            option = self._advance()
+            if option.text not in options:
+                self._error(
+                    f"`on {word.text}` cannot have `{option.text}`",
+                    option.span,
+                    "`every` goes with `on tick`, and `cooldown` with "
+                    + listed(f"on {event}" for event in _COOLDOWN_EVENTS)
+                    + ".",
+                )
+            if option.text in numbers:
+                self._error(f"`{option.text}` is here twice", option.span)
+            numbers[option.text] = self._expression()
+            last = numbers[option.text].span
+        condition: Expression | None = None
+        when: Span | None = None
+        if self._at(TokenKind.NAME) and self._token.text == "when":
+            when = self._advance().span
+            condition = self._expression()
+            # The last token read: a condition in parentheses ends at the `)`.
+            last = self._tokens[self._pos - 1].span
+        header = f"`on {word.text}`" if key is None else f"`on key {key}`"
+        body = self._block(header)
+        self._end_block()
+        return EventBlock(
+            word.text,
+            word.span,
+            key,
+            numbers.get("every"),
+            numbers.get("cooldown"),
+            condition,
+            when,
+            body,
+            on.span.to(last),
+        )
+
+    def _json_part(self, *, named: bool) -> JsonPart:
+        """`json`, a name and JSON, inside a block of settings: `json eyes { ... }`.
+
+        With `named` false, as in an `origin` or a `layer` block, there is no
+        name: `json { ... }` holds more fields of the block's file.
+        """
+        keyword = self._advance()
+        words: list[Token] = []
+        while self._at(TokenKind.RESOURCE):
+            words.append(self._advance())
+        if not named:
+            if words:
+                self._error(
+                    f"expected `{{` after `json`, not `{_shown(words[0].text)}`",
+                    words[0].span,
+                    _MORE_FIELDS_HINT,
+                )
+            if not self._at(TokenKind.JSON_TEXT):
+                self._fail("expected `{` after `json`", _MORE_FIELDS_HINT)
+            body = self._advance()
+            if body.reported:
+                raise _ParseError
+            if body.text.startswith("["):
+                self._error(
+                    "the fields after `json` are a group of entries in `{ }`",
+                    Span(body.span.file, body.span.start, body.span.start + 1),
+                    _MORE_FIELDS_HINT,
+                )
+            if not self._at(TokenKind.RBRACE):
+                self._end_statement()
+            return JsonPart(None, None, self._parts(body), body.span, keyword.span)
+        if not words:
+            if self._at(TokenKind.JSON_TEXT):
+                span = self._token.span
+                self._error(
+                    f"expected the name of the sub-power after `json`, not `{self._token.text[0]}`",
+                    Span(span.file, span.start, span.start + 1),
+                    _SUB_POWER_HINT,
+                )
+            self._fail("expected the name of the sub-power after `json`", _SUB_POWER_HINT)
+        if len(words) > 1:
+            self._error(
+                f"expected `{{` after the name `{_shown(words[0].text)}`, "
+                f"not `{_shown(words[1].text)}`",
+                words[1].span,
+                "Inside a power, `json` is followed by the name of a sub-power and its JSON. "
+                "Its folder is the power's.",
+            )
+        name = words[0]
+        if not self._at(TokenKind.JSON_TEXT):
+            self._fail(
+                "expected `{` after the name of the sub-power",
+                f"The JSON starts on the same line: `json {name.text} {{`.",
+            )
+        body = self._advance()
+        if not is_path_name(name.text):
+            suggestion = suggest_path_name(name.text)
+            self._diagnostics.error(
+                f"`{_shown(name.text)}` cannot be the name of a sub-power",
+                name.span,
+                f"Apoli makes the name part of the sub-power's own, so it must {PATH_NAME_RULE}."
+                + (f" Try `{suggestion}`." if suggestion is not None else ""),
+            )
+        if body.reported:
+            raise _ParseError
+        if body.text.startswith("["):
+            self._error(
+                "a sub-power is a group of entries in `{ }`",
+                Span(body.span.file, body.span.start, body.span.start + 1),
+                _SUB_POWER_HINT,
+            )
+        if not self._at(TokenKind.RBRACE):
+            self._end_statement()
+        return JsonPart(
+            name.text, name.span, self._parts(body), body.span, keyword.span.to(name.span)
+        )
+
     # --- blocks and statements -----------------------------------------------
 
     def _block(self, after: str) -> Block:
@@ -812,6 +1239,10 @@ class _Parser:
                 return self._command(token)
             case TokenKind.HEADER:
                 return self._context()
+            case TokenKind.NAME if token.text == "origins" and (
+                self._peek().kind is TokenKind.RESOURCE
+            ):
+                return self._action_line()
             case TokenKind.NAME:
                 target = self._name_expression()
                 if self._at(TokenKind.LPAREN):
@@ -836,6 +1267,32 @@ class _Parser:
                 )
             case _:
                 self._fail("expected a statement", _STATEMENT_HINT)
+
+    def _action_line(self) -> ActionLine:
+        """`origins`, the name of an action of the Origins module, and its fields as JSON."""
+        keyword = self._advance()
+        name = self._advance()
+        if not self._at(TokenKind.JSON_TEXT):
+            self._fail(
+                f"expected `{{` after the name of the action `{_shown(name.text)}`",
+                "The fields of the action are written as JSON, starting on the same line: "
+                f'`origins {_shown(name.text)} {{ "field": ... }}`. An action without fields '
+                "is written with `{ }`.",
+            )
+        body = self._advance()
+        if body.reported:
+            raise _ParseError
+        if body.text.startswith("["):
+            self._error(
+                "the fields of an action are a group of entries in `{ }`",
+                Span(body.span.file, body.span.start, body.span.start + 1),
+                'For example: `origins add_velocity { "y": 1.2 }`.',
+            )
+        if not self._at(TokenKind.RBRACE):
+            self._end_statement()
+        return ActionLine(
+            name.text, name.span, self._parts(body), body.span, keyword.span.to(name.span)
+        )
 
     def _keyword_statement(self, token: Token) -> Statement:
         match token.text:
@@ -1323,6 +1780,10 @@ class _Parser:
             case TokenKind.NUMBER:
                 self._advance()
                 return self._number(token, negative=False, span=token.span)
+            case TokenKind.NAME if token.text in ("power", "origin") and (
+                self._peek().kind is TokenKind.SELECTOR
+            ):
+                return self._has_test()
             case TokenKind.NAME:
                 name = self._name_expression()
                 return self._call(name) if self._at(TokenKind.LPAREN) else name
@@ -1383,6 +1844,45 @@ class _Parser:
             case _:
                 self._fail("expected a value")
 
+    def _has_test(self) -> HasTest:
+        """`power @s smoke`, or `origin @s fox` with `in` and a layer after it."""
+        word = self._advance()
+        selector = self._advance()
+        selector_parts = self._minecraft_text(selector, "selector")
+        what = "a power" if word.text == "power" else "an origin"
+        example = (
+            "`power @s smoke`, or `power @s origins:no_shield`"
+            if word.text == "power"
+            else "`origin @s fox`, or `origin @s fox in origins:origin`"
+        )
+        name = self._block_name(
+            f"expected the name of {what} after `{word.text} {selector.text}`", example
+        )
+        layer = None
+        if word.text == "origin" and self._at_keyword("in"):
+            self._advance()
+            layer = self._block_name("expected the name of a layer after `in`", example)
+        end = (layer or name).span
+        return HasTest(
+            word.text,
+            word.span,
+            selector.text,
+            selector.span,
+            selector_parts,
+            name,
+            layer,
+            word.span.to(end),
+        )
+
+    def _block_name(self, message: str, example: str) -> Name | Resource:
+        """The name of a power, origin or layer: a Beacon name or a full name."""
+        if self._at(TokenKind.FULL_NAME):
+            found = self._advance()
+            return Resource(found.text, found.span)
+        if self._at(TokenKind.NAME):
+            return self._name_expression()
+        self._fail(message, f"It is written {example}.")
+
     def _text(self, token: Token) -> StringLiteral:
         """Text in quotes, with the `${...}` parts inside it."""
         if token.reported:
@@ -1394,7 +1894,10 @@ class _Parser:
         first = self._advance()
         parts = [first.text]
         span = first.span
-        while self._at(TokenKind.DOT):
+        # A path stops before `..` after the lowest value of a resource.
+        while self._at(TokenKind.DOT) and not (
+            self._before_range and self._peek().kind is TokenKind.DOT
+        ):
             self._advance()
             part = self._path_part()
             parts.append(part.text)

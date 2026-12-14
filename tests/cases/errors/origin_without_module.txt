@@ -1,0 +1,14 @@
+src/main.bcon:2:8: error: an `origin` block needs the Origins module
+    2 | origin fox {
+      |        ^^^
+  hint: Add the line `modules = ["origins"]` to `beacon.toml`.
+
+src/main.bcon:6:7: error: a `layer` block needs the Origins module
+    6 | layer extra {
+      |       ^^^^^
+  hint: Add the line `modules = ["origins"]` to `beacon.toml`.
+
+src/main.bcon:16:9: error: a `power` test needs the Origins module
+   16 |     if (power @s origins:no_shield) {
+      |         ^^^^^
+  hint: Add the line `modules = ["origins"]` to `beacon.toml`.

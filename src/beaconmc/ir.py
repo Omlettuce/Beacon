@@ -206,6 +206,26 @@ class ReadData:
 
 
 @dataclass(frozen=True)
+class StoreResult:
+    """Store the number a command gives back. A command that fails gives 0."""
+
+    target: Location
+    command: Text
+
+
+@dataclass(frozen=True)
+class ScoreCommand:
+    """A command that names a score: the text before it, the score, and the text
+    after it. The command reads the score, as `resource operation` of the
+    Origins mod does."""
+
+    before: Text
+    score: Operand
+    """A constant is the score that holds it, which setup defines."""
+    after: str = ""
+
+
+@dataclass(frozen=True)
 class StoreCondition:
     """Store 1 when a condition holds and 0 when it does not."""
 
@@ -228,9 +248,11 @@ class Call:
 
 @dataclass(frozen=True)
 class Return:
-    """Leave the function. With `run`: do that first, then leave."""
+    """Leave the function. With `run`: do that first, then leave. Without it, the
+    function gives back `value` to the command that ran it."""
 
     run: Instruction | None
+    value: int = 0
 
 
 @dataclass(frozen=True)
@@ -280,6 +302,8 @@ type Instruction = (
     | Add
     | Operation
     | ReadData
+    | StoreResult
+    | ScoreCommand
     | StoreCondition
     | Execute
     | Call
@@ -318,6 +342,8 @@ class JsonFile:
     """Its name in the source, for messages about it."""
     kind_span: Span | None = None
     """Its folder in the source, for messages about the folder."""
+    namespace: str | None = None
+    """Its namespace, when it is not the pack's: `origins` for a layer of Origins."""
 
 
 @dataclass(frozen=True)
@@ -387,6 +413,10 @@ def show(instruction: Instruction) -> str:
         case ReadData(target, selector, path, scale):
             times = "" if scale is None else f" * {scale}"
             return f"{_show_operand(target)} = data {_show_text(selector)} {path}{times}"
+        case StoreResult(target, command):
+            return f"{_show_operand(target)} = result {_show_text(command)}"
+        case ScoreCommand(before, score, after):
+            return f"raw {_show_text(before)}<{_show_operand(score)}>{after}"
         case StoreCondition(target, condition):
             return f"{_show_operand(target)} = {_show_condition(condition)}"
         case Execute(parts, run):
@@ -399,8 +429,10 @@ def show(instruction: Instruction) -> str:
             return f"{', '.join(shown)}: {show(run)}"
         case Call(function):
             return f"call {function}"
-        case Return(run):
-            return "return" if run is None else f"return after {show(run)}"
+        case Return(run, value):
+            if run is None:
+                return "return" if value == 0 else f"return {value}"
+            return f"return after {show(run)}"
         case StoreMacroArgument(index, source, decimal):
             return f"argument {index} = {_show_operand(source)}{' as float' if decimal else ''}"
         case MacroCall(function):
@@ -461,7 +493,12 @@ def walk(instruction: Instruction) -> Iterator[Instruction]:
 def operands(instruction: Instruction) -> Iterator[Operand]:
     """Every place one instruction reads or writes, not counting instructions inside it."""
     match instruction:
-        case Set(target=target) | Add(target=target) | ReadData(target=target):
+        case (
+            Set(target=target)
+            | Add(target=target)
+            | ReadData(target=target)
+            | StoreResult(target=target)
+        ):
             yield target
         case Operation(target=target, source=source):
             yield target
@@ -473,7 +510,7 @@ def operands(instruction: Instruction) -> Iterator[Operand]:
             for part in parts:
                 if isinstance(part, Condition):
                     yield from _condition_operands(part)
-        case StoreMacroArgument(source=source):
+        case StoreMacroArgument(source=source) | ScoreCommand(score=source):
             yield source
         case _:
             pass
@@ -499,6 +536,10 @@ def texts(instruction: Instruction) -> Iterator[Text]:
             yield Template(parts)
         case ReadData(selector=selector):
             yield selector
+        case StoreResult(command=command):
+            yield command
+        case ScoreCommand(before=before):
+            yield before
         case StoreCondition(condition=Condition(check=Test(text=text))):
             yield text
         case Execute(parts=parts):
@@ -633,6 +674,13 @@ def _check_instruction(
                 yield f"`{shown}`: reading data needs an entity and a path"
             if scale is not None and scale < 1:
                 yield f"`{shown}`: the scale has to be 1 or more"
+        case StoreResult(target=target, command=command):
+            yield from _check_target(target, shown)
+            if not _show_text(command).strip():
+                yield f"`{shown}`: the command is empty"
+        case ScoreCommand(before=before, after=after):
+            if not _show_text(before).strip() or "\n" in _show_text(before) + after:
+                yield f"`{shown}`: a command must be one line that starts with its name"
         case StoreCondition(target=target, condition=condition):
             yield from _check_target(target, shown)
             yield from _check_condition(condition, shown)

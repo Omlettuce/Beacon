@@ -320,18 +320,51 @@ in `PLAN.md`.
 
 ## Milestone 6: Origins module
 
-- [ ] **6.1 Confirm which Origins builds to support and their file layout on 1.21.1** (owner) (needs nothing)
-- [ ] **6.2 Design how add-on modules plug into the compiler** (owner) (needs 5.7, 6.1)
-  - [ ] 6.2.1 How a module is switched on in `beacon.toml`
-  - [ ] 6.2.2 What a module may add: resource types, checks, new `on` events
-  - [ ] 6.2.3 Confirm the way in which the beacon pack folder is set up, regarding `beacon init` or another setup method 
-- [ ] **6.3 Module loading in the compiler** (needs 6.2)
-- [ ] **6.4 Origins resource types: powers, origins, layers** (needs 6.1, 6.3)
-- [ ] **6.5 Typed powers** (needs 6.4)
-  - [ ] 6.5.1 Find a source for the list of power types and their fields, and check its licence
-  - [ ] 6.5.2 Check field names and types at build time
-  - [ ] 6.5.3 Let a power refer to a Beacon function by name, checked by the compiler
+Started on 2026-12-14 on the branch `milestone-6`. What was decided in 6.1
+and 6.2 is under "Settled for milestone 6" in `PLAN.md`, with the owner's
+list of what the module is to add. Tasks 6.7 to 6.18 were added then for
+the parts of that list after the checked JSON files. Task 6.6 releases the
+checked JSON files first. Tasks 6.3 to 6.5 were built the same day,
+and the choices made then are under "Chosen for tasks 6.3 to
+6.5" in `PLAN.md`. The owner took the recommendation of every round of 6.7
+the same day; they are under "Settled for the Origins syntax" in `PLAN.md`.
+
+- [x] **6.1 Confirm which Origins builds to support and their file layout on 1.21.1** (owner) (needs nothing)
+- [x] **6.2 Design how add-on modules plug into the compiler** (owner) (needs 5.7, 6.1)
+  - [x] 6.2.1 How a module is switched on in `beacon.toml`
+  - [x] 6.2.2 What a module may add: resource types, checks, new `on` events
+  - [x] 6.2.3 Confirm the way in which the beacon pack folder is set up, regarding `beacon init` or another setup method 
+- [x] **6.3 Module loading in the compiler** (needs 6.2)
+  - [x] 6.3.1 `modules` and the table `[origins]` in `beacon.toml`, and the Origins build that goes with `target`
+  - [x] 6.3.2 `/power`, `/origin` and `/resource` let through while the module is on
+  - [x] 6.3.3 `beaconmc init --module origins`
+- [x] **6.4 Origins resource types: powers, origins, layers** (needs 6.1, 6.3)
+- [x] **6.5 Typed powers** (needs 6.4)
+  - [x] 6.5.1 Find a source for the list of power types and their fields, and check its licence
+  - [x] 6.5.2 Check field names and types at build time
+  - [x] 6.5.3 Let a power refer to a Beacon function by name, checked by the compiler
 - [ ] **6.6 A complete example origin, documentation and release** (needs 6.5)
+- [x] **6.7 Design round for Beacon syntax in Origins content** (owner) (needs 6.2)
+  - [x] 6.7.1 Power blocks, `on` events, `multiple` powers and their sub-powers, and conditions on events (items 2, 9 and 10 of the owner's list)
+  - [x] 6.7.2 `origin` and `layer` declarations (item 3)
+  - [x] 6.7.3 Resources and toggles as values (items 4 and 7)
+  - [x] 6.7.4 Tests for a power and an origin (item 8)
+  - [x] 6.7.5 Origins conditions and actions written with Beacon's syntax (items 6 and 11)
+  - [x] 6.7.6 Sections for Beacon code and plain Origins content in one pack (item 5)
+  - [x] 6.7.7 What happens on gaining and losing a power, death, respawn, leaving, changing dimension, reloading and changing origin (item 12)
+- [x] **6.8 Power blocks with `on` events** (needs 6.5, 6.7)
+- [x] **6.9 `multiple` powers and references to sub-powers** (needs 6.8)
+- [x] **6.10 `origin` and `layer` declarations** (needs 6.5, 6.7)
+- [x] **6.11 Resources and toggles as values** (needs 6.9)
+- [x] **6.12 Tests for a power and an origin** (needs 6.10)
+- [x] **6.13 Origins conditions in Beacon's syntax, also on events** (needs 6.9)
+- [x] **6.14 Origins actions next to Beacon code** (needs 6.13)
+- [ ] **6.15 Predictable behaviour across the life of a power** (owner for the in-game check) (needs 6.8, 6.10)
+  - [x] 6.15.1 `on start` and `on stop`, run again after `/reload` and on changing dimension
+  - [ ] 6.15.2 Check in Minecraft that each runs once in every case of the table in `docs/origins.md` (owner)
+- [ ] **6.16 The language server for Origins files: completion and hover for power types and their fields** (needs 6.5). Each of 6.8 to 6.14 brings what the language server needs for its own syntax
+- [ ] **6.17 Example, documentation and release of the Beacon syntax for Origins** (needs 6.11, 6.12, 6.14, 6.15, 6.16)
+- [ ] **6.18 Importing an Origins datapack that exists** (needs 6.17)
 
 ## Milestone 7: Maths for animation
 

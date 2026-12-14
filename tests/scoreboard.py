@@ -55,12 +55,14 @@ from beaconmc.ir import (
     RawCommand,
     ReadData,
     Return,
+    ScoreCommand,
     ScoreCompare,
     ScoreMatches,
     Set,
     Slot,
     StoreCondition,
     StoreMacroArgument,
+    StoreResult,
     Template,
     Text,
 )
@@ -89,6 +91,11 @@ class Scoreboard:
         """What `@s` stands for, inside `execute as`."""
         self.ran: list[str] = []
         """The commands that were passed on as text, in the order they came up."""
+        self.returned: int | None = None
+        """What the last `return` without a command gave back."""
+        self.results: dict[str, int] = {}
+        """What a command whose number is stored gives back, by its text. Any
+        other such command gives 0, as one that fails does."""
         self.commands = 0
         """How many commands have run so far."""
         self.overflows = 0
@@ -214,6 +221,13 @@ class Scoreboard:
                 self._store(target, math.floor(number * (1 if scale is None else scale)))
             case StoreCondition(target=target, condition=condition):
                 self._scores[self._place(target)] = int(self._holds(condition))
+            case StoreResult(target=target, command=command):
+                text = self._text(command)
+                self.ran.append(text)
+                self._store(target, self.results.get(text, 0))
+            case ScoreCommand(before=before, score=score, after=after):
+                # Kept with the number the score holds where the score is named.
+                self.ran.append(f"{self._text(before)}{self._read(score)}{after}")
             case RawCommand(text=text):
                 self.ran.append(self._text(text))
             case MacroCommand(parts=parts):
@@ -240,10 +254,12 @@ class Scoreboard:
                     self._self = outside
             case Call(function=function):
                 self._call(function)
-            case Return(run=run):
+            case Return(run=run, value=value):
                 if run is not None:
                     self.commands -= 1
                     self._run(run)
+                else:
+                    self.returned = value
                 raise _LeftError
             case DefineConstant(value=value):
                 self._scores[Constant(value)] = value

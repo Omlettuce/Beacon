@@ -11,6 +11,67 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+
+- A module for the Origins mod, switched on with `modules = ["origins"]` in
+  `beacon.toml`. It knows Origins 1.13.0-pre.4 for Minecraft 1.21.1. With
+  it, the powers, origins and layers written with `json powers`,
+  `json origins` and `json origin_layers` are read the way Origins reads
+  them: an unknown type, a missing field or a value of the wrong kind stops
+  the build, and a field Origins does not read gets a warning. A power,
+  origin or function of the pack's own namespace that one of them names
+  must be in the pack, and the command of an `execute_command` action is
+  checked like a raw command. `/power`, `/origin` and `/resource` build
+  without a line in `mod_commands`. An `[origins]` table can name the build
+  of Origins with `version`. [The Origins module](docs/origins.md) says
+  what is checked and what is not.
+- `beaconmc init --module origins` starts a project with the module
+  switched on, a power, an origin and the file that puts the origin on the
+  screen where a player chooses one.
+- `power` blocks, with the Origins module: a power with its name and
+  description, an `on` block of Beacon code for each event it reacts to
+  (`on tick every 20`, `on gained`, `on key primary cooldown 40`, `on hit`
+  and ten more), and sub-powers written as `json eyes { ... }`. The block
+  becomes one `multiple` power, and each `on` block a function and the
+  sub-power that runs it. `power` is still an ordinary name everywhere else.
+- `origin` and `layer` blocks, with the Origins module. An origin's lines
+  are `name`, `description`, `icon minecraft:sweet_berries`, `impact low`,
+  `order`, `powers smoke, smoke.eyes, origins:no_shield` and
+  `choosable in origins:origin`, which puts the origin on the screen where
+  a player chooses one without a hand-written file. A layer's lines are
+  `name`, `order`, `origins` and `hidden`. Powers and origins are named by
+  their Beacon names, `smoke.eyes` being a sub-power, or by their full
+  names, and any other field goes in a `json { ... }` line inside the block.
+- `resource mana 0..100 = 100 shown` and `toggle flying key primary`, with
+  the Origins module: a number that Origins keeps per entity, and a `bool`
+  that a key flips. Code reads and stores both like any per-entity value,
+  `@s.mana -= 10`. At the top level of a file each is a power of its own,
+  and in a `power` block part of that power.
+- The tests `power @s smoke` and `origin @s fox in extra`, with the Origins
+  module, built from `/power has` and `/origin has`. They combine with `!`,
+  `&&` and `||` like any test.
+- `when` after an event of a `power` block, as in
+  `on key primary when (sneaking && health > 6 && @s.mana >= 10)`. Words
+  such as `sneaking`, comparisons such as `health > 6` and a resource
+  compared with a number become the conditions of Origins, and any other
+  part a function that the `command` condition of Apoli runs.
+- Action lines in the `on` blocks of a power, with the Origins module:
+  `origins add_velocity { "y": 1.2 }` runs an action of Origins between
+  the code above it and the code below it, which become a function each.
+  The JSON is checked like the rest of the power.
+- `on start` and `on stop` in a `power` block, with the Origins module. Each
+  runs once whenever the power starts or stops applying to an entity, and
+  neither runs twice in a row. The pack runs `on stop` then `on start`
+  again after `/reload` and when a player changes dimension, through an
+  advancement of its own.
+
+### Changed
+
+- A raw command of the Origins mod, such as `/power grant`, in a project
+  without the module now has a hint that says how to switch the module on,
+  in place of the line for `mod_commands`. The line for `mod_commands`
+  still works.
+
 ## 0.3.0 - 2026-12-13
 
 Maths for animation: numbers with decimal places, maths functions, vectors,

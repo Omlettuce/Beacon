@@ -1,0 +1,34 @@
+# Tests for a power and an origin, as conditions, as values and with a value
+# from the game in the selector.
+power smoke {
+    json eyes { "type": "origins:night_vision" }
+}
+
+origin fox {
+    powers smoke
+    choosable in extra
+}
+
+layer extra {
+    name "Second origin"
+}
+
+int marked = 2
+
+on tick {
+    as @a {
+        if (power @s smoke) {
+            /particle minecraft:smoke ~ ~1 ~ 0.2 0.2 0.2 0 2
+        }
+        if (!power @s smoke.eyes && origin @s fox) {
+            /tellraw @s "A fox that cannot see in the dark"
+        }
+        if (origin @s fox in extra || power @s origins:no_shield) {
+            /say second
+        }
+    }
+    bool any = (power @a mt:main/smoke)
+    if (power @e[tag=mark_${marked},limit=1] smoke) {
+        /say marked
+    }
+}

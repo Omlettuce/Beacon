@@ -35,6 +35,39 @@ For a short version of this page, see "Where things end up" in
   line endings. Files from the project's `data/` folder are copied byte for
   byte.
 - A tag file is only written when it has at least one entry.
+- A `power` block, with the Origins module, becomes one file in
+  `data/<namespace>/powers/`, named as a `json powers` file of the same name
+  would be: `power smoke` in `src/main.bcon` is
+  `data/<namespace>/powers/main/smoke.json`. Beacon lays it out, two spaces
+  for each level, with the lines of a sub-power written as `json` kept as
+  they are written, from the indentation of their `json` line. While the
+  block of `on hit` runs, the entity that was hit has the tag
+  `<namespace>.target`, which is taken off again afterwards.
+- An `origin` and a `layer` block go in `data/<namespace>/origins/` and
+  `data/<namespace>/origin_layers/` the same way, with an entry for each
+  line in the order of the lines, and the entries of `json { ... }` where
+  that line is. `choosable in origins:origin` writes
+  `data/origins/origin_layers/origin.json`, which is outside the pack's
+  namespace and holds every origin of the pack that is choosable in that
+  layer. A hand-written file of that name under `data/` is a build error.
+- A test `power @s smoke` stores what `power has @s <namespace>:main/smoke`
+  gives back in a temporary score, with `execute store result`, and tests
+  that score with `matches 1..`. `origin @s fox` does the same with
+  `origin has @s origins:origin <namespace>:main/fox`. With a value from the
+  game in the selector, the first command is on a macro line.
+- A `resource` line at the top level of a file is the power file
+  `data/<namespace>/powers/<file>/<name>.json`, and a `toggle` line one with
+  the sub-powers `key` and `gained`. In a `power` block, they are entries
+  of its file. A toggle's value has an objective, `<namespace>.<file>.<name>`,
+  like any per-entity value, but a resource has none: it is read with
+  `resource get` into a temporary score, and stored with `resource set`,
+  `resource change` or `resource operation`.
+- A power with `on start` or `on stop` has the sub-powers `start`, `stop`
+  and `stop_death`, which run their functions (`docs/origins.md`). The pack
+  then also has the advancement
+  `data/<namespace>/advancement/_beacon/changed_dimension.json`, whose
+  trigger is `minecraft:changed_dimension` and whose reward is the function
+  of the same name (section 5).
 - A `json` declaration becomes one file. `json predicate is_sneaking { ... }`
   in `src/game/checks.bcon` is
   `data/<namespace>/predicate/game/checks/is_sneaking.json`: the folder that
@@ -76,6 +109,12 @@ For a short version of this page, see "Where things end up" in
 | An `on tick` block | `<namespace>:_beacon/<path>/tick-<n>` | `cooldown:_beacon/main/tick-0` |
 | A block inside a function | `<namespace>:_beacon/<path>/<function>/<kind>-<n>` | `cooldown:_beacon/main/dash/else-0` |
 | A block inside an entry block | `<namespace>:_beacon/<path>/<entry>/<kind>-<n>` | `cooldown:_beacon/main/tick-0/execute-0` |
+| An `on` block of a `power` (Origins module) | `<namespace>:_beacon/<path>/<power>/on-<sub-power>` | `mypack:_beacon/main/smoke/on-tick` |
+| A test in the `when` of one | `<namespace>:_beacon/<path>/<power>/when-<sub-power>` | `mypack:_beacon/main/smoke/when-tick` |
+| A block inside one of those | `<namespace>:_beacon/<path>/<power>/on-<sub-power>/<kind>-<n>` | `mypack:_beacon/main/smoke/on-tick/if-0` |
+| `on stop` then `on start` of a power, when it has either | `<namespace>:_beacon/<path>/<power>/restart` | `mypack:_beacon/main/legs/restart` |
+| Restart on load, when a power has `on start` or `on stop` | `<namespace>:_beacon/restart` | `mypack:_beacon/restart` |
+| Restart on changing dimension, the same | `<namespace>:_beacon/changed_dimension` | `mypack:_beacon/changed_dimension` |
 
 Rules:
 
@@ -91,6 +130,17 @@ Rules:
 - `<n>` counts from 0 in source order. `load-<n>` and `tick-<n>` count the
   blocks of that kind in one file. The other kinds count inside one function
   or entry block, each kind on its own.
+- The `on` blocks of a power have the hyphen after `on`, and the name of
+  the sub-power each one becomes: `on-tick`, `on-key_primary`, and
+  `on-tick_2` for the second `on tick` of the same power. A test in the
+  `when` of one is `when-` and the same name, beside it: `when-tick`, then
+  `when-tick-2` for a second test of the same `when`. An `on` block that
+  has an action line is a function for each run of code between the
+  actions: `on-tick`, then `on-tick-2` and so on. `on start` and `on stop`
+  are `on-start` and `on-stop`, and a power with one of them has both.
+- The restart on changing dimension is run by an advancement of the same
+  name, `<namespace>:_beacon/changed_dimension`, in the folder
+  `advancement`.
 
 Kinds of generated block:
 
@@ -338,7 +388,9 @@ when the project has nothing for it. In this order it:
 1. creates the objective `<namespace>.vars`, when anything in the pack uses a
    score in it
 2. creates the objective of every per-entity value, with criterion `dummy` or
-   the criterion it tracks (`dummy` for a value that tracks data)
+   the criterion it tracks (`dummy` for a value that tracks data), then the
+   objective `<namespace>.<file>.<power>-started` of every power with
+   `on start` or `on stop`, which is 1 for an entity once `on start` has run
 3. sets every number that a command needs as a score (section 3.1), smallest
    first: `scoreboard players set #2 <namespace>.vars 2`
 4. sets every top-level variable that has a starting value
@@ -351,6 +403,28 @@ bottom, the same order as entry blocks.
 
 Creating an objective that already exists does nothing, so running setup again
 is safe.
+
+`<namespace>:_beacon/restart` comes next in the load tag, in a project
+with a power that has `on start` or `on stop` (Origins module). For each
+such power it runs `on stop`, then `on start`, as each entity whose
+objective `-started` is 1, at it:
+
+```
+# Restart: runs on load, after setup. It runs `on stop`, then `on start`, for each entity whose powers have started.
+execute as @e[scores={mypack.main.legs-started=1}] at @s run function mypack:_beacon/main/legs/restart
+```
+
+`@e` with no position in it finds entities in every dimension. The
+advancement `<namespace>:_beacon/changed_dimension` runs the function of
+the same name as a player who changes dimension. It takes the advancement
+away again, so that the next change runs it too, then does the same for
+that player, at where it arrived:
+
+```
+# Changed dimension: an advancement runs it as a player who changed dimension. It runs `on stop`, then `on start`, for each of the player's powers that has started.
+advancement revoke @s only mypack:_beacon/changed_dimension
+execute if score @s mypack.main.legs-started matches 1 at @s run function mypack:_beacon/main/legs/restart
+```
 
 `<namespace>:_beacon/track` reads the per-entity values that track data
 (`docs/language.md`, section 3.1). It is the first entry of the

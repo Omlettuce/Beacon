@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 _PATH_NAME = re.compile(r"[a-z][a-z0-9_]*")
 _VALUE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*")
@@ -23,6 +24,33 @@ MODIFIER_WORDS = frozenset(
 TEST_WORDS = frozenset(
     {"entity", "block", "blocks", "predicate", "biome", "data", "dimension", "loaded", "items"}
 )
+
+# The words that start a block of settings at the top level of a file, for
+# the Origins module. They are not reserved: they mean this only as the first
+# word of a line outside every block.
+SETTINGS_WORDS = frozenset({"power", "origin", "layer"})
+
+# The events of a `power` block, in the order the messages list them, each
+# with the words that can limit it. What each one builds is in the data of
+# the Origins build.
+POWER_EVENTS: dict[str, frozenset[str]] = {
+    "tick": frozenset({"every"}),
+    "gained": frozenset(),
+    "lost": frozenset(),
+    "added": frozenset(),
+    "removed": frozenset(),
+    "respawned": frozenset(),
+    "chosen": frozenset(),
+    "key": frozenset({"cooldown"}),
+    "hurt": frozenset({"cooldown"}),
+    "kill": frozenset({"cooldown"}),
+    "hit": frozenset({"cooldown"}),
+    "land": frozenset(),
+    "wake": frozenset(),
+    "death": frozenset(),
+    "start": frozenset(),
+    "stop": frozenset(),
+}
 
 # Every reserved word. None of them can be used as a name.
 RESERVED_WORDS = (
@@ -123,6 +151,14 @@ VECTOR_PARTS = ("x", "y", "z")
 
 # A value that tracks one of these cannot be written to: Minecraft itself keeps it.
 READ_ONLY_CRITERIA = frozenset({"health", "xp", "level", "food", "air", "armor"})
+
+
+def listed(words: Iterable[str], last: str = "and") -> str:
+    """Words in backticks, as a sentence lists them: `a`, `b` and `c`."""
+    shown = [f"`{word}`" for word in words]
+    if len(shown) < 2:
+        return "".join(shown)
+    return f"{', '.join(shown[:-1])} {last} {shown[-1]}"
 
 
 def is_path_name(name: str) -> bool:

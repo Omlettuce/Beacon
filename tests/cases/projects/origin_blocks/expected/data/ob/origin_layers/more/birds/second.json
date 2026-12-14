@@ -1,0 +1,5 @@
+{
+  "name": "Second origin",
+  "allow_random": true,
+  "origins": ["ob:main/cub"]
+}

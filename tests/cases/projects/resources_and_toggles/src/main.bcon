@@ -1,0 +1,52 @@
+# Resources and toggles: at the top level of a file each is a power of its
+# own, and in a power block sub-powers of it. Each is a per-entity value.
+const int MOST = 100
+
+resource mana 0..MOST = MOST shown
+resource charge -5..5
+toggle flying key primary default true
+
+power smoke {
+    name "Smoke"
+    resource heat 0..20
+    toggle lit key secondary
+    on tick every 20 {
+        if (@s.lit) {
+            @s.heat += 1
+        }
+    }
+}
+
+origin fox {
+    powers mana, flying, smoke
+    choosable in origins:origin
+}
+
+entity int cost
+
+void cast() {
+    if (@s.mana >= 10 && @s.flying) {
+        # A whole number is written into the command.
+        @s.mana -= 10
+        @s.mana += 3
+        @s.mana = MOST
+        # Anything else is put in from a score.
+        @s.mana -= @s.cost
+        @s.mana *= 2
+        @s.mana /= @s.cost + 1
+        # A selector that can find more entities runs the command as each.
+        @a.mana = @s.mana + 1
+        @a.charge -= 1
+        @s.flying = false
+    }
+}
+
+void marked(int n) {
+    # A value from the game in the selector puts the command on a macro line.
+    int read = @e[tag=mark_${n},limit=1].mana
+    @e[tag=mark_${n},limit=1].mana = read * 2
+    @e[tag=mark_${n},limit=1].charge = 0
+    if (power @s smoke.lit) {
+        @s.lit = !@s.lit
+    }
+}

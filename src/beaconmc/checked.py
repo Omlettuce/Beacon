@@ -68,6 +68,15 @@ class EntityValue:
     data: TrackedData | None = None
     """Where in the data of an entity it is read from, when it tracks that. Then
     Minecraft does not change it, and nothing can be stored in it."""
+    resource: tuple[str, ...] | None = None
+    """For a `resource` of the Origins module, the name of its power as the mod
+    names it, without the namespace: `("main", "mana")`, or `("main",
+    "smoke_heat")` in a power. Then it is not a score: it is read and changed
+    with the mod's commands."""
+
+    def objective(self, namespace: str) -> str:
+        """The objective that holds it."""
+        return f"{namespace}.{self.module.dotted}.{self.name}"
 
 
 def variable_parts(variable: Variable) -> tuple[Variable, Variable, Variable]:
@@ -113,10 +122,25 @@ class Unit:
     """The header in its standard spelling: `int clamp(int x, int low, int high)`."""
     span: Span
     name_span: Span
+    event: str | None = None
+    """For an `on` block of a power: its event, as `on key primary`. Its name
+    is then the power's, a slash, `on-` and the sub-power's: `smoke/on-tick`.
+    For a test in its `when`, `when-` in place of `on-`."""
+    answers: bool = False
+    """For a test in the `when` of an `on` block: the function gives back 1 when
+    its `return` is true and 0 otherwise, to the command that runs it."""
+    life: str | None = None
+    """For `on start` and `on stop`: `start` or `stop`. The function first tests
+    and sets a score of the power's, so that neither runs twice in a row."""
 
     @property
     def dotted(self) -> str:
         return f"{self.module.dotted}.{self.name}"
+
+    @property
+    def made(self) -> bool:
+        """Whether Beacon names the function, as for an entry block: nothing can call it."""
+        return self.entry is not None or self.event is not None
 
 
 # --- expressions -------------------------------------------------------------
@@ -315,6 +339,19 @@ class MinecraftTest:
     """What goes after `execute if`."""
 
 
+@dataclass(frozen=True)
+class HasTest:
+    """A test of the Origins module: whether an entity the selector finds has a
+    power, or an origin in a layer."""
+
+    word: str
+    """`power` or `origin`."""
+    selector: MinecraftText
+    name: Reference
+    layer: Reference | None
+    """The layer after `in`. Without one, the layer is the build's own."""
+
+
 type Expression = (
     Literal
     | VariableRead
@@ -334,6 +371,7 @@ type Expression = (
     | Comparison
     | Logic
     | MinecraftTest
+    | HasTest
 )
 
 
@@ -360,7 +398,7 @@ def type_of(expression: Expression) -> Type:
             return Type.VEC3
         case Part() | Pose():
             return Type.FLOAT
-        case Not() | Comparison() | Logic() | MinecraftTest():
+        case Not() | Comparison() | Logic() | MinecraftTest() | HasTest():
             return Type.BOOL
 
 
@@ -544,14 +582,67 @@ class Inline:
     block: Block
 
 
+@dataclass(frozen=True)
+class ActionLine:
+    """`origins add_velocity { "y": 1.2 }` at the top level of an `on` block of a
+    power, with its `${...}` parts filled in. Lowering leaves it to the power's
+    file: the code above it and the code below it become functions of their
+    own, which the power runs in order with the action between them."""
+
+    name: str
+    """The action as it is written: `add_velocity`, or `apoli:add_velocity`."""
+    name_span: Span
+    text: str
+    """The fields, from the `{` to the `}`."""
+    places: tuple[tuple[int, Span | int, str], ...]
+    """Where the pieces of `text` come from, as for a `JsonFile`."""
+    indent: int
+    """How many spaces the line with `origins` starts with."""
+    span: Span
+
+
 type Statement = (
-    Assign | CallStatement | If | Loop | Break | Continue | Return | Context | Command | Inline
+    Assign
+    | CallStatement
+    | If
+    | Loop
+    | Break
+    | Continue
+    | Return
+    | Context
+    | Command
+    | Inline
+    | ActionLine
 )
 
 
 @dataclass(frozen=True)
 class Block:
     statements: tuple[Statement, ...]
+
+
+def code_runs(block: Block) -> list[ActionLine | tuple[int, Block]]:
+    """The top level of an `on` block of a power, cut at its action lines.
+
+    In order: each action line, and each run of code between them with its
+    number, counted from 0. A run with no statements is left out, and not
+    counted. A block without action lines is one run, number 0.
+    """
+    found: list[ActionLine | tuple[int, Block]] = []
+    run: list[Statement] = []
+    number = 0
+    for statement in block.statements:
+        if isinstance(statement, ActionLine):
+            if run:
+                found.append((number, Block(tuple(run))))
+                number += 1
+                run = []
+            found.append(statement)
+        else:
+            run.append(statement)
+    if run or not found:
+        found.append((number, Block(tuple(run))))
+    return found
 
 
 # --- the whole project -------------------------------------------------------
@@ -582,6 +673,261 @@ class JsonFile:
     """The name in the declaration, for messages about the file."""
     folder_span: Span
     """The folder in the declaration, for messages about the folder."""
+    places: tuple[tuple[int, Span | int, str], ...] = ()
+    """Where the pieces of `text` come from, in order: where each starts in
+    `text`, then its place in the source, then the piece. The place is an
+    offset into the source file for text that is written out, and the span of
+    the `${...}` for a value that was pasted in."""
+    full: str | None = None
+    """The file's full name, for one the compiler writes outside the folder of
+    its source file: `origins:origin` for a layer of Origins."""
+    check: bool = True
+    """Whether a module checks what the file says. Not for the file of a block
+    with a mistake in its lines: a field the mistake left out would be
+    reported as missing."""
+
+    def id(self, namespace: str) -> str:
+        """The file's full name: `mypack:main/fox`."""
+        return (
+            self.full if self.full is not None else f"{namespace}:{self.module.slashed}/{self.name}"
+        )
+
+    def span_of(self, start: int, end: int) -> Span:
+        """Where the characters of `text` from `start` up to `end` are in the source.
+
+        A place inside a value that was pasted in is its whole `${...}`, and a
+        stretch that runs over several pieces, such as `"${name}"`, reaches
+        from the first to the last.
+        """
+        if not self.places:
+            return self.span
+        first = self._source_at(start, at_end=False)
+        last = self._source_at(max(end, start + 1), at_end=True)
+        return Span(self.span.file, first, max(last, first + 1))
+
+    def _source_at(self, place: int, at_end: bool) -> int:
+        """The offset in the source of a place in `text`.
+
+        At the end of a stretch, the place is just after its last character,
+        which is in the piece that holds the character before it.
+        """
+        looked_for = place - 1 if at_end else place
+        index = max(number for number, (at, _, _) in enumerate(self.places) if at <= looked_for)
+        at, origin, piece = self.places[index]
+        if isinstance(origin, Span):
+            return origin.end if at_end else origin.start
+        # A `\${` in the source is `${` in the text, one character shorter.
+        before = piece[: place - at]
+        return origin + len(before) + before.count("${")
+
+
+@dataclass(frozen=True)
+class Reference:
+    """A power, origin or layer that a line of settings names."""
+
+    path: tuple[str, ...]
+    """For a Beacon name: the path of its file and its name as the mod names
+    it, without the namespace. A sub-power's name is its power's, `_` and its
+    own: `("main", "smoke_eyes")`. Empty for a full name."""
+    full: str | None
+    """A full name as it is written: `origins:no_shield`."""
+    span: Span
+
+    def id(self, namespace: str) -> str:
+        """The name as the mod reads it: `mypack:main/smoke_eyes`."""
+        return self.full if self.full is not None else f"{namespace}:{'/'.join(self.path)}"
+
+
+@dataclass(frozen=True)
+class Field:
+    """A line of settings of a `power`, `origin` or `layer` block, as an entry of its file."""
+
+    field: str
+    pieces: tuple[tuple[str | Reference, Span], ...]
+    """The value as JSON, piece by piece, each with where it comes from: a
+    list has a piece for each name in it. A `Reference` is written as its
+    name in quotes, once the namespace is known."""
+    span: Span
+    """The line."""
+
+
+@dataclass(frozen=True)
+class MoreFields:
+    """`json { ... }` in a block of settings: more entries of its file, with its
+    `${...}` parts filled in."""
+
+    text: str
+    """The entries, from the `{` to the `}`."""
+    span: Span
+    places: tuple[tuple[int, Span | int, str], ...]
+    """Where the pieces of `text` come from, as for a `JsonFile`."""
+    indent: int
+    fields: tuple[str, ...]
+    """The names of its entries."""
+
+
+@dataclass(frozen=True)
+class WhenWord:
+    """A word in a `when` that is no name of the file: a condition of the Origins
+    mod that has no fields, `sneaking`."""
+
+    word: str
+    span: Span
+    inverted: bool = False
+
+
+@dataclass(frozen=True)
+class WhenCompare:
+    """`health < 6` in a `when`: a condition of the Origins mod that compares a number."""
+
+    word: str
+    comparison: str
+    """As Apoli writes it: `<`, `<=`, `>`, `>=`, `==` or `!=`. The word is on the left."""
+    number: Literal
+    span: Span
+    inverted: bool = False
+
+
+@dataclass(frozen=True)
+class WhenResource:
+    """`@s.mana >= 10` in a `when`: the mod's condition on a resource."""
+
+    value: EntityValue
+    comparison: str
+    """As for `WhenCompare`, with the resource on the left."""
+    number: int
+    span: Span
+    inverted: bool = False
+
+
+@dataclass(frozen=True)
+class WhenTest:
+    """Any other test in a `when`: a function that gives back 1 or 0, which the
+    mod's `command` condition runs."""
+
+    unit: Unit
+    span: Span
+    inverted: bool = False
+
+
+@dataclass(frozen=True)
+class WhenGroup:
+    """`&&` or `||` in a `when`, between conditions of any of these kinds."""
+
+    every: bool
+    """`True` for `&&`, which needs every part, and `False` for `||`."""
+    parts: tuple[WhenCondition, ...]
+    span: Span
+    inverted: bool = False
+
+
+type WhenCondition = WhenWord | WhenCompare | WhenResource | WhenTest | WhenGroup
+"""What follows `when`. `inverted` is a `!` in front of it."""
+
+
+@dataclass(frozen=True)
+class PowerEvent:
+    """An `on` block of a power: the sub-power it builds, and the function its code becomes."""
+
+    event: str
+    """The word after `on`."""
+    key: str | None
+    """`primary` or `secondary`, for `on key`."""
+    every: int | None
+    cooldown: int | None
+    name: str
+    """The name of its sub-power in the power: `tick`, `key_primary`, `tick_2`."""
+    unit: Unit
+    span: Span
+    """The header."""
+    condition: WhenCondition | None = None
+    """What follows `when`."""
+
+
+@dataclass(frozen=True)
+class SubPower:
+    """A sub-power written as JSON in a `power` block, with its `${...}` parts filled in."""
+
+    name: str
+    text: str
+    span: Span
+    """Its name in the source."""
+    places: tuple[tuple[int, Span | int, str], ...]
+    """Where the pieces of `text` come from, as for a `JsonFile`."""
+    indent: int = 0
+    """How many spaces the line with `json` starts with. The lines after it
+    are laid out again from there, to sit inside the power's file."""
+
+
+@dataclass(frozen=True)
+class ResourcePower:
+    """A `resource` line: a power of its own at the top level of a file, or a
+    sub-power of the power it is in."""
+
+    module: Module
+    name: str
+    lowest: int
+    highest: int
+    start: int | None
+    shown: bool
+    span: Span
+    """The line."""
+
+
+@dataclass(frozen=True)
+class TogglePower:
+    """A `toggle` line: a power of its own at the top level of a file, or two
+    sub-powers of the power it is in, one for the key and one that sets the
+    value it starts at."""
+
+    module: Module
+    name: str
+    key: str
+    """`primary` or `secondary`."""
+    default: bool
+    value: EntityValue
+    """The `bool` the key flips."""
+    span: Span
+    """The line."""
+
+
+type PowerItem = Field | PowerEvent | SubPower | MoreFields | ResourcePower | TogglePower
+
+
+@dataclass(frozen=True)
+class Power:
+    """A `power` block of the Origins module."""
+
+    module: Module
+    name: str
+    span: Span
+    """Its name in the declaration."""
+    items: tuple[PowerItem, ...]
+    """Its settings, `on` blocks and sub-powers, in the order they are written."""
+
+
+@dataclass(frozen=True)
+class Origin:
+    """An `origin` block of the Origins module."""
+
+    module: Module
+    name: str
+    span: Span
+    items: tuple[Field | MoreFields, ...]
+    layers: tuple[Reference, ...]
+    """The layers its `choosable in` line puts it in."""
+
+
+@dataclass(frozen=True)
+class Layer:
+    """A `layer` block of the Origins module."""
+
+    module: Module
+    name: str
+    span: Span
+    items: tuple[Field | MoreFields, ...]
+    broken: bool = False
+    """Whether a line of it had a mistake, which left an entry out of its file."""
 
 
 @dataclass(frozen=True)
@@ -594,4 +940,20 @@ class Program:
     entity_values: tuple[EntityValue, ...]
     """Every per-entity value, in the same order."""
     json_files: tuple[JsonFile, ...] = ()
-    """Every JSON file declared with `json`, in the same order."""
+    """Every JSON file declared with `json`, in the same order. With the
+    Origins module, the file of each power is added after analysis."""
+    powers: tuple[Power, ...] = ()
+    """Every `power` block, in the same order."""
+    origins: tuple[Origin, ...] = ()
+    """Every `origin` block, in the same order."""
+    layers: tuple[Layer, ...] = ()
+    """Every `layer` block, in the same order."""
+    module_tests: tuple[tuple[str, Span], ...] = ()
+    """Every test of the Origins module, `power @s smoke`, with its word, for
+    the message when the module is not switched on."""
+    full_names: tuple[tuple[str, Reference], ...] = ()
+    """Every full name in those tests, with `power`, `origin` or `layer`, for
+    the check that one of the pack's own namespace is in the pack."""
+    lone_powers: tuple[ResourcePower | TogglePower, ...] = ()
+    """The `resource` and `toggle` lines at the top level of a file, which are
+    powers of their own, in the same order."""

@@ -38,7 +38,7 @@ from beaconmc.commandcheck import (
     WORD,
     CommandChecker,
 )
-from beaconmc.compiler import CheckResult, check_project, check_source
+from beaconmc.compiler import CheckResult, check_project, check_source, command_checker
 from beaconmc.declarations import (
     ConstantSymbol,
     EntitySymbol,
@@ -594,7 +594,7 @@ class Server:
             return []
         text, places = typed
         config = None if result.project is None else result.project.config
-        checker = CommandChecker(result.target, () if config is None else config.mod_commands)
+        checker = command_checker(config, result.target) or CommandChecker(result.target)
         names: dict[str, list[tuple[str, str | None]]] = {}
         if config is not None:
             names["minecraft:function"] = [
@@ -740,8 +740,36 @@ def _declared(file: syntax.File, offset: int | None) -> Iterator[_Name]:
                 if offset is None:
                     shown = entity_shown(item)
                     yield _Name(item.name, item.name_span, "a per-entity value", shown, _FIELD)
+            case syntax.PowerDecl():
+                if offset is None:
+                    shown = f"power {item.name}"
+                    yield _Name(item.name, item.name_span, "a power", shown, _MODULE)
+                for part in item.items:
+                    if isinstance(part, syntax.EventBlock):
+                        yield from _in_block(part.body, offset)
+                    elif (
+                        isinstance(part, syntax.ResourceDecl | syntax.ToggleDecl) and offset is None
+                    ):
+                        yield _value_power_name(part)
+            case syntax.ResourceDecl() | syntax.ToggleDecl():
+                if offset is None:
+                    yield _value_power_name(item)
+            case syntax.OriginDecl():
+                if offset is None:
+                    shown = f"origin {item.name}"
+                    yield _Name(item.name, item.name_span, "an origin", shown, _MODULE)
+            case syntax.LayerDecl():
+                if offset is None:
+                    shown = f"layer {item.name}"
+                    yield _Name(item.name, item.name_span, "a layer", shown, _MODULE)
             case syntax.ImportDecl() | syntax.JsonDecl():
                 pass
+
+
+def _value_power_name(decl: syntax.ResourceDecl | syntax.ToggleDecl) -> _Name:
+    """A `resource` or `toggle` line, which declares a per-entity value."""
+    what = "a resource" if isinstance(decl, syntax.ResourceDecl) else "a toggle"
+    return _Name(decl.name, decl.name_span, what, entity_shown(decl), _FIELD)
 
 
 def _is_vector(place: _Place, names: tuple[str, ...], after_selector: bool) -> bool:
@@ -829,5 +857,6 @@ def _in_statement(statement: syntax.Statement, offset: int | None) -> Iterator[_
             | syntax.Break()
             | syntax.Continue()
             | syntax.Return()
+            | syntax.ActionLine()
         ):
             pass

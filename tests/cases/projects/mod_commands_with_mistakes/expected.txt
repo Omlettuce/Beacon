@@ -1,7 +1,7 @@
 beacon.toml:2:16: error: `mod_commands` must be a list of command names in quotes
     2 | mod_commands = "power"
       |                ^^^^^^^
-  hint: For example: `mod_commands = ["power", "origin"]`.
+  hint: For example: `mod_commands = ["scale", "carry"]`.
 
 src/main.bcon:12:5: error: there is no function called `missing` here
    12 |     missing()

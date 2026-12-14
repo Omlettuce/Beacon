@@ -1,0 +1,2 @@
+namespace = "albad"
+modules = ["origins"]

@@ -6,6 +6,8 @@ The names used here are fixed by `docs/output.md`:
 - an `on load` block becomes `<namespace>:_beacon/<path>/load-<n>`, and an
   `on tick` block `<namespace>:_beacon/<path>/tick-<n>`, where `<n>` counts
   the blocks of that kind in the file from 0
+- an `on` block of a power `smoke` becomes
+  `<namespace>:_beacon/<path>/smoke/on-<sub-power>`, as in `.../smoke/on-tick`
 - a block inside one of those becomes
   `<namespace>:_beacon/<path>/<function or entry block>/<kind>-<n>`
 - the load and tick tags run the entry blocks top to bottom within a file,
@@ -43,6 +45,7 @@ after its call and leaves too. The last one sets the flag back to 0.
 
 from __future__ import annotations
 
+import json
 import operator
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -77,12 +80,14 @@ from beaconmc.ir import (
     RawCommand,
     ReadData,
     Return,
+    ScoreCommand,
     ScoreCompare,
     ScoreMatches,
     Set,
     Slot,
     StoreCondition,
     StoreMacroArgument,
+    StoreResult,
     Template,
     Test,
     operands,
@@ -91,6 +96,8 @@ from beaconmc.ir import (
     walk,
 )
 from beaconmc.naming import VECTOR_PARTS
+from beaconmc.origins import OriginsBuild
+from beaconmc.originsfiles import has_command, resource_command, resource_operation
 from beaconmc.syntax import EntryKind, Span, Type
 
 RESULT = Slot("return")
@@ -118,15 +125,23 @@ type _Three = tuple[checked.Expression, checked.Expression, checked.Expression]
 
 SETUP_COMMENT = "Setup: runs first on load. It creates the objectives and the starting values."
 TRACK_COMMENT = "Tracking: runs first every tick. It reads the per-entity values that track data."
+RESTART_COMMENT = (
+    "Restart: runs on load, after setup. It runs `on stop`, then `on start`, for each "
+    "entity whose powers have started."
+)
+DIMENSION_COMMENT = (
+    "Changed dimension: an advancement runs it as a player who changed dimension. It runs "
+    "`on stop`, then `on start`, for each of the player's powers that has started."
+)
 
 
-def lower(namespace: str, program: checked.Program) -> Program:
-    """Lower a whole project."""
+def lower(namespace: str, program: checked.Program, origins: OriginsBuild | None = None) -> Program:
+    """Lower a whole project. `origins` is the build of Origins, with the module on."""
     functions: list[Function] = []
     entries: dict[EntryKind, list[FunctionId]] = {kind: [] for kind in EntryKind}
     built_ins: set[str] = set()
     for body in program.bodies:
-        lowerer = _UnitLowerer(namespace, body.unit)
+        lowerer = _UnitLowerer(namespace, body.unit, origins)
         made = lowerer.lower(body.block)
         functions += made
         built_ins |= lowerer.built_ins
@@ -135,6 +150,66 @@ def lower(namespace: str, program: checked.Program) -> Program:
     # A maths function that takes a function of its own is in the pack once,
     # and only when something calls it.
     functions += [maths.function(namespace, name) for name in maths.FUNCTIONS if name in built_ins]
+
+    json_files = [_json_file(file) for file in program.json_files]
+    lives = _lives(program)
+    if lives:
+        # `on start` and `on stop` run again after `/reload`, and when a
+        # player changes dimension, which no callback of Apoli says.
+        restart = FunctionId(namespace, f"{GENERATED_FOLDER}/restart")
+        dimension = FunctionId(namespace, f"{GENERATED_FOLDER}/changed_dimension")
+        restarts = [_restart(namespace, power) for power in lives]
+        functions += restarts
+        functions.append(
+            Function(
+                restart,
+                RESTART_COMMENT,
+                tuple(
+                    Execute(
+                        (
+                            Modifiers(
+                                f"as @e[scores={{{life_objective(namespace, power)}=1}}] at @s"
+                            ),
+                        ),
+                        Call(function.id),
+                    )
+                    for power, function in zip(lives, restarts, strict=True)
+                ),
+            )
+        )
+        functions.append(
+            Function(
+                dimension,
+                DIMENSION_COMMENT,
+                (
+                    RawCommand(f"advancement revoke @s only {dimension}"),
+                    *(
+                        Execute(
+                            (
+                                _is(EntityScore("@s", life_objective(namespace, power)), 1),
+                                Modifiers("at @s"),
+                            ),
+                            Call(function.id),
+                        )
+                        for power, function in zip(lives, restarts, strict=True)
+                    ),
+                ),
+            )
+        )
+        entries[EntryKind.LOAD].insert(0, restart)
+        json_files.append(
+            JsonFile(
+                "advancement",
+                dimension.path,
+                json.dumps(
+                    {
+                        "criteria": {"moved": {"trigger": "minecraft:changed_dimension"}},
+                        "rewards": {"function": str(dimension)},
+                    },
+                    indent=2,
+                ),
+            )
+        )
 
     track = _track(namespace, program)
     if track is not None:
@@ -149,24 +224,68 @@ def lower(namespace: str, program: checked.Program) -> Program:
         tick=tuple(entries[EntryKind.TICK]),
         setup=None if setup is None else setup.id,
         track=None if track is None else track.id,
-        json_files=tuple(
-            JsonFile(
-                file.folder,
-                f"{file.module.slashed}/{file.name}",
-                file.text,
-                file.span,
-                file.folder_span,
-            )
-            for file in program.json_files
-        ),
+        json_files=tuple(json_files),
     )
 
 
+def _lives(program: checked.Program) -> list[checked.Power]:
+    """The powers with `on start` or `on stop`."""
+    return [
+        power
+        for power in program.powers
+        if any(isinstance(item, checked.PowerEvent) and item.unit.life for item in power.items)
+    ]
+
+
+def life_objective(namespace: str, power: checked.Power) -> str:
+    """The objective that is 1 for an entity whose power has started, and 0 once it stops."""
+    return f"{namespace}.{power.module.dotted}.{power.name}-started"
+
+
+def _restart(namespace: str, power: checked.Power) -> Function:
+    """The function that runs a power's `on stop`, then its `on start`."""
+    halves = {
+        item.unit.life: item.unit
+        for item in power.items
+        if isinstance(item, checked.PowerEvent) and item.unit.life
+    }
+    return Function(
+        FunctionId(namespace, f"{GENERATED_FOLDER}/{power.module.slashed}/{power.name}/restart"),
+        str(
+            Origin(
+                power.module.source.name, power.span.line, f"the restart of `power {power.name}`"
+            )
+        ),
+        (Call(unit_id(namespace, halves["stop"])), Call(unit_id(namespace, halves["start"]))),
+    )
+
+
+def _json_file(file: checked.JsonFile) -> JsonFile:
+    if file.full is None:
+        return JsonFile(
+            file.folder,
+            f"{file.module.slashed}/{file.name}",
+            file.text,
+            file.span,
+            file.folder_span,
+        )
+    namespace, path = file.full.split(":", 1)
+    return JsonFile(file.folder, path, file.text, file.span, file.folder_span, namespace)
+
+
 def unit_id(namespace: str, unit: checked.Unit) -> FunctionId:
-    """The Minecraft function a Beacon function or entry block becomes."""
-    if unit.entry is None:
+    """The Minecraft function a Beacon function, entry block or `on` block of a power becomes."""
+    if not unit.made:
         return FunctionId(namespace, f"{unit.module.slashed}/{unit.name}")
     return FunctionId(namespace, f"{GENERATED_FOLDER}/{unit.module.slashed}/{unit.name}")
+
+
+def piece_id(namespace: str, unit: checked.Unit, number: int) -> FunctionId:
+    """The function of a run of code of an `on` block of a power, numbered as
+    `checked.code_runs` numbers it: the unit's own for the first, and the same
+    name with `-2`, `-3` and so on for the runs after it."""
+    function = unit_id(namespace, unit)
+    return function if number == 0 else FunctionId(namespace, f"{function.path}-{number + 1}")
 
 
 def variable_slot(variable: checked.Variable) -> Slot:
@@ -176,9 +295,23 @@ def variable_slot(variable: checked.Variable) -> Slot:
     return Slot(f"{variable.module.dotted}:{variable.owner}.{variable.name}")
 
 
+def _joined_text(*parts: checked.MinecraftText) -> checked.MinecraftText:
+    """Pieces of text for Minecraft, one after the other."""
+    joined: list[str | checked.Expression] = []
+    for part in parts:
+        for piece in (part,) if isinstance(part, str) else part.parts:
+            if isinstance(piece, str) and joined and isinstance(joined[-1], str):
+                joined[-1] += piece
+            elif piece != "":
+                joined.append(piece)
+    if all(isinstance(piece, str) for piece in joined):
+        return "".join(piece for piece in joined if isinstance(piece, str))
+    return checked.Template(tuple(joined))
+
+
 def entity_objective(namespace: str, value: checked.EntityValue) -> str:
     """The objective that holds a per-entity value."""
-    return f"{namespace}.{value.module.dotted}.{value.name}"
+    return value.objective(namespace)
 
 
 def _setup(
@@ -199,8 +332,10 @@ def _setup(
     body += [
         AddObjective(entity_objective(namespace, part), value.criterion or "dummy")
         for value in program.entity_values
+        if value.resource is None  # a resource is kept by the mod, not in a score
         for part in (checked.value_parts(value) if value.type is Type.VEC3 else (value,))
     ]
+    body += [AddObjective(life_objective(namespace, power), "dummy") for power in _lives(program)]
     constants = {operand.value for operand in used if isinstance(operand, Constant)}
     body += [DefineConstant(value) for value in sorted(constants)]
     scores = [
@@ -294,7 +429,7 @@ def _flow_of(statement: checked.Statement) -> _Flow:
             return _Flow(True, _flow_of_block(body).leaves)
         case checked.Inline(block=block):
             return _flow_of_block(block)
-        case checked.Assign() | checked.CallStatement() | checked.Command():
+        case checked.Assign() | checked.CallStatement() | checked.Command() | checked.ActionLine():
             return _Flow(True, _NOTHING)
 
 
@@ -470,9 +605,12 @@ class _Frame:
 class _UnitLowerer:
     """Lowers one function or entry block, with the blocks inside it."""
 
-    def __init__(self, namespace: str, unit: checked.Unit) -> None:
+    def __init__(
+        self, namespace: str, unit: checked.Unit, origins: OriginsBuild | None = None
+    ) -> None:
         self._namespace = namespace
         self._unit = unit
+        self._origins = origins
         self._file = unit.module.source.name
         self._holder = f"{unit.module.dotted}:{unit.name}"
         self._folder = f"{GENERATED_FOLDER}/{unit.module.slashed}/{unit.name}"
@@ -483,17 +621,48 @@ class _UnitLowerer:
         """The maths functions with a function of their own that this unit calls."""
 
     def lower(self, block: checked.Block) -> list[Function]:
-        """The function for the unit itself, then every function made for its blocks."""
-        frame = _Frame([], _NOTHING)
-        self._block(block, frame)
+        """The function for the unit itself, then every function made for its blocks.
+
+        An `on` block of a power with action lines is a function for each run of
+        code between them, which the power's file runs with the actions.
+        """
         unit = self._unit
-        function = Function(
-            unit_id(self._namespace, unit),
-            str(Origin(self._file, unit.span.line, unit.header)),
-            tuple(self._trimmed(frame.out)),
-            unit.span,
-        )
-        return [function, *self._made]
+        functions: list[Function] = []
+        after: checked.ActionLine | None = None
+        for run in checked.code_runs(block):
+            if isinstance(run, checked.ActionLine):
+                after = run
+                continue
+            number, statements = run
+            frame = _Frame([], _NOTHING)
+            if unit.life is not None:
+                frame.out += self._life_test(unit.life)
+            self._block(statements, frame)
+            comment = (
+                Origin(self._file, unit.span.line, unit.header)
+                if after is None
+                else Origin(self._file, after.span.line, f"the code after `origins {after.name}`")
+            )
+            functions.append(
+                Function(
+                    piece_id(self._namespace, unit, number),
+                    str(comment),
+                    tuple(self._trimmed(frame.out)),
+                    unit.span,
+                )
+            )
+        return [*functions, *self._made]
+
+    def _life_test(self, half: str) -> list[Instruction]:
+        """The lines that start `on start` or `on stop`: leave when the power has
+        already started or stopped, and mark that it now has."""
+        power = self._unit.name.rpartition("/")[0]
+        score = EntityScore("@s", f"{self._namespace}.{self._unit.module.dotted}.{power}-started")
+        started = half == "start"
+        return [
+            Execute((Condition(not started, ScoreMatches(score, 1, 1)),), Return(None)),
+            Set(score, 1 if started else 0),
+        ]
 
     # --- names ---------------------------------------------------------------
 
@@ -574,11 +743,21 @@ class _UnitLowerer:
                 self._block(block, frame)
             case checked.Return(value=value, span=span):
                 self._line = span.line
-                if value is not None and checked.type_of(value) is Type.VEC3:
+                if value is not None and self._unit.answers:
+                    # The test of a `when`: 1 to the command that runs it when
+                    # the test holds, and 0, from leaving, when it does not.
+                    tests = self._conditions(value, out)
+                    if tests is not None:
+                        out.append(_execute(tests, Return(None, 1)))
+                elif value is not None and checked.type_of(value) is Type.VEC3:
                     self._return_vector(value, out)
                 elif value is not None:
                     self._into(value, RESULT, out)
                 self._leave(_Leave.RETURN, frame)
+            case checked.ActionLine():
+                # Left to the power's file, which runs it between the code above
+                # it and the code below it. `lower` cut the block there.
+                raise AssertionError("an action line inside a run of code")
             case checked.Break():
                 self._leave(_Leave.BREAK, frame)
             case checked.Continue():
@@ -608,15 +787,19 @@ class _UnitLowerer:
 
         Leaving at the end is what happens anyway. A test of a flag that only
         leaves goes, and one that also sets the flag back becomes just that.
+        The test of a `when` keeps its last `return 0`, which the command that
+        runs it is given.
         """
+        if self._unit.answers:
+            return list(body)
         flags = {self._flag(leave) for leave in _Leave}
         kept = list(body)
         resets: list[Instruction] = []
         while kept:
             match kept[-1]:
-                case Return(run=None):
+                case Return(run=None, value=0):
                     pass
-                case Execute(parts=parts, run=Return(run=None)) if all(
+                case Execute(parts=parts, run=Return(run=None, value=0)) if all(
                     isinstance(part, Condition) for part in parts
                 ):
                     pass
@@ -646,6 +829,9 @@ class _UnitLowerer:
                 place: Location = variable_slot(variable)
                 single = True
             case checked.EntityTarget(selector=selector, value=entity_value, single=single):
+                if entity_value.resource is not None:
+                    self._assign_resource(statement, target, out)
+                    return
                 if entity_value.type is Type.VEC3:
                     self._assign_vector(statement, out)
                     return
@@ -720,6 +906,60 @@ class _UnitLowerer:
             last = _store(place, source) if operator == "=" else Operation(place, operator, source)
         if last is not None:
             self._run_macro("selector", ready, last, out)
+
+    def _assign_resource(
+        self, statement: checked.Assign, target: checked.EntityTarget, out: list[Instruction]
+    ) -> None:
+        """Store into a resource of the Origins module.
+
+        `/resource` changes one entity, so a selector that can find more runs
+        it `as` each, with the value worked out once before. A whole number is
+        written into the command, and anything else is put in with
+        `resource operation` from a score.
+        """
+        assert self._origins is not None, "the module is on when a resource is built"
+        operator = statement.operator
+        value = statement.value
+        entity = "@s" if not target.single else target.selector
+        command: checked.MinecraftText
+        after = ""
+        source: Operand | None = None
+        if (
+            isinstance(value, checked.Literal)
+            and operator in ("=", "+=", "-=")
+            and not (operator == "-=" and value.value == INT_MIN)
+        ):
+            number = -value.value if operator == "-=" else value.value
+            verb = "set" if operator == "=" else "change"
+            command = resource_command(
+                self._origins, self._namespace, verb, target.value, entity, number
+            )
+        else:
+            source = self._operand(value, out, stable=not target.single)
+            command, after = resource_operation(
+                self._origins, self._namespace, target.value, entity, operator
+            )
+        if not target.single:
+            command = _joined_text("execute as ", target.selector, " run ", command)
+        if isinstance(command, checked.Template):
+            if (
+                isinstance(source, EntityScore)
+                and isinstance(source.selector, str)
+                and "$(" in source.selector
+            ):
+                # Minecraft would try to fill in a `$(` in the other selector.
+                source = self._copy(source, out)
+            filled, ready = self._prepare(command, out)
+            line: Instruction = (
+                MacroCommand(filled.parts)
+                if source is None
+                else ScoreCommand(filled, source, after)
+            )
+            self._run_macro("selector", ready, line, out)
+        elif source is None:
+            out.append(RawCommand(command))
+        else:
+            out.append(ScoreCommand(command, source, after))
 
     # --- vectors -------------------------------------------------------------
 
@@ -1282,6 +1522,10 @@ class _UnitLowerer:
         line. That line copies the score into a temporary one, which starts
         at 0, the value an entity without a score reads as.
         """
+        if read.value.resource is not None:
+            answer = self._temp()
+            self._read_resource(read, answer, out)
+            return answer
         objective = self._objective(read.value)
         if isinstance(read.selector, str):
             return EntityScore(read.selector, objective)
@@ -1292,6 +1536,19 @@ class _UnitLowerer:
             "selector", ready, Operation(temp, "=", EntityScore(selector, objective)), out
         )
         return temp
+
+    def _read_resource(
+        self, read: checked.EntityRead, place: Location, out: list[Instruction]
+    ) -> None:
+        """Store a resource in a place. The Origins mod keeps it, and gives it back to
+        a command."""
+        assert self._origins is not None, "the module is on when a resource is built"
+        command = resource_command(self._origins, self._namespace, "get", read.value, read.selector)
+        if isinstance(command, str):
+            out.append(StoreResult(place, command))
+        else:
+            filled, ready = self._prepare(command, out)
+            self._run_macro("selector", ready, StoreResult(place, filled), out)
 
     def _text_reads(self, text: checked.MinecraftText, place: Location) -> bool:
         """Whether working out the values that text for Minecraft inserts reads a place."""
@@ -1500,7 +1757,7 @@ class _UnitLowerer:
                 | checked.Logic(left=left, right=right)
             ):
                 return self._reads(left, place) or self._reads(right, place)
-            case checked.MinecraftTest(text=text):
+            case checked.MinecraftTest(text=text) | checked.HasTest(selector=text):
                 return self._text_reads(text, place)
             case checked.Literal():
                 return False
@@ -1543,6 +1800,8 @@ class _UnitLowerer:
         match expression:
             case checked.Literal(value=value):
                 out.append(Set(place, value))
+            case checked.EntityRead(value=checked.EntityValue(resource=tuple())):
+                self._read_resource(expression, place, out)
             case checked.VariableRead() | checked.EntityRead():
                 source = self._operand(expression, out)
                 if source != place:
@@ -1570,7 +1829,13 @@ class _UnitLowerer:
                 self._into(self._split(vector, out)[index], place, out)
             case checked.Vector() | checked.Scaled() | checked.Direction():
                 raise AssertionError("a vector is three scores: `_split` takes it apart")
-            case checked.Not() | checked.Comparison() | checked.Logic() | checked.MinecraftTest():
+            case (
+                checked.Not()
+                | checked.Comparison()
+                | checked.Logic()
+                | checked.MinecraftTest()
+                | checked.HasTest()
+            ):
                 self._condition_into(expression, place, out)
 
     def _round(self, expression: checked.Round, place: Location, out: list[Instruction]) -> None:
@@ -1957,6 +2222,18 @@ class _UnitLowerer:
                     "test", ready, StoreCondition(answer, Condition(False, Test(filled))), out
                 )
                 return [_is(answer, 0 if negate else 1)]
+            case checked.HasTest():
+                # The command gives back how many of the entities pass, so
+                # the test is that one does. A command that fails gives 0.
+                assert self._origins is not None, "the module is on when its tests are built"
+                command = has_command(self._origins, self._namespace, expression)
+                answer = self._temp()
+                if isinstance(command, str):
+                    out.append(StoreResult(answer, command))
+                else:
+                    filled, ready = self._prepare(command, out)
+                    self._run_macro("test", ready, StoreResult(answer, filled), out)
+                return [Condition(negate, ScoreMatches(answer, 1, INT_MAX))]
             case checked.Comparison():
                 return self._comparison(expression, out, negate)
             case checked.Logic(operator=word, left=left, right=right) if (

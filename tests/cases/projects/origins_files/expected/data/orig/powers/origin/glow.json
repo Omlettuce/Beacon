@@ -1,0 +1,4 @@
+{
+  "type": "entity_glow",
+  "entity_condition": { "type": "or", "conditions": [{ "type": "sneaking" }, { "type": "origins:on_fire" }] }
+}

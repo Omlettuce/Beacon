@@ -22,6 +22,7 @@ folder you are in.
 ```
 beaconmc init my_pack
 beaconmc init my_pack --namespace arena
+beaconmc init my_pack --module origins
 ```
 
 writes three files into the folder, making the folder if it is not there:
@@ -40,6 +41,10 @@ writes three files into the folder, making the folder if it is not there:
   `src/main.bcon`.
 - A folder that already has a `beacon.toml` is a project already, and `init`
   refuses.
+- `--module origins` switches on the [Origins module](origins.md). The
+  first program is then a power and an origin, and a fourth file,
+  `data/origins/origin_layers/origin.json`, puts the origin on the screen
+  where a player chooses one.
 
 ### `beaconmc build`
 
@@ -190,9 +195,12 @@ target = "1.21.1"
 | `output` | no | The folder the datapack is written to. `build` when left out. |
 | `target` | no | The Minecraft version the pack is built for. `1.21.1` when left out. |
 | `mod_commands` | no | The commands that mods add, which the build lets through without reading them. None when left out. |
+| `modules` | no | The modules of Beacon the project uses. There is one so far, `origins`. None when left out. |
+| `[origins]` | no | A table of settings for the Origins module. Its one setting, `version`, is the build of Origins the pack is for. |
 
-The first four are text in quotes, and `mod_commands` is a list. A setting
-Beacon does not know is an error, so a misspelt name does not go unnoticed.
+The first four are text in quotes, and `mod_commands` and `modules` are
+lists. A setting Beacon does not know is an error, so a misspelt name does
+not go unnoticed.
 
 **`output`** is a path from the project folder, or a full path. To build
 straight into a world, point it at a folder of its own inside the world's
@@ -225,14 +233,20 @@ would not load the function. A mod's commands are named here by their first
 word, without the slash:
 
 ```toml
-mod_commands = ["power", "origin", "resource"]
+mod_commands = ["scale"]
 ```
 
-With that line, `/power grant @s my_pack:tail` and
-`/execute as @a run power grant @s my_pack:tail` build. Beacon does not know
-what follows the word `power`, so it writes the rest of such a command into
+With that line, `/scale set pehkui:base 2 @s` and
+`/execute as @a run scale set pehkui:base 2 @s` build. Beacon does not know
+what follows the word `scale`, so it writes the rest of such a command into
 the pack as it stands. The message for a command the build does not know
 shows the line to add.
+
+**`modules`** switches on parts of Beacon for a mod. The commands of
+Origins, `/power`, `/origin` and `/resource`, need no line in
+`mod_commands`: `modules = ["origins"]` lets them through, and checks the
+powers and origins of the pack too. [The Origins module](origins.md) says
+what it does, and what goes in `[origins]`.
 
 ## `src/`
 

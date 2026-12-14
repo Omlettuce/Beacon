@@ -1,0 +1,13 @@
+# A power block in a project that does not switch the Origins module on.
+power smoke {
+    on tick {
+        /particle minecraft:smoke ~ ~1 ~ 0 0 0 0 1
+    }
+}
+
+# `power` is still an ordinary name everywhere else.
+int power = 3
+
+void boost() {
+    power += 1
+}

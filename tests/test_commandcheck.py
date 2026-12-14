@@ -248,13 +248,34 @@ def test_a_command_named_in_mod_commands_is_not_read(command: str) -> None:
 
 def test_without_mod_commands_the_same_commands_are_unknown() -> None:
     plain = CommandChecker(load_target())
-    found = plain.check("power grant @s mypack:tail")
+    found = plain.check("scale set pehkui:base 2 @s")
     assert found is not None
-    assert found.message == "Minecraft 1.21.1 has no command `power`"
+    assert found.message == "Minecraft 1.21.1 has no command `scale`"
     assert found.hint == (
-        'If a mod adds this command, name it in beacon.toml: `mod_commands = ["power"]`.'
+        'If a mod adds this command, name it in beacon.toml: `mod_commands = ["scale"]`.'
     )
     assert plain.check("give @s mypack:charm with words") is not None
+
+
+@pytest.mark.parametrize("word", ["power", "origin", "resource"])
+def test_a_command_of_origins_points_to_the_module(word: str) -> None:
+    found = CommandChecker(load_target()).check(f"{word} list @s")
+    assert found is not None
+    assert found.message == f"Minecraft 1.21.1 has no command `{word}`"
+    assert found.hint == (
+        f"`{word}` is a command of the Origins mod. Switch on Beacon's module for it "
+        'in beacon.toml: `modules = ["origins"]`.'
+    )
+
+
+def test_the_commands_of_a_module_are_let_through() -> None:
+    checker = CommandChecker(load_target(), (), {"power": "Origins", "resource": "Origins"})
+    assert checker.check("power grant @s mypack:tail") is None
+    assert checker.check("execute as @a run resource set @s mypack:bar 3") is None
+    assert checker.mod_of("power") == "Origins"
+    assert checker.mod_of("say") is None
+    found = {item.text: item for item in checker.suggest("pow")}
+    assert found["power"].detail == "a command of the Origins mod"
 
 
 def test_what_comes_before_a_mod_command_is_still_read() -> None:

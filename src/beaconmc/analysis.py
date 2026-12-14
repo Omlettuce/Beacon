@@ -15,10 +15,12 @@ and the choice of a `const if`.
 from __future__ import annotations
 
 import difflib
+import json
 import math
 import operator
+import re
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from beaconmc import checked, floats, maths, syntax
 from beaconmc.commandcheck import UNKNOWN, CommandChecker, shown
@@ -32,8 +34,23 @@ from beaconmc.declarations import (
     kind_of,
 )
 from beaconmc.diagnostics import Diagnostics
-from beaconmc.jsontext import check_json
-from beaconmc.naming import BUILT_IN_FUNCTIONS, ENTITY_FACTS, READ_ONLY_CRITERIA, VECTOR_PARTS
+from beaconmc.jsontext import check_json, parse_json
+from beaconmc.naming import (
+    BUILT_IN_FUNCTIONS,
+    ENTITY_FACTS,
+    READ_ONLY_CRITERIA,
+    VECTOR_PARTS,
+    is_path_name,
+    listed,
+)
+from beaconmc.origins import (
+    IMPACTS,
+    LIFE_SUB_POWERS,
+    NOT_SUB_POWERS,
+    POWER_SETTINGS,
+    SETTINGS,
+    toggle_names,
+)
 from beaconmc.project import SOURCE_FOLDER, SOURCE_SUFFIX, Module
 from beaconmc.source import Span
 from beaconmc.syntax import EntryKind, Type, type_name
@@ -149,6 +166,9 @@ type _Constant = checked.Literal | checked.Text | checked.Vector
 """What is worked out while building: a number, a truth value, text, or a
 vector whose three parts are numbers."""
 
+type _Item = syntax.FunctionDecl | syntax.EntryBlock | syntax.EventBlock
+"""What a function of the pack is made from."""
+
 type _Value = checked.Expression | checked.Text
 """What an expression comes to in the checker. Text exists only here: it is
 written into the commands that use it before the checked tree is done."""
@@ -215,6 +235,26 @@ _CONST_FOR_HEADER = _BuildTime(
     "constants and the constant it counts with. For a loop that runs in the game, write "
     "`for` without `const`.",
 )
+_SETTING = _BuildTime(
+    "a setting",
+    "A power, an origin and a layer are written while the pack is built, so their settings "
+    "can only hold numbers, constants, text and calculations on them.",
+)
+_RESOURCE_NUMBER = _BuildTime(
+    "the values of a resource",
+    "A resource is written while the pack is built, so its lowest, highest and first values "
+    "can only be whole numbers, constants or calculations on them.",
+)
+_TOGGLE_DEFAULT = _BuildTime(
+    "the value a toggle starts at",
+    "A toggle is written while the pack is built, so the value after `default` can only be "
+    "`true`, `false`, a constant or a calculation on them.",
+)
+_EVENT_NUMBER = _BuildTime(
+    "the number after `every` or `cooldown`",
+    "A power is written while the pack is built, so this number can only be a whole "
+    "number, a constant or a calculation on them.",
+)
 _CONST_IF_CONDITION = _BuildTime(
     "the condition of a `const if`",
     "A `const if` is decided while building, so its condition can only use numbers, `true`, "
@@ -259,6 +299,85 @@ def analyse(
     stands for.
     """
     return _Analyser(files, declarations, diagnostics, commands, uses).run()
+
+
+_A_BLOCK = {"power": "a power", "origin": "an origin", "layer": "a layer"}
+# How each kind of setting is written, for hints. `WORD` is the setting.
+_EXAMPLES = {
+    "text": 'WORD "TEXT"',
+    "int": "WORD 1",
+    "item": "WORD minecraft:sweet_berries",
+    "impact": "WORD low",
+    "powers": "powers smoke, smoke.eyes, origins:no_shield",
+    "origins": "origins fox, origins:human",
+    "layers": "choosable in origins:origin",
+    "full power": "origins:no_shield",
+    "full origin": "origins:human",
+    "full layer": "origins:origin",
+}
+# Text for the examples of a setting that takes text.
+_TEXTS = {"power": "Smoke", "origin": "Fox", "layer": "Second origin"}
+_FULL_NAME = re.compile(r"[a-z0-9_.-]+:[a-z0-9_./-]+")
+
+
+def _block_word(
+    decl: syntax.PowerDecl
+    | syntax.OriginDecl
+    | syntax.LayerDecl
+    | syntax.ResourceDecl
+    | syntax.ToggleDecl,
+) -> str:
+    """`power`, `origin` or `layer`. A `resource` or `toggle` line is a power."""
+    match decl:
+        case syntax.PowerDecl() | syntax.ResourceDecl() | syntax.ToggleDecl():
+            return "power"
+        case syntax.OriginDecl():
+            return "origin"
+        case syntax.LayerDecl():
+            return "layer"
+
+
+def event_names(decl: syntax.PowerDecl) -> dict[str, str]:
+    """The name of the sub-power of each `on` block of a power, in order, with its event.
+
+    It is the event, as `tick` or `key_primary`, and `tick_2`, `tick_3` for
+    the next blocks of the same event.
+    """
+    made: dict[str, str] = {}
+    counts: dict[str, int] = {}
+    for part in decl.items:
+        if isinstance(part, syntax.EventBlock):
+            base = part.event if part.key is None else f"{part.event}_{part.key}"
+            counts[base] = counts.get(base, 0) + 1
+            made[base if counts[base] == 1 else f"{base}_{counts[base]}"] = part.header
+    return made
+
+
+def sub_power_names(
+    decl: syntax.PowerDecl | syntax.ResourceDecl | syntax.ToggleDecl,
+) -> list[str]:
+    """Every name a sub-power of a power has: its `on` blocks, then its other lines in order."""
+    match decl:
+        case syntax.ResourceDecl():
+            return []
+        case syntax.ToggleDecl():
+            return list(toggle_names(""))
+        case syntax.PowerDecl():
+            pass
+    written: list[str] = []
+    for part in decl.items:
+        match part:
+            case syntax.JsonPart(name=str() as name) | syntax.ResourceDecl(name=name):
+                written.append(name)
+            case syntax.ToggleDecl(name=name):
+                written.extend(toggle_names(name))
+            case _:
+                pass
+    events = event_names(decl)
+    if any(part in LIFE_SUB_POWERS for part in events):
+        # `on start` and `on stop` take three sub-powers between them.
+        events |= {name: name for name in LIFE_SUB_POWERS if name not in events}
+    return [*events, *written]
 
 
 def _a(type_: Type | None) -> str:
@@ -399,6 +518,32 @@ def _limit(arguments: str) -> int | None:
     return None
 
 
+def _json_place(
+    places: tuple[tuple[int, Span | int, str], ...], start: int, end: int, body: Span
+) -> Span:
+    """The place in the source of the characters from `start` up to `end` of JSON
+    that was read with `places`, or the `${...}` they were pasted from."""
+    for begins, origin, piece in places:
+        if begins <= start < begins + len(piece):
+            if isinstance(origin, Span):
+                return origin
+            before = piece[: start - begins]
+            inside = piece[start - begins : end - begins]
+            offset = origin + len(before) + before.count("${")
+            return Span(body.file, offset, offset + len(inside) + inside.count("${"))
+    return body
+
+
+def _source_text(span: Span) -> str:
+    """The source a span covers, on one line.
+
+    The span of `!(a == b)` ends where `a == b` does, so a parenthesis that
+    is left open is closed.
+    """
+    text = " ".join(span.file.text[span.start : span.end].split())
+    return text + ")" * max(0, text.count("(") - text.count(")"))
+
+
 def _close_to(name: str, candidates: Iterable[str]) -> str | None:
     """The name that was most likely meant, when one of the candidates is nearly the same."""
     found = difflib.get_close_matches(name, sorted(set(candidates) - {name}), n=1, cutoff=0.75)
@@ -482,8 +627,11 @@ def constant_shown(type_: Type | None, name: str, value: _Constant | None) -> st
     return f"{start} = {_shown(value)}"
 
 
-def entity_shown(decl: syntax.EntityDecl) -> str:
+def entity_shown(decl: syntax.EntityDecl | syntax.ResourceDecl | syntax.ToggleDecl) -> str:
     """A per-entity value as its declaration reads."""
+    if not isinstance(decl, syntax.EntityDecl):
+        # A `resource` or `toggle` line, as it is written.
+        return " ".join(decl.span.file.text[decl.span.start : decl.span.end].split())
     if decl.data is not None:
         tracks = f" tracks data {decl.data.path} for {decl.data.selector}"
     elif decl.criterion is not None:
@@ -604,13 +752,35 @@ class _Analyser:
         self.entity_values: dict[tuple[str, ...], checked.EntityValue] = {}
         self.units: dict[tuple[str, ...], checked.Unit] = {}
         self.json_files: list[checked.JsonFile] = []
+        self.powers: list[checked.Power] = []
+        self.lone_powers: list[checked.ResourcePower | checked.TogglePower] = []
+        self.origins: list[checked.Origin] = []
+        self.layers: list[checked.Layer] = []
+        self.module_tests: list[tuple[str, Span]] = []
+        self.full_names: list[tuple[str, checked.Reference]] = []
+        self.json_names: dict[tuple[str, ...], set[str]] = {
+            module.path: {item.name for item in file.items if isinstance(item, syntax.JsonDecl)}
+            for module, file in files
+        }
+        """The names of the JSON files each source file declares, in any folder."""
         self._constants: dict[tuple[str, ...], _Constant | None] = {}
         self._working: list[ConstantSymbol] = []  # the constants being worked out, outermost first
 
     def run(self) -> checked.Program:
-        # First everything that can be named, so that a file can use what a
+        # The per-entity values of `resource` and `toggle` lines first, which a
+        # `when` of a power above them can read.
+        for module, file in self.files:
+            for item in file.items:
+                if isinstance(item, syntax.ResourceDecl | syntax.ToggleDecl):
+                    self._line_value(module, item, (*module.path, item.name))
+                elif isinstance(item, syntax.PowerDecl):
+                    for part in item.items:
+                        if isinstance(part, syntax.ResourceDecl | syntax.ToggleDecl):
+                            path = (*module.path, f"{item.name}_{part.name}")
+                            self._line_value(module, part, path)
+        # Then everything that can be named, so that a file can use what a
         # later file declares.
-        work: list[tuple[checked.Unit, syntax.FunctionDecl | syntax.EntryBlock]] = []
+        work: list[tuple[checked.Unit, _Item]] = []
         for module, file in self.files:
             counts = dict.fromkeys(EntryKind, 0)
             written: dict[tuple[str, str], Span] = {}  # the JSON files of this source file
@@ -631,6 +801,36 @@ class _Analyser:
                     made = _Checker(self, module).json_file(item)
                     if made is not None:
                         self.json_files.append(made)
+                    continue
+                if isinstance(item, syntax.ResourceDecl | syntax.ToggleDecl):
+                    found = self.declarations.blocks["power"].get((*module.path, item.name))
+                    if found is not None and found.decl is item:
+                        made = self._value_power(module, item, (*module.path, item.name))
+                        if made is not None:
+                            self.lone_powers.append(made)
+                    continue
+                if isinstance(item, syntax.PowerDecl | syntax.OriginDecl | syntax.LayerDecl):
+                    word = _block_word(item)
+                    found = self.declarations.blocks[word].get((*module.path, item.name))
+                    if found is None or found.decl is not item:
+                        continue
+                    match item:
+                        case syntax.PowerDecl():
+                            self.powers.append(self._power(module, item, work))
+                        case syntax.OriginDecl():
+                            self.origins.append(self._origin(module, item))
+                        case syntax.LayerDecl():
+                            before = self.diagnostics.error_count
+                            fields = self._fields(module, "layer", item.name, item.items)
+                            self.layers.append(
+                                checked.Layer(
+                                    module,
+                                    item.name,
+                                    item.name_span,
+                                    tuple(field for found in fields for field in found),
+                                    broken=self.diagnostics.error_count != before,
+                                )
+                            )
                     continue
                 path = (*module.path, item.name) if not isinstance(item, syntax.EntryBlock) else ()
                 first = self.declarations.symbols.get(path)
@@ -684,7 +884,305 @@ class _Analyser:
             tuple(self.variables.values()),
             tuple(self.entity_values.values()),
             tuple(self.json_files),
+            tuple(self.powers),
+            tuple(self.origins),
+            tuple(self.layers),
+            tuple(self.module_tests),
+            tuple(self.full_names),
+            tuple(self.lone_powers),
         )
+
+    def _power(
+        self, module: Module, decl: syntax.PowerDecl, work: list[tuple[checked.Unit, _Item]]
+    ) -> checked.Power:
+        """A `power` block: its settings, and a function and a sub-power for each `on` block.
+
+        The functions are added to `work`, to be checked with the others.
+        """
+        checker = _Checker(self, module)
+        items: list[checked.PowerItem] = []
+        made = event_names(decl)
+        names = iter(list(made))  # `made` takes the names a toggle builds as well
+        lives = [
+            part
+            for part in decl.items
+            if isinstance(part, syntax.EventBlock) and part.event in LIFE_SUB_POWERS
+        ]
+        if lives:
+            # `on start` and `on stop` take three sub-powers between them.
+            made |= {name: lives[0].header for name in LIFE_SUB_POWERS if name not in made}
+        life: dict[str, checked.PowerEvent] = {}
+        written: dict[str, Span] = {}  # the sub-powers written as JSON
+        fields = iter(self._fields(module, "power", decl.name, decl.items))
+        for part in decl.items:
+            match part:
+                case syntax.EventBlock(event="start" | "stop" as half):
+                    name = next(names)
+                    if half in life:
+                        self.diagnostics.error(
+                            f"`{decl.name}` has `on {half}` twice",
+                            part.span,
+                            f"A power has one `on {half}` block, on line {life[half].span.line}. "
+                            "Put the code of both in it.",
+                        )
+                        continue
+                    if part.when_span is not None:
+                        self.diagnostics.error(
+                            f"`on {half}` has no `when`",
+                            part.when_span,
+                            f"It runs each time the power {half}s to apply. Test inside the "
+                            "block with `if (...) { ... }`.",
+                        )
+                    unit = checked.Unit(
+                        module,
+                        f"{decl.name}/on-{name}",
+                        None,
+                        (),
+                        None,
+                        part.header,
+                        part.span,
+                        part.event_span,
+                        event=part.header,
+                        life=half,
+                    )
+                    work.append((unit, part))
+                    life[half] = checked.PowerEvent(half, None, None, None, name, unit, part.span)
+                    items.append(life[half])
+                case syntax.EventBlock():
+                    name = next(names)
+                    condition = (
+                        None
+                        if part.condition is None
+                        else _When(self, module, decl, part, name, work).condition(part.condition)
+                    )
+                    every = None if part.every is None else checker.event_number(part.every, 1)
+                    cooldown = (
+                        None if part.cooldown is None else checker.event_number(part.cooldown, 0)
+                    )
+                    unit = checked.Unit(
+                        module,
+                        f"{decl.name}/on-{name}",
+                        None,
+                        (),
+                        None,
+                        # The header as it is written, for the comment in the pack.
+                        " ".join(part.span.file.text[part.span.start : part.span.end].split()),
+                        part.span,
+                        part.event_span,
+                        event=part.header,
+                    )
+                    work.append((unit, part))
+                    items.append(
+                        checked.PowerEvent(
+                            part.event, part.key, every, cooldown, name, unit, part.span, condition
+                        )
+                    )
+                case syntax.JsonPart(name=str() as name, name_span=Span() as name_span):
+                    if not self._sub_power_name(decl, name, name_span, written, made):
+                        continue
+                    sub = checker.sub_power(part, name, name_span)
+                    if sub is not None:
+                        items.append(sub)
+                case syntax.ResourceDecl() | syntax.ToggleDecl():
+                    own = (
+                        (part.name,)
+                        if isinstance(part, syntax.ResourceDecl)
+                        else toggle_names(part.name)
+                    )
+                    if all(
+                        self._sub_power_name(decl, name, part.name_span, written, made)
+                        for name in own
+                    ):
+                        for name in own[1:]:
+                            # Named after the toggle, which a later line is told.
+                            del written[name]
+                            made[name] = f"toggle {part.name}"
+                        path = (*module.path, f"{decl.name}_{part.name}")
+                        value_power = self._value_power(module, part, path)
+                        if value_power is not None:
+                            items.append(value_power)
+                case _:
+                    # A setting or a `json { ... }`, which `_fields` read, in order.
+                    items.extend(next(fields))
+        if len(life) == 1:
+            # The other half is made too, with no code of its own: `on stop`
+            # lets `on start` run again, and `on start` lets `on stop` run.
+            (half, there), other = *life.items(), "stop" if "start" in life else "start"
+            block = next(part for part in lives if part.event == half)
+            unit = replace(
+                there.unit,
+                name=f"{decl.name}/on-{other}",
+                header=f"the {other} for `on {half}`",
+                event=f"on {other}",
+                life=other,
+            )
+            empty = syntax.Block((), block.body.span)
+            work.append((unit, replace(block, event=other, condition=None, body=empty)))
+            items.append(checked.PowerEvent(other, None, None, None, other, unit, there.span))
+        return checked.Power(module, decl.name, decl.name_span, tuple(items))
+
+    def _value_power(
+        self,
+        module: Module,
+        decl: syntax.ResourceDecl | syntax.ToggleDecl,
+        path: tuple[str, ...],
+    ) -> checked.ResourcePower | checked.TogglePower | None:
+        """A `resource` or `toggle` line, with what it holds worked out.
+
+        `path` is the name of its power as the mod names it, without the
+        namespace.
+        """
+        checker = _Checker(self, module)
+        match decl:
+            case syntax.ResourceDecl():
+                return checker.resource_power(decl)
+            case syntax.ToggleDecl():
+                default = checker.toggle_default(decl)
+                if default is None:
+                    return None
+                value = self._line_value(module, decl, path)
+                return checked.TogglePower(module, decl.name, decl.key, default, value, decl.span)
+
+    def _line_value(
+        self,
+        module: Module,
+        decl: syntax.ResourceDecl | syntax.ToggleDecl,
+        path: tuple[str, ...],
+    ) -> checked.EntityValue:
+        """The per-entity value a `resource` or `toggle` line declares.
+
+        It is kept for the first declaration of its name in the file, which
+        the table of declarations holds, and made again for any other.
+        """
+        name = (*module.path, decl.name)
+        symbol = self.declarations.symbols.get(name)
+        if isinstance(symbol, EntitySymbol) and symbol.decl is decl and name in self.entity_values:
+            return self.entity_values[name]
+        if isinstance(decl, syntax.ResourceDecl):
+            value = checked.EntityValue(decl.name, Type.INT, module, None, resource=path)
+        else:
+            value = checked.EntityValue(decl.name, Type.BOOL, module, None)
+        if isinstance(symbol, EntitySymbol) and symbol.decl is decl:
+            self.entity_values[name] = value
+        return value
+
+    def _origin(self, module: Module, decl: syntax.OriginDecl) -> checked.Origin:
+        """An `origin` block: its fields, and the layers `choosable in` puts it in."""
+        checker = _Checker(self, module)
+        layers: list[checked.Reference] = []
+        for part in decl.items:
+            if isinstance(part, syntax.Setting) and part.word == "choosable":
+                if not part.values:
+                    self.diagnostics.error(
+                        "`choosable in` needs a layer",
+                        part.span,
+                        "`choosable in origins:origin` puts the origin on the screen where a "
+                        "player chooses an origin.",
+                    )
+                for value in part.values:
+                    found = checker.reference("layer", value)
+                    if found is not None:
+                        layers.append(found)
+        fields = [
+            field
+            for found in self._fields(module, "origin", decl.name, decl.items)
+            for field in found
+        ]
+        return checked.Origin(module, decl.name, decl.name_span, tuple(fields), tuple(layers))
+
+    def _fields(
+        self,
+        module: Module,
+        word: str,
+        name: str,
+        parts: Sequence[syntax.Setting | syntax.JsonPart | syntax.PowerItem],
+    ) -> list[list[checked.Field | checked.MoreFields]]:
+        """The entries that the lines of settings of a block, and its `json { ... }`, add
+        to its file: a list for each of those lines, in order, which is empty for
+        a line with a mistake and for `choosable in`. Other lines are passed over.
+        """
+        checker = _Checker(self, module)
+        seen: dict[str, Span] = {}
+        each: list[list[checked.Field | checked.MoreFields]] = []
+        for part in parts:
+            found: list[checked.Field | checked.MoreFields] = []
+            match part:
+                case syntax.Setting(word="choosable") if word == "origin":
+                    pass  # the layers an origin is put in, which are not a field
+                case syntax.Setting():
+                    first = seen.setdefault(part.word, part.word_span)
+                    if first is not part.word_span:
+                        self.diagnostics.error(
+                            f"`{part.word}` is set twice in `{name}`",
+                            part.word_span,
+                            f"The first one is on line {first.line}. Remove one of them.",
+                        )
+                    else:
+                        setting = checker.setting(word, part)
+                        if setting is not None:
+                            found.append(setting)
+                case syntax.JsonPart(name=None):
+                    more = checker.more_fields(part)
+                    if more is not None:
+                        twice = [field for field in more.fields if field in seen]
+                        if twice:
+                            first = seen[twice[0]]
+                            self.diagnostics.error(
+                                f"`{twice[0]}` is set twice in `{name}`",
+                                part.span,
+                                f"It is set on line {first.line} too. Remove one of them.",
+                            )
+                        else:
+                            seen.update(dict.fromkeys(more.fields, part.span))
+                            found.append(more)
+                case _:
+                    continue
+            each.append(found)
+        return each
+
+    def _sub_power_name(
+        self,
+        decl: syntax.PowerDecl,
+        name: str,
+        name_span: Span,
+        written: dict[str, Span],
+        made: dict[str, str],
+    ) -> bool:
+        """Whether a sub-power written as JSON has a name it can have in its power.
+
+        A name that is not allowed at all was reported by the parser.
+        """
+        if not is_path_name(name):
+            return False
+        if name in NOT_SUB_POWERS:
+            self.diagnostics.error(
+                f"`{name}` cannot be the name of a sub-power",
+                name_span,
+                f"Apoli reads `{name}` in a power as the power's own"
+                + (
+                    f", which is written `{name} ...` on a line of the block."
+                    if name in POWER_SETTINGS
+                    else "."
+                )
+                + " Give the sub-power another name.",
+            )
+            return False
+        if name in made:
+            self.diagnostics.error(
+                f"`{name}` is the name of the sub-power that `{made[name]}` builds",
+                name_span,
+                "Give this sub-power another name.",
+            )
+            return False
+        first = written.setdefault(name, name_span)
+        if first is not name_span:
+            self.diagnostics.error(
+                f"there is already a sub-power called `{name}` in `{decl.name}`",
+                name_span,
+                f"The first one is on line {first.line}. Give one of them another name.",
+            )
+            return False
+        return True
 
     def constant(self, symbol: ConstantSymbol, used_at: Span) -> _Constant | None:
         """The value of a top-level constant, worked out the first time it is asked for.
@@ -1116,7 +1614,7 @@ class _Checker:
             vector = owner.type is Type.VEC3
             if (vector and last in VECTOR_PARTS) or not self._file_exists(parts):
                 self._use(
-                    ref.span, symbol.decl.name_span, "a per-entity value", entity_shown(symbol.decl)
+                    ref.span, symbol.decl.name_span, kind_of(symbol), entity_shown(symbol.decl)
                 )
                 if not vector:
                     self._error(
@@ -1160,7 +1658,7 @@ class _Checker:
         if value is not None:
             if isinstance(symbol, EntitySymbol):
                 self._use(
-                    ref.span, symbol.decl.name_span, "a per-entity value", entity_shown(symbol.decl)
+                    ref.span, symbol.decl.name_span, kind_of(symbol), entity_shown(symbol.decl)
                 )
             return value
 
@@ -1326,6 +1824,8 @@ class _Checker:
                     return None
                 text = self._minecraft_text(parts, "test")
                 return None if text is None else checked.MinecraftTest(text)
+            case syntax.HasTest():
+                return self._has_test(expression)
 
     def _filled(
         self, written: tuple[str | syntax.Insert, ...], what: str
@@ -1370,6 +1870,21 @@ class _Checker:
             )
             return None
         return parts
+
+    def _has_test(self, test: syntax.HasTest) -> checked.HasTest | None:
+        """`power @s smoke` or `origin @s fox in extra`."""
+        self._analyser.module_tests.append((test.word, test.word_span))
+        if self._refuse(f"a `{test.word}` test runs in the game", test.span):
+            return None
+        selector = self._minecraft_text(test.selector_parts, "selector")
+        name = self.reference(test.word, test.name)
+        layer = None if test.layer is None else self.reference("layer", test.layer)
+        if selector is None or name is None or (test.layer is not None and layer is None):
+            return None
+        for kind, found in ((test.word, name), ("layer", layer)):
+            if found is not None and found.full is not None:
+                self._analyser.full_names.append((kind, found))
+        return checked.HasTest(test.word, selector, name, layer)
 
     def _minecraft_text(
         self, written: tuple[str | syntax.Insert, ...], what: str
@@ -2074,15 +2589,330 @@ class _Checker:
         return value
 
     def json_file(self, decl: syntax.JsonDecl) -> checked.JsonFile | None:
-        """The text of a JSON file with its `${...}` parts filled in, checked to be JSON."""
+        """A JSON file with its `${...}` parts filled in, checked to be JSON."""
+        found = self._json_text(decl.parts, decl.body_span)
+        if found is None:
+            return None
+        text, places = found
+        return checked.JsonFile(
+            self._module, decl.folder, decl.name, text, decl.name_span, decl.folder_span, places
+        )
+
+    def sub_power(
+        self, part: syntax.JsonPart, name: str, name_span: Span
+    ) -> checked.SubPower | None:
+        """A sub-power written as JSON, with its `${...}` parts filled in, checked to be JSON."""
+        found = self._json_text(part.parts, part.body_span)
+        if found is None:
+            return None
+        text, places = found
+        return checked.SubPower(name, text, name_span, places, part.span.column - 1)
+
+    def setting(self, block: str, setting: syntax.Setting) -> checked.Field | None:
+        """A line of settings of a `power`, `origin` or `layer` block, as an entry of its file."""
+        settings = SETTINGS[block]
+        kind = settings.get(setting.word)
+        a_block = _A_BLOCK[block]
+        if kind is None or kind == "layers":
+            close = _close_to(setting.word, settings)
+            words = listed(word if word != "choosable" else "choosable in" for word in settings)
+            other = (
+                "Another field of Origins is written in a sub-power, `json name { ... }`, and "
+                "code goes in an `on` block."
+                if block == "power"
+                else f'Another field is written in `json {{ "{setting.word}": ... }}`.'
+            )
+            self._error(
+                f"`{setting.word}` is not a setting of {a_block}",
+                setting.word_span,
+                f"Did you mean `{close}`?"
+                if close is not None
+                else f"{a_block.capitalize()} has {words}. {other}",
+            )
+            return None
+        values = setting.values
+        if kind == "flag":
+            if values:
+                self._error(
+                    f"`{setting.word}` stands alone on its line",
+                    values[0].span,
+                    f"Write `{setting.word}` to set it, and leave the line out otherwise.",
+                )
+                return None
+            return checked.Field(setting.word, (("true", setting.span),), setting.span)
+        if kind in ("powers", "origins"):
+            if not values:
+                self._error(
+                    f"`{setting.word}` needs at least one name",
+                    setting.span,
+                    f"It is written `{_EXAMPLES[kind]}`.",
+                )
+                return None
+            pieces: list[tuple[str | checked.Reference, Span]] = [("[", setting.span)]
+            for number, value in enumerate(values):
+                found = self.reference(kind.removesuffix("s"), value)
+                if found is None:
+                    return None
+                if number > 0:
+                    pieces.append((", ", value.span))
+                pieces.append((found, value.span))
+            pieces.append(("]", setting.span))
+            return checked.Field(setting.word, tuple(pieces), setting.span)
+        example = _EXAMPLES[kind].replace("WORD", setting.word).replace("TEXT", _TEXTS[block])
+        if len(values) != 1:
+            self._error(
+                f"`{setting.word}` takes one value",
+                setting.span,
+                f"It is written `{example}`.",
+            )
+            return None
+        value = values[0]
+        match kind:
+            case "item":
+                if not isinstance(value, syntax.Resource):
+                    self._error(
+                        f"`{setting.word}` takes the full name of an item",
+                        value.span,
+                        f"It is written `{example}`.",
+                    )
+                    return None
+                return checked.Field(
+                    setting.word, ((json.dumps({"id": value.text}), value.span),), setting.span
+                )
+            case "impact":
+                if not isinstance(value, syntax.Name) or value.dotted not in IMPACTS:
+                    self._error(
+                        f"`{setting.word}` is {listed(IMPACTS, 'or')}",
+                        value.span,
+                        "It says how much the origin changes the game, from `none` to `high`: "
+                        f"`{example}`.",
+                    )
+                    return None
+                return checked.Field(
+                    setting.word, ((str(IMPACTS.index(value.dotted)), value.span),), setting.span
+                )
+            case _:
+                pass
+        found = None if isinstance(value, syntax.Resource) else self.constant_value(value, _SETTING)
+        if kind == "text":
+            if not isinstance(found, checked.Text):
+                if found is not None or isinstance(value, syntax.Resource):
+                    self._error(
+                        f"`{setting.word}` must be text",
+                        value.span,
+                        f"Text is written in quotes: `{example}`.",
+                    )
+                return None
+            text = json.dumps(found.value, ensure_ascii=False)
+            return checked.Field(setting.word, ((text, value.span),), setting.span)
+        if not isinstance(found, checked.Literal) or found.type is not Type.INT:
+            if found is not None or isinstance(value, syntax.Resource):
+                self._error(
+                    f"`{setting.word}` must be a whole number",
+                    value.span,
+                    f"It is written `{example}`.",
+                )
+            return None
+        return checked.Field(setting.word, ((str(found.value), value.span),), setting.span)
+
+    def reference(
+        self, kind: str, value: syntax.Expression | syntax.Resource
+    ) -> checked.Reference | None:
+        """The power, origin or layer that a name in a line of settings stands for.
+
+        A Beacon name is a block of the pack, `smoke` or `other.smoke`, and for
+        a power also a sub-power, `smoke.eyes`. A full name with a namespace,
+        `origins:no_shield`, is left as it is written.
+        """
+        a_kind = "an origin" if kind == "origin" else f"a {kind}"
+        if isinstance(value, syntax.Resource):
+            if not _FULL_NAME.fullmatch(value.text):
+                self._error(
+                    f"`{value.text}` cannot be the name of {a_kind}",
+                    value.span,
+                    "A full name is lowercase: letters, digits and `_ - .`, then a `:`, then "
+                    "the same and `/`.",
+                )
+                return None
+            return checked.Reference((), value.text, value.span)
+        if not isinstance(value, syntax.Name):
+            self._error(
+                f"expected the name of {a_kind}",
+                value.span,
+                f"It is written as it is declared, as in `{_EXAMPLES[kind + 's']}`.",
+            )
+            return None
+        parts = value.parts
+        table = self._declarations.blocks.get(kind, {})
+        if kind == "power" and len(parts) > 1:
+            # `smoke.eyes`: a sub-power of the power `smoke`.
+            owner_path = self._block_path(parts[:-1])
+            owner = None if owner_path is None else table.get(owner_path)
+            if owner_path is not None and owner is not None:
+                assert not isinstance(owner.decl, syntax.OriginDecl | syntax.LayerDecl)
+                names = sub_power_names(owner.decl)
+                if parts[-1] in names:
+                    self._use(
+                        value.span, owner.decl.name_span, "a sub-power", f"power {value.dotted}"
+                    )
+                    path = (*owner_path[:-1], f"{owner_path[-1]}_{parts[-1]}")
+                    return checked.Reference(path, None, value.span)
+                if self._block_path(parts) not in table:
+                    close = _close_to(parts[-1], names)
+                    self._error(
+                        f"`{owner.decl.name}` has no sub-power called `{parts[-1]}`",
+                        value.span,
+                        f"Did you mean `{'.'.join((*parts[:-1], close))}`?"
+                        if close is not None
+                        else f"Its sub-powers are {listed(names)}."
+                        if names
+                        else "It has no sub-powers.",
+                    )
+                    return None
+        path = self._resolve(parts, value.span)
+        if path is None:
+            return None
+        found = table.get(path)
+        if found is None:
+            where = (
+                "in this file"
+                if path[:-1] == self._module.path
+                else (f"in `{_source_name(path[:-1])}`")
+            )
+            names = [other[-1] for other in table if other[:-1] == path[:-1]]
+            close = _close_to(path[-1], names)
+            json_names = self._analyser.json_names.get(path[:-1], set())
+            self._error(
+                f"there is no {kind} called `{path[-1]}` {where}",
+                value.span,
+                f"Did you mean `{'.'.join((*parts[:-1], close))}`?"
+                if close is not None
+                else f"A file written with `json` is named by its full name, with the "
+                f"namespace of the pack: `<namespace>:{'/'.join(path)}`."
+                if path[-1] in json_names
+                else f"{a_kind.capitalize()} of this pack is declared as "
+                f"`{kind} {path[-1]} {{ ... }}`, and one of Origins or of another pack is "
+                f"named by its full name, such as `{_EXAMPLES['full ' + kind]}`.",
+            )
+            return None
+        if isinstance(found.decl, syntax.ResourceDecl | syntax.ToggleDecl):
+            what = "a resource" if isinstance(found.decl, syntax.ResourceDecl) else "a toggle"
+            self._use(value.span, found.decl.name_span, what, entity_shown(found.decl))
+        else:
+            self._use(value.span, found.decl.name_span, a_kind, f"{kind} {value.dotted}")
+        return checked.Reference(path, None, value.span)
+
+    def _block_path(self, parts: tuple[str, ...]) -> tuple[str, ...] | None:
+        """The full path a name stands for, as `_resolve` finds it, without reporting anything."""
+        if len(parts) == 1:
+            return (*self._module.path, parts[0])
+        imported = self._declarations.imported(self._module, parts[0])
+        if imported is None:
+            return parts
+        if imported == ():
+            return None
+        return (*imported, *parts[1:])
+
+    def more_fields(self, part: syntax.JsonPart) -> checked.MoreFields | None:
+        """`json { ... }` in an `origin` or `layer` block, with its `${...}` parts filled in."""
+        found = self._json_text(part.parts, part.body_span)
+        if found is None:
+            return None
+        text, places = found
+        fields = tuple(name for name, _, _, _ in parse_json(text).entries)
+        return checked.MoreFields(text, part.span, places, part.span.column - 1, fields)
+
+    def resource_power(self, decl: syntax.ResourceDecl) -> checked.ResourcePower | None:
+        """A `resource` line, with its values worked out and checked."""
+        lowest = self._resource_number(decl.lowest)
+        highest = self._resource_number(decl.highest)
+        start = None if decl.start is None else self._resource_number(decl.start)
+        if lowest is None or highest is None or (decl.start is not None and start is None):
+            return None
+        if lowest > highest:
+            self._error(
+                f"`{decl.name}` goes from {lowest} down to {highest}",
+                decl.lowest.span.to(decl.highest.span),
+                f"Write the lowest value first: `{highest}..{lowest}`.",
+            )
+            return None
+        if start is not None and not lowest <= start <= highest:
+            assert decl.start is not None
+            self._error(
+                f"`{decl.name}` starts at {start}, which is outside {lowest}..{highest}",
+                decl.start.span,
+                "It must start between its lowest and highest values. Without `=`, it "
+                "starts at the lowest.",
+            )
+            return None
+        return checked.ResourcePower(
+            self._module, decl.name, lowest, highest, start, decl.shown, decl.span
+        )
+
+    def _resource_number(self, expression: syntax.Expression) -> int | None:
+        value = self.constant_value(expression, _RESOURCE_NUMBER)
+        if value is None:
+            return None
+        if not isinstance(value, checked.Literal) or value.type is not Type.INT:
+            self._error(
+                "a resource holds whole numbers",
+                expression.span,
+                "It is written `resource mana 0..100 = 100`, with whole numbers or constants.",
+            )
+            return None
+        return value.value
+
+    def toggle_default(self, decl: syntax.ToggleDecl) -> bool | None:
+        """The value a toggle starts at: `false` when `default` is left out."""
+        if decl.default is None:
+            return False
+        value = self.constant_value(decl.default, _TOGGLE_DEFAULT)
+        if value is None:
+            return None
+        if not isinstance(value, checked.Literal) or value.type is not Type.BOOL:
+            self._error(
+                "`default` is `true` or `false`",
+                decl.default.span,
+                "A toggle is a `bool`. `default true` starts it on, and without `default` "
+                "it starts off.",
+            )
+            return None
+        return value.value == 1
+
+    def event_number(self, expression: syntax.Expression, lowest: int) -> int | None:
+        """The number after `every` or `cooldown`, worked out while building."""
+        value = self.constant_value(expression, _EVENT_NUMBER)
+        if value is None:
+            return None
+        if not isinstance(value, checked.Literal) or value.type is not Type.INT:
+            self._error(
+                "this must be a whole number of ticks",
+                expression.span,
+                "`every 20` is once a second, and `cooldown 40` two seconds.",
+            )
+            return None
+        if value.value < lowest:
+            self._error(
+                f"this must be at least {lowest}",
+                expression.span,
+                "It counts ticks: 20 ticks are a second.",
+            )
+            return None
+        return value.value
+
+    def _json_text(
+        self, parts: tuple[str | syntax.Insert, ...], body_span: Span
+    ) -> tuple[str, tuple[tuple[int, Span | int, str], ...]] | None:
+        """The text of JSON with its `${...}` parts filled in, and where each piece came
+        from, checked to be JSON."""
         pieces: list[str] = []
         # Where each piece of the text came from: its start in the text, then
         # its place in the source. An inserted value has the span of its `${...}`.
         origins: list[tuple[int, Span | int]] = []
         length = 0
-        source = decl.body_span.start
+        source = body_span.start
         failed = False
-        for part in decl.parts:
+        for part in parts:
             if isinstance(part, str):
                 piece = part
                 origins.append((length, source))
@@ -2104,9 +2934,11 @@ class _Checker:
         text = "".join(pieces)
         error = check_json(text)
         if error is None:
-            return checked.JsonFile(
-                self._module, decl.folder, decl.name, text, decl.name_span, decl.folder_span
+            places = tuple(
+                (start, origin, piece)
+                for (start, origin), piece in zip(origins, pieces, strict=True)
             )
+            return text, places
 
         # The piece the mistake starts in: the last one that starts at or before it.
         index = max(number for number, (start, _) in enumerate(origins) if start <= error.start)
@@ -2124,11 +2956,11 @@ class _Checker:
         before = piece[: error.start - start]
         inside = piece[error.start - start : error.end - start]
         offset = origin + len(before) + before.count("${")
-        end = min(offset + len(inside) + inside.count("${"), decl.body_span.end)
+        end = min(offset + len(inside) + inside.count("${"), body_span.end)
         runs_on = error.end > start + len(piece)  # into a value that was pasted
         self._error(
             error.message,
-            Span(decl.body_span.file, offset, max(end, offset)),
+            Span(body_span.file, offset, max(end, offset)),
             after_pasting if runs_on else error.hint,
         )
         return None
@@ -2223,6 +3055,181 @@ class _Checker:
         self._error(message, span, hint)
 
 
+_WHEN_NUMBER = _BuildTime(
+    "the number a condition of Origins is compared with",
+    "A condition of Origins is written into the power while the pack is built, so the number "
+    "it is compared with can only be a number, a constant or a calculation on them.",
+)
+_COMPARISONS = frozenset({"<", "<=", ">", ">=", "==", "!="})
+_TURNED = {"<": ">", "<=": ">=", ">": "<", ">=": "<=", "==": "==", "!=": "!="}
+"""The same comparison with its two sides the other way round."""
+
+
+class _When(_Checker):
+    """What follows `when` in an `on` block of a power.
+
+    A word that is no name of the file is a condition of the Origins mod, and
+    so is a comparison of such a word, or of a resource of `@s`, with a number
+    worked out while building. `&&`, `||` and `!` join them. Any other part
+    becomes a function of its own that the mod's `command` condition runs.
+    Which words the mod has is checked when the power's file is written.
+    """
+
+    def __init__(
+        self,
+        analyser: _Analyser,
+        module: Module,
+        decl: syntax.PowerDecl,
+        event: syntax.EventBlock,
+        name: str,
+        work: list[tuple[checked.Unit, _Item]],
+    ) -> None:
+        super().__init__(analyser, module)
+        self._decl = decl
+        self._event = event
+        self._name = name
+        self._work = work
+        self._tests = 0
+
+    def condition(self, expression: syntax.Expression) -> checked.WhenCondition | None:
+        if not self._has_words(expression):
+            return self._test(expression)
+        match expression:
+            case syntax.Unary(operator="!", operand=operand):
+                found = self.condition(operand)
+                return None if found is None else replace(found, inverted=not found.inverted)
+            case syntax.Binary(operator="&&" | "||" as operator):
+                # Parts next to each other that the mod cannot test are one function.
+                runs: list[tuple[syntax.Expression, str]] = []
+                for side in self._joined(expression, operator):
+                    text = _source_text(side.span)
+                    if isinstance(side, syntax.Binary) and side.operator in ("&&", "||"):
+                        text = f"({text})"
+                    if runs and not self._has_words(side) and not self._has_words(runs[-1][0]):
+                        last, before = runs[-1]
+                        joined = syntax.Binary(
+                            operator, last, side, side.span, last.span.to(side.span)
+                        )
+                        runs[-1] = (joined, f"{before} {operator} {text}")
+                    else:
+                        runs.append((side, text))
+                parts: list[checked.WhenCondition] = []
+                broken = False
+                for side, text in runs:
+                    found = (
+                        self.condition(side) if self._has_words(side) else self._test(side, text)
+                    )
+                    if found is None:
+                        broken = True
+                    else:
+                        parts.append(found)
+                if broken:
+                    return None
+                return checked.WhenGroup(operator == "&&", tuple(parts), expression.span)
+            case syntax.Name(parts=(word,)):
+                self._use(expression.span, None, "a condition of Origins", word)
+                return checked.WhenWord(word, expression.span)
+            case syntax.Binary(operator=operator, left=left, right=right):
+                if not self._word(left) and not self._resource(left):
+                    left, right, operator = right, left, _TURNED[operator]
+                number = self.constant_value(right, _WHEN_NUMBER)
+                if number is None:
+                    return None
+                if not isinstance(number, checked.Literal) or number.type not in (
+                    Type.INT,
+                    Type.FLOAT,
+                ):
+                    self._error(
+                        "a condition of Origins is compared with a number",
+                        right.span,
+                        "It is written as in `health < 6`.",
+                    )
+                    return None
+                if isinstance(left, syntax.Name):
+                    self._use(left.span, None, "a condition of Origins", left.parts[0])
+                    return checked.WhenCompare(left.parts[0], operator, number, expression.span)
+                value = self._resource(left)
+                assert value is not None
+                if number.type is not Type.INT:
+                    self._error(
+                        "a resource holds whole numbers",
+                        right.span,
+                        "Compare it with a whole number, as in `@s.mana >= 10`.",
+                    )
+                    return None
+                return checked.WhenResource(value, operator, number.value, expression.span)
+            case _:
+                return self._test(expression)
+
+    def _joined(self, expression: syntax.Expression, operator: str) -> list[syntax.Expression]:
+        """The parts of a chain of `&&`, or of `||`, in order."""
+        if isinstance(expression, syntax.Binary) and expression.operator == operator:
+            return [
+                *self._joined(expression.left, operator),
+                *self._joined(expression.right, operator),
+            ]
+        return [expression]
+
+    def _has_words(self, expression: syntax.Expression) -> bool:
+        """Whether a part of a `when` holds a condition of Origins."""
+        match expression:
+            case syntax.Unary(operator="!", operand=operand):
+                return self._has_words(operand)
+            case syntax.Binary(operator="&&" | "||", left=left, right=right):
+                return self._has_words(left) or self._has_words(right)
+            case syntax.Binary(operator=operator, left=left, right=right) if (
+                operator in _COMPARISONS
+            ):
+                return any(
+                    self._word(side) or self._resource(side) is not None for side in (left, right)
+                )
+            case _:
+                return self._word(expression)
+
+    def _word(self, expression: syntax.Expression) -> bool:
+        """Whether an expression is one word that is no name of the file."""
+        if not isinstance(expression, syntax.Name) or len(expression.parts) != 1:
+            return False
+        word = expression.parts[0]
+        declarations = self._declarations
+        return (
+            declarations.symbols.get((*self._module.path, word)) is None
+            and declarations.imported(self._module, word) is None
+        )
+
+    def _resource(self, expression: syntax.Expression) -> checked.EntityValue | None:
+        """The resource of the entity with the power, when an expression is one: `@s.mana`."""
+        if not isinstance(expression, syntax.EntityRef) or expression.selector != "@s":
+            return None
+        path = self._block_path(expression.parts)
+        value = None if path is None else self._analyser.entity_values.get(path)
+        return value if value is not None and value.resource is not None else None
+
+    def _test(self, expression: syntax.Expression, text: str | None = None) -> checked.WhenTest:
+        """A function of its own for a part of a `when` that the mod cannot test.
+
+        `text` is how the part is shown, when it is not just its source.
+        """
+        self._tests += 1
+        number = "" if self._tests == 1 else f"-{self._tests}"
+        text = _source_text(expression.span) if text is None else text
+        unit = checked.Unit(
+            self._module,
+            f"{self._decl.name}/when-{self._name}{number}",
+            None,
+            (),
+            Type.BOOL,
+            f"the test in a `when`: {text}",
+            expression.span,
+            expression.span,
+            event=self._event.header,
+            answers=True,
+        )
+        body = syntax.Block((syntax.Return(expression, expression.span),), expression.span)
+        self._work.append((unit, replace(self._event, body=body)))
+        return checked.WhenTest(unit, expression.span)
+
+
 class _BodyChecker(_Checker):
     """Checks the body of one function or entry block."""
 
@@ -2230,7 +3237,7 @@ class _BodyChecker(_Checker):
         self,
         analyser: _Analyser,
         unit: checked.Unit,
-        item: syntax.FunctionDecl | syntax.EntryBlock,
+        item: _Item,
     ) -> None:
         super().__init__(analyser, unit.module)
         self._unit = unit
@@ -2239,6 +3246,13 @@ class _BodyChecker(_Checker):
         self._contexts = 0  # how many context blocks are around it
         self._const_loops = 0  # how many `const for` bodies are around it
         self._copies: dict[int, int] = {}  # how often each `const for` was copied, by where it is
+        # The statements at the top level of the body, where an action line can be.
+        self._top_level = {id(statement) for statement in item.body.statements}
+        self._actions = [
+            statement
+            for statement in item.body.statements
+            if isinstance(statement, syntax.ActionLine)
+        ]
         if isinstance(item, syntax.FunctionDecl):
             spans = {parameter.name: parameter.name_span for parameter in item.parameters}
             for variable in unit.parameters:
@@ -2314,6 +3328,8 @@ class _BodyChecker(_Checker):
                 return checked.Continue() if self._in_loop("continue", span) else None
             case syntax.Return():
                 return self._return(statement)
+            case syntax.ActionLine():
+                return self._action_line(statement)
             case syntax.Context(header=header, body=body, span=span, parts=parts):
                 modifiers = self._minecraft_text(parts, "header")
                 self._contexts += 1
@@ -2337,7 +3353,7 @@ class _BodyChecker(_Checker):
 
     def _in_loop(self, word: str, span: Span) -> bool:
         if self._loops == 0:
-            place = "a function" if self._unit.entry is None else "the block"
+            place = "the block" if self._unit.made else "a function"
             instead = f"leave {place} early" if word == "break" else f"skip the rest of {place}"
             if self._const_loops:
                 hint = _CONST_FOR_LEAVE_HINT
@@ -2989,7 +4005,66 @@ class _BodyChecker(_Checker):
             keyword, start, condition, tuple(changes), tuple(moves), body, header, statement.span
         )
 
+    def _action_line(self, statement: syntax.ActionLine) -> checked.ActionLine | None:
+        """An action of the Origins module between the code of an `on` block."""
+        if self._unit.life is not None:
+            self._error(
+                f"an `origins` line cannot be in `{self._unit.event}`",
+                statement.span,
+                "Beacon runs that block itself too, after `/reload` and when a player changes "
+                "dimension, where an action of Origins cannot run. Run the action from another "
+                "event, such as `on gained`.",
+            )
+            return None
+        if self._unit.event is None or self._unit.answers:
+            self._error(
+                "an `origins` line can only be in an `on` block of a power",
+                statement.span,
+                "An action of Origins is run by a power: put it in an `on` block of a `power`, "
+                "between the code that runs before it and the code that runs after it.",
+            )
+            return None
+        if id(statement) not in self._top_level:
+            self._error(
+                "an `origins` line must be at the top level of its `on` block",
+                statement.span,
+                "Origins runs the action between the code above it and the code below it, "
+                "so it cannot be inside an `if`, a loop or another block. A test can go in "
+                "the block's `when`.",
+            )
+            return None
+        found = self._json_text(statement.parts, statement.body_span)
+        if found is None:
+            return None
+        text, places = found
+        for name, start, end, _ in parse_json(text).entries:
+            if name == "type":
+                self._error(
+                    "the fields of an action have no `type`",
+                    _json_place(places, start, end, statement.body_span),
+                    f"The type is the name after `origins`: `origins {statement.name}` is "
+                    f"the action `{statement.name}`. Take this entry out.",
+                )
+                return None
+        return checked.ActionLine(
+            statement.name,
+            statement.name_span,
+            text,
+            places,
+            statement.span.column - 1,
+            statement.span,
+        )
+
     def _return(self, statement: syntax.Return) -> checked.Return | None:
+        if self._actions:
+            self._error(
+                "`return` cannot be used in an `on` block with an `origins` line",
+                statement.span,
+                "Origins runs the action and the code after it even when the code above it "
+                "leaves early. Put the code that is not always run in an `if`, or test in the "
+                "block's `when`.",
+            )
+            return None
         expected = self._unit.return_type
         if statement.value is None:
             if expected is not None:
@@ -3002,11 +4077,16 @@ class _BodyChecker(_Checker):
                 return None
             return checked.Return(None, statement.span)
 
+        if self._unit.answers:
+            found_test = self._condition(statement.value, "`when`")
+            return None if found_test is None else checked.Return(found_test, statement.span)
         value = self.converted(self._expression(statement.value), expected, statement.value)
         if expected is None:
-            if self._unit.entry is not None:
+            entry = self._unit.entry
+            block = self._unit.event or (None if entry is None else f"on {entry.value}")
+            if block is not None:
                 self._error(
-                    f"an `on {self._unit.entry.value}` block has nothing to give a value to",
+                    f"an `{block}` block has nothing to give a value to",
                     statement.value.span,
                     "Write `return` on its own to leave the block early.",
                 )

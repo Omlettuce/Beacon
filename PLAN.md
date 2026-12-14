@@ -53,15 +53,15 @@ Defaults chosen without asking; change any of them freely:
 | Decision | Choice |
 |---|---|
 | Project config file | `beacon.toml` |
-| `beacon.toml` keys | `namespace` (required), `description` (default: empty), `output` (the build folder; default `build`) and `mod_commands` (a list of the commands mods add; default: none). `output` is relative to the project or an absolute path, so it can point into a world's `datapacks` folder. Any other key is an error |
+| `beacon.toml` keys | `namespace` (required), `description` (default: empty), `output` (the build folder; default `build`), `target`, `mod_commands` (a list of the commands mods add; default: none), `modules` (the modules switched on; default: none) and the table `[origins]` (the Origins module's settings). `output` is relative to the project or an absolute path, so it can point into a world's `datapacks` folder. Any other key is an error |
 | Where the examples build | Each example sets `output = "build/<namespace>"` (owner, 2026-12-08), so the folder that goes into a world's `datapacks` folder already has a name of its own. The default, and what `beaconmc init` writes, is still `build` |
 | Namespace | Follows the rule for file names (`a-z`, `0-9`, `_`, starts with a letter). `minecraft` is refused |
 | Output folder | Cannot be the project folder, a folder around it, or inside `src/` or `data/` |
 | Stale files | The build writes `.beacon-manifest.json` into the output folder, listing its files. The next build removes the listed files it no longer makes. A file in the way that is not on the list and has different content stops the build; Beacon never overwrites or deletes a file it did not write |
 | Features planned for later | `recursive` is a build error that says it is kept for later. `const` and `import` were too, until milestone 5 built them. Nothing the compiler does not build yet is passed through as text |
 | No source files | A project without `.bcon` files builds (its `data/` folder is copied) with a warning |
-| Commands | `beaconmc build [path]`, `beaconmc watch [path]` and `beaconmc init [path] [--namespace NAME]`. Without a path each works on the current folder. `beaconmc lsp` is the language server, which an editor starts |
-| `beaconmc init` | Writes `beacon.toml`, `src/main.bcon` and a `.gitignore` that leaves out `build/`. The `beacon.toml` shows `mod_commands` as a comment. The namespace is made from the folder's name (`My Pack` gives `my_pack`) unless `--namespace` gives one. It refuses a folder that already has a `beacon.toml`, never changes a file that is already there, and writes no `src/main.bcon` when `src/` already holds `.bcon` files |
+| Commands | `beaconmc build [path]`, `beaconmc watch [path]` and `beaconmc init [path] [--namespace NAME] [--module origins]`. Without a path each works on the current folder. `beaconmc lsp` is the language server, which an editor starts |
+| `beaconmc init` | Writes `beacon.toml`, `src/main.bcon` and a `.gitignore` that leaves out `build/`. The `beacon.toml` shows `mod_commands` as a comment. The namespace is made from the folder's name (`My Pack` gives `my_pack`) unless `--namespace` gives one. It refuses a folder that already has a `beacon.toml`, never changes a file that is already there, and writes no `src/main.bcon` when `src/` already holds `.bcon` files. `--module origins` switches the module on, makes the first program a power and an origin, and writes `data/origins/origin_layers/origin.json`, but only with that program |
 | `beaconmc watch` | Builds, then looks at `beacon.toml`, `src/` and `data/` four times a second and builds again when a file was changed, added or removed. It waits until the files have stopped changing, keeps running after a build that failed, and stops on Ctrl+C. It is written with the standard library alone, so there is still no runtime dependency |
 | Exit codes | 0 built, `init` finished or `watch` stopped; 1 the build failed; 2 wrong usage, no `beacon.toml`, or `init` refused. `beaconmc lsp` ends with 0 after the editor's `shutdown` and `exit`, and with 1 when the editor went away without them |
 | What one build reports | Every mistake it can find in `beacon.toml` and the source files. The hand-written `data/` folder is only read, and the output folder only written, once those have no errors, so a problem there is reported by a later build |
@@ -463,6 +463,127 @@ of `docs/language.md`. The main ones:
 | Mistakes | The path and the selector are checked as `execute as <selector> run data get entity @s <path>` would be. One wrong line keeps Minecraft from loading the whole function, so that every tracked value would stop. For that the command check learnt to read NBT paths, which raw commands get too |
 | An entity that is not there | One that the selector stops finding keeps its last value. One whose data has nothing at the path reads 0, as a `data get` that fails stores 0. That was not tried in Minecraft |
 
+### Settled for milestone 6 (2026-12-14)
+
+The design round for the Origins module (tasks 6.1 and 6.2). The owner chose
+from options that were shown with code, and added a list of their own.
+
+| Decision | Choice |
+|---|---|
+| Which Origins build | Origins 1.13.0-pre.4 for Fabric, which comes with Apoli 2.12.0-pre.4 and Calio 1.14.0, on Minecraft 1.21.1. It is the build in the owner's Modrinth profile "Origins Development 1.21.1", and the newest Origins for 1.21.1 (18 October 2026, read from Modrinth): 1.13.0 has had no full release. A newer build gets its data added the way a Minecraft version does. The other options were every 1.13 build alike, and Origins 1.10 on 1.20.1 as well once milestone 8 brings older versions |
+| Its file layout | `data/<namespace>/powers/`, `data/<namespace>/origins/` and `data/<namespace>/origin_layers/`, plural although Minecraft 1.21 made its own folders singular. A type is written `origins:<type>` or `apoli:<type>`. An origin is put on the choice screen by `data/origins/origin_layers/origin.json` with `"replace": false`. Read from the Origins jar and from the owner's packs `formless` and `roboticist` |
+| Licences | Origins and Apoli are MIT: `LICENSE_Origins` and `LICENSE_Apoli` in their jars, and their GitHub repositories. The source of 1.13.0-pre.4 is commit `6e4e9066f1` of `apace100/origins-fabric` and commit `943d344b56` of `apace100/apoli`, both on the branch `1.21.x/dev`, which has no tags. The repository of the Origins documentation, `apace100/origins-docs`, states no licence |
+| How a module plugs in | Modules are part of `beaconmc`. There are no modules from outside for now |
+| Switching a module on | `modules = ["origins"]` in `beacon.toml`, and a table of the module's own for settings, `[origins]`, when they are wanted. Without a `version` there, the module takes the Origins build that goes with `target`. Switching it on lets `/power`, `/origin` and `/resource` through, as `mod_commands` does. The other option was a table alone |
+| Starting a project | `beaconmc init --module origins` writes a `beacon.toml` with the module on, and a first source file with one power and one origin that is on the choice screen. The other options were questions while `init` runs, a line in `beacon.toml` to take the `#` off, and a command that adds a module to a project |
+| What the module may add | Everything that was offered, and more that the owner listed, below. Each part gets a round on its exact syntax before it is built (task 6.7) |
+
+What the Origins module is to add, as the owner listed it on 2026-12-14. The
+first four were offered with code; the rest are the owner's own, shortened.
+
+1. Checked JSON files: `json powers`, `json origins` and `json origin_layers`
+   are checked against the Origins build. The power type exists, the names
+   of fields and the kinds of their values are right, each `execute_command`
+   is checked as a command, and a function it names is in the pack.
+2. `on` events in a power: a block of Beacon code becomes a function of the
+   pack and the sub-power that runs it.
+3. Origins and layers in Beacon: `origin` and `layer` declarations, an
+   origin that lists its powers by their Beacon names, and one that puts
+   itself on the choice screen.
+4. Resources as values: a resource bar is read and changed in Beacon code,
+   as a per-entity value is.
+5. Deliberate sections for Beacon code and for plain Origins content in the
+   same pack.
+6. Origins conditions, on resources, entities, blocks and two entities,
+   put together with Beacon's syntax.
+7. Toggle powers as `bool` values that Beacon reads, and maybe changes.
+8. Tests in Beacon functions of whether an entity has a power or an origin.
+9. `multiple` powers, and references to their sub-powers.
+10. Conditions on events, which limit when an event runs, written with
+    Origins conditions.
+11. Origins actions that Beacon understands, used next to ordinary Beacon
+    code.
+12. Predictable behaviour when a power is gained and lost, at death and
+    respawn, on leaving and joining again, on changing dimension, on
+    reloading datapacks, and on changing origin.
+13. The language server knows Origins files instead of treating them as
+    plain JSON.
+14. Later: importing an Origins datapack that exists.
+
+### Chosen for tasks 6.3 to 6.5 (2026-12-14)
+
+Choices made while building tasks 6.3 to 6.5, written down for the owner
+to review. Each of these can be changed; the line says where.
+
+| Decision | Choice |
+|---|---|
+| A table without its module | `[origins]` while `modules` does not list `origins` is an error, not ignored, so a project does not seem to have settings it does not use. A module listed twice is a warning. In `_read_origins` and `_read_modules` in `project.py` |
+| An unknown build | `version` in `[origins]` must name a build Beacon has data for. Anything else is an error that lists the builds Beacon knows. `origins.resolve_build` also refuses a build that does not run on the `target` |
+| `mod_commands` in examples | The pages, the comment `beaconmc init` writes and the hint of `mod_commands` used `power`, `origin` and `resource` as the example of a mod's commands. They use `/scale` of Pehkui now, because the module is the way for Origins. Without the module, a command of Origins gets a hint that names the module. A project that lists them in `mod_commands` still builds as before |
+| Where the list of types comes from | Read from the Java source of the three commits named in `targets/origins/1.13.0-pre.4.toml` by `scripts/refresh_origins.py`, with regular expressions and a count of brackets. The documentation repository has no licence, and a list written by hand would drift. The script follows every helper that adds fields, so no type is left "open". The notices of the three MIT licences are kept in `targets/origins/LICENSES.txt`, which is in the wheel |
+| How much a mistake weighs | An error for what makes the game refuse the file: an unknown type of Origins or Apoli, a missing required field, a value of the wrong kind, a sub-power that is not an object or has a name Apoli refuses. A warning for a field Origins does not read, because the game loads the file and ignores the field |
+| Names that point at nothing | A power, origin or function of the pack's own namespace that the pack does not have is an error, although the game loads such a file and the name then does nothing. Making it a warning is one word in `originscheck.py` |
+| Other namespaces | A type of another mod (`extramod:wings`), and a power or origin in a namespace that is not the pack's (`origins:fall_immunity`), are not checked. Beacon cannot know them, and add-on mods register types of their own |
+| Kinds of values | As Minecraft's `JsonOps` reads them for Calio: a number is taken for `true` or `false` and the other way round, and a number is taken as text, but `true` and `false` are not. A field for a whole number takes `2.5`, which the game cuts to 2, without a message |
+| Fields checked by name only | Items, blocks, attribute modifiers, keys, the look of a resource bar, NBT and the like: 361 fields of 1 186. Beacon knows the field is there, not what goes in it |
+| Fields never reported | `$schema`, which editors use (the owner's `roboticist` has it), and `fabric:load_conditions`, which Fabric reads |
+| Without the module | `json powers` is still written unchecked, with no message, as `docs/language.md` already promised. A warning that suggests the module would be a small change |
+| A leading `/` | Allowed in the command of `execute_command`, because Apoli runs it with `executeWithPrefix`, which drops it. Read from Apoli's source |
+| Functions a command may call | Every function declared in the source, and every `.mcfunction` under the project's `data/<namespace>/function/`. Hand-written powers and origins under `data/` count as well, and any sub-power of a hand-written power is taken, since those files are not read |
+| The starter of `init --module origins` | A power `sparks` (`origins:action_over_time` every 20 ticks, running the Beacon function `sparks`), an origin `spark` with it, and `data/origins/origin_layers/origin.json` with `"replace": false`. The layer file is written only when `src/main.bcon` is, so it never names an origin the project does not have |
+| Messages name the type as written | "an `origins:resource` power needs `max`", not `apoli:resource`, though Apoli reads it as that |
+| Pages | A page of its own, `docs/origins.md`, linked from the README. `tests/test_docs.py` learnt `<!-- modules: origins -->`, so that the page's examples are built with the module on |
+
+### Settled for the Origins syntax (2026-12-14)
+
+The design round of task 6.7. Seven rounds were proposed with code in
+`PROPOSALS.md`, each with a recommendation, and
+the owner took every recommendation the same day. What was filled in while
+building is in section 10 of `docs/language.md` and in `docs/origins.md`.
+
+| Round | Choice |
+|---|---|
+| 6.7.1 Power blocks (items 2, 9, 10) | `power smoke { ... }` at the top level of a file, with settings lines (`name`, `description`, `hidden`, `loading_priority`) and `on` blocks inside. It builds one `multiple` power with a sub-power for each `on` block, and a function for each block. The events: `on tick` (with `every N`), `on gained`, `on lost`, `on added`, `on removed`, `on respawned`, `on chosen`, `on key primary` and `on key secondary` (with `cooldown N`), `on hurt`, `on kill`, `on hit`, `on land`, `on wake` and `on death`, each a power type of Apoli. Any other power type is a `json <name> { ... }` line inside, a sub-power of its own, reached as `smoke.eyes`. `when` after the event limits when it runs. The other options were an `on ... in <power>` beside a `json powers` file, and only names pasted into JSON |
+| 6.7.2 Origins and layers (item 3) | `origin fox { ... }` and `layer extra { ... }`, settings blocks with a line for each field: `name`, `description`, `icon`, `impact`, `order`, `powers` (by Beacon name, or by full name with a namespace), and `choosable in <layer>`, which adds the origin to that layer with `"replace": false`. A field without a line is written in a `json { ... }` line inside, merged in. The other option was JSON with names pasted in through `${...}` |
+| 6.7.3 Resources and toggles (items 4 and 7) | `resource mana 0..100 = 100 shown` declares an `origins:resource` power, read and changed as `@s.mana` like a per-entity value, through `/resource get`, `change` and `set`. `toggle flying key primary default false` is a Beacon `bool` per entity that a key flips, not an Apoli toggle. The other options were `tracks resource` and the Apoli toggle with a score that follows it |
+| 6.7.4 Tests (item 8) | `power @s smoke` and `origin @s fox` (with `in <layer>`) are tests, as `entity` and `block` are, built from `/power has` and `/origin has`. The other option was functions with bare names, `has_power(@s, smoke)` |
+| 6.7.5 Conditions and actions (items 6 and 11) | Conditions: both ways. A word that is an Origins condition type (`sneaking`, `resource(mana) >= 10`) builds that condition, `&&`, `||` and `!` build `and`, `or` and `inverted`, and any other Beacon test becomes `apoli:command` with a function. Built in that order, entity conditions first. Actions: a line `origins <action> { ... }` at the top level of an `on` block, with the action's fields as JSON. The other options were only `apoli:command`, only Origins words, and actions as calls with named arguments |
+| 6.7.6 Plain Origins content (item 5) | The files under `data/<namespace>/powers/`, `origins/` and `origin_layers/` stay where they are and are copied as they are, and with the module on they are checked as `json` blocks are, and Beacon code can name them. `data/` is the plain section, `src/` the Beacon one. The other options were a folder `origins/` of its own, and nothing new |
+| 6.7.7 The life of a power (item 12) | `on start` and `on stop`, with a promise: each runs once when the power starts or stops applying to a living entity in a loaded world, in every case of the table in `docs/origins.md`, never twice in a row. Built from the callbacks, `action_on_death`, a score, a check of the dimension and a line in the load function. The raw callbacks stay. The other option was the raw callbacks and a page |
+
+Two questions inside round 1 had no recommendation of their own, and were
+decided with it: the event names are as listed, and a power with one `on`
+block is still a `multiple` power, so that every power block builds the
+same shape and a sub-power has the same name whatever else the block holds.
+
+Three details of rounds 3 and 5 were asked later the same day, and the
+owner took the recommendation of each:
+
+- `resource` and `toggle` lines go at the top level of a file, where each
+  is a power of its own, and inside a `power` block, where each is a
+  sub-power of it (`mypack:main/smoke_heat`). Either way the code reads and
+  changes one as `@s.heat`, and its name is one of the file's names.
+- A toggle starts at its `default` when its power is granted: a callback
+  sub-power sets the score, so granting the power again resets it.
+- In `when`, the 20 entity conditions without fields are bare words
+  (`sneaking`, `on_fire`). The conditions that compare a number read as a
+  comparison (`health < 6`), and `@s.mana >= 10` on a resource builds
+  Apoli's `resource` condition. Anything else is a Beacon test, through
+  `apoli:command` and a function. The other options were bare words only,
+  and every condition as a call with named fields.
+
+One more detail of round 7 was asked while building task 6.15 the same
+day, and the owner took the recommendation:
+
+- A player changing dimension is noticed by Minecraft's advancement
+  trigger `changed_dimension`, whose reward function runs the power's
+  `on stop`, then its `on start`, and takes the advancement back. Nothing
+  runs each tick for it. Other entities are made anew when they change
+  dimension, so Apoli's `removed` and `added` callbacks are expected to
+  cover them, which the in-game check of 6.15 is to confirm. The other
+  options were the length of the `Dimension` text compared each tick, and
+  the exact text compared each tick through storage and a macro.
+
 Illustration of the decisions above (full programs are in `examples/`):
 
 ```
@@ -503,7 +624,8 @@ section 10 of `docs/language.md` for the owner to review.
 
 ## Language decisions still open
 
-- How add-on modules (such as Origins) plug into the compiler (after v0.1).
+- How an Origins datapack that exists is brought into a project: item 14
+  under "Settled for milestone 6" (task 6.18).
 
 ## Architecture
 
@@ -562,6 +684,9 @@ its pack format; the `.toml` file is still written by hand.
 | `commandtree.py` | Reading a version's command tree, as Minecraft's data generator writes it, into nodes: fixed words and values, what reads each value, where a command may end, and where a node carries on elsewhere in the tree |
 | `commandcheck.py` | Reading one raw command against that tree the way the game does, and saying where it stops fitting. It knows what a number, a selector, a position, NBT, a name, a time and a range look like. Every other kind of value is only measured. The analysis stage calls it for each command, after the constants are pasted in. `suggest` walks the start of a command the same way and says what can be written at its end, for the language server |
 | `emit.py` | The pack in memory, with the JSON files the source declares; copying `data/`, merging tags, writing and cleaning the output folder |
+| `origins.py`, `targets/origins/` | The Origins module's data: for each build of Origins, a `.toml` file with the Minecraft versions it runs on, the commands it adds, its folders, how a type's namespace is read, what each event of a `power` block builds and the commits of its source, and a `.types.json` file with every type of power, action and condition and the fields each reads. `scripts/refresh_origins.py` writes the second from the source of Origins, Apoli and Calio, and `LICENSES.txt` beside them. The module code reads both, finds the build for a project, and finds a type as Apoli does |
+| `originsfiles.py` | The files the blocks of the Origins module become: a `power` block's `multiple` power, with a sub-power for each `on` block from the build's `[events]` table. The compiler adds them to the JSON files after the analysis stage, before the checks of `originscheck.py`, so that a built power is checked as a written one is |
+| `originscheck.py` | The checks of `json powers`, `json origins` and `json origin_layers` while the module is on: types, fields and the kinds of their values, sub-powers, the names of the pack's own powers, origins and functions, and the commands of `execute_command`. It runs after the analysis stage, on the text of each file, which `jsontext.parse_json` reads with the place of each value |
 | `compiler.py`, `cli.py` | The whole pipeline, which loads the target `beacon.toml` names unless one is given; the `beaconmc` command with `--target`. `check_project` and `check_source` run it for an editor: everything a build reports, with the editor's text laid over the files, nothing written, a list of what each name in the source stands for, and the target it was checked for |
 | `lsp.py` | The wire format of the Language Server Protocol, by hand: reading and writing messages, the loop that passes them to the server and lets it check once the editor is quiet, places counted as the protocol counts them, file addresses |
 | `server.py` | The language server: which files are checked together, the messages for each file, go to definition, what a name is, completion of names, and completion in a raw command, for which it cuts the command off at the cursor, lexes that, and asks `commandcheck.py` |
@@ -1478,3 +1603,143 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     publish a GitHub release. The work was not committed when the files
     were built, so the commit should hold the tree as it was then. Nothing
     of milestone 7 has been run in Minecraft, and CI has not run it.
+
+- Milestone 6 was started on 2026-12-14, on the branch `milestone-6` from
+  `main` at `49543eb`, and nothing of it is committed. Tasks 6.1 and 6.2
+  were decided with the owner; 6.3, 6.4 and 6.5 were built next,
+  with the choices listed under "Chosen for tasks 6.3 to 6.5".
+  - Checked: Ruff and Pyright are clean, and 2479 tests pass and 1 is
+    skipped under Python 3.12, 3.13 and 3.14. The test projects `origins_files` and `origins_files_with_mistakes` hold a pack
+    and the messages, and `tests/test_origins.py` and
+    `tests/test_origins_files.py` the rest.
+  - The owner's two packs in the Modrinth profile, `formless` and
+    `roboticist`, were turned into Beacon projects in a scratch folder,
+    every power and origin as a `json` declaration, and built with the
+    module on. `roboticist` built with nothing to report once `$schema` was
+    let through. `formless` built with one warning:
+    `permission_level` in an `execute_command` action, which Apoli 2.12
+    does not read (the level comes from Apoli's config). Those builds
+    found two fields the extraction script had missed, and both were fixed.
+  - Not checked: nothing of the module has been run in Minecraft; the
+    built `origins_files` pack has not been loaded with Origins. The
+    language server's answers were tested through `tests/test_server.py`
+    and not tried in Visual Studio Code. CI has not run any of it, and
+    `npm test` was not run, since the grammar did not change.
+  - The syntax rounds of task 6.7 are proposed, not decided, in
+    `PROPOSALS.md`, for the owner to read and decide.
+- The owner took the recommendation of every round of task 6.7 on
+  2026-12-14 (under "Settled for the Origins syntax"), and tasks 6.8, 6.9,
+  6.10, 6.12 and 6.11 were built the same day: `power` blocks with their
+  settings, `on` events and sub-powers; names of powers and sub-powers
+  (`smoke.eyes`); `origin` and `layer` blocks with `choosable in`; the
+  tests `power @s smoke` and `origin @s fox in extra`, built from
+  `/power has` and `/origin has` with a new IR instruction, `StoreResult`;
+  and `resource` and `toggle` lines, after three more questions the owner
+  answered. A resource is read with `/resource get` and stored with
+  `resource set`, `change` and `operation`, the last through a second new
+  IR instruction, `ScoreCommand`, a command with a score in it. What was
+  filled in while building is in points 176 to 202 of section 10 of
+  `docs/language.md`.
+  - Checked: Ruff and Pyright are clean, and 2521 tests pass and 1 is
+    skipped under Python 3.12. The test projects `power_blocks`,
+    `origin_blocks`, `module_tests`, `resources_and_toggles` and one with
+    mistakes for each hold the packs and the messages, and the examples of
+    `docs/origins.md` are built by `tests/test_docs.py`. The stand-in for
+    the scoreboard runs the tick of `module_tests` with given answers of
+    `/power has` and `/origin has`, and a function of
+    `resources_and_toggles` with given answers of `/resource get`.
+    A scratch project built the files of an origin, a layer block and
+    `data/origins/origin_layers/origin.json`, which were read by hand.
+  - Not checked: nothing of it has been run in Minecraft, so it is not
+    known that Apoli runs the functions of the `on` blocks as
+    `docs/origins.md` says, that Origins adds an origin to its layer from
+    the file `choosable in` writes, that `execute store result` stores
+    what `/power has` gives back, and 0 when it fails, or that a toggle's
+    key and a resource's bar work as `docs/origins.md` says. The language server was tested
+    through `tests/test_server.py` only. CI has not run it, and the tests
+    were not run under Python 3.13 and 3.14 this time.
+- Task 6.13 was built on 2026-12-14, with the owner's answer for `when`
+  (under "Settled for the Origins syntax"). A word, a comparison of a word
+  or of a resource of `@s` with a number, `&&`, `||` and `!` become
+  Apoli's conditions in the sub-power's `condition`; the words and the
+  kinds of their numbers are read from the build's types, not written in
+  the code. Any other part is a function `when-<sub-power>` that gives back
+  1 or 0, which Apoli's `command` condition compares with 1, and parts of
+  that kind next to each other make one function. The IR `Return` got a
+  `value` for it. What was filled in is in points 203 to 207 of section 10
+  of `docs/language.md`.
+  - Checked against the source of Apoli 2.12.0-pre.4: the `command`
+    condition runs its command as the entity, where it is, and compares
+    the value the command gives back, which `return` sets; every event type
+    leaves out a power whose condition fails, the callbacks too; and a key
+    press is sent by the client without testing the condition, which the
+    server then tests.
+  - Checked: Ruff and Pyright are clean, and 2528 tests pass and 1 is
+    skipped under Python 3.12. The projects `event_conditions` and
+    `event_conditions_with_mistakes` hold the pack and the messages, the
+    stand-in for the scoreboard runs a `when-` function and reads what it
+    gives back, and the example in `docs/origins.md` is built by
+    `tests/test_docs.py`.
+  - Not checked: nothing of it has been run in Minecraft. Hover in the
+    language server on a word of a `when` was tested through
+    `tests/test_server.py` only.
+- Task 6.14 was built on 2026-12-14, as round 5 of 6.7 settled it: a line
+  `origins <action> { <fields> }` at the top level of an `on` block. The
+  block stays one unit of code, so a variable keeps its value across an
+  action; lowering cuts it at each action line into functions,
+  `on-key_primary`, `on-key_primary-2` and so on, and the power runs them
+  and the actions in order with Apoli's `and`. The action's JSON is
+  written into the power's file with the places it came from, so that a
+  mistake in it is reported on its line. `return` in such a block is an
+  error, since the rest would still run. While building 6.14, the header
+  of an `on` block with a `when` in parentheses was found to lose its
+  closing `)` in the comment of its function, a mistake of 6.13 that is
+  corrected. What was filled in is in points 208 to 213 of section 10 of
+  `docs/language.md`.
+  - Checked: Ruff and Pyright are clean, and 2536 tests pass and 1 is
+    skipped under Python 3.12. The projects `action_lines` and
+    `action_lines_with_mistakes` hold the pack and the messages, the
+    stand-in for the scoreboard runs the two functions of one block and
+    sees a variable keep its value between them, and the example in
+    `docs/origins.md` is built by `tests/test_docs.py`.
+  - Not checked: nothing of it has been run in Minecraft, so it is not
+    known that the player's game sees `add_velocity` at once when it runs
+    between two functions. The grammar of the editor extension knows
+    nothing of the module yet (power blocks, `when`, action lines), and
+    colours the JSON of an action line as Beacon code; that is left for
+    6.16.
+- Task 6.15 was built on 2026-12-14 (6.15.1), as round 7 of 6.7 settled
+  it, with the owner's answer the same day that a dimension change is
+  noticed through an advancement. `on start` and `on stop` are events of a
+  `power` block. A score per power, `<namespace>.<file>.<power>-started`,
+  says which ran last, and each tests it first and sets it, so that
+  Apoli's `gained` and `added` for one grant run `on start` once. The power
+  gets three sub-powers, `start` (`gained`, `added`, `respawned`), `stop`
+  (`lost`, `removed`) and `stop_death` (`action_on_death`), named in the
+  build's data under `[life]`. A power with only one of the two gets the
+  other with no code. The load tag runs `_beacon/restart` after setup,
+  which runs `on stop` then `on start` as every entity whose score is 1,
+  and the advancement `_beacon/changed_dimension` does the same for a
+  player who changes dimension. Choices made while building, which the
+  owner has not seen: a power has one of each block; `when` and `origins`
+  lines are errors in them, since Beacon runs them itself where no event
+  of Apoli is there to run an action; a non-player entity that changes
+  dimension is left to Apoli's `removed` and `added`. Section 10 of
+  `docs/language.md` has them as points 214 to 219. Apoli's source was
+  read again for one case: a `condition` on the power itself does not
+  reach its sub-powers, so the three are always active.
+  - Checked: Ruff and Pyright are clean, and 2543 tests pass and 1 is
+    skipped under Python 3.12. The projects `life_events` and
+    `life_events_with_mistakes` hold the pack and the messages, the
+    stand-in for the scoreboard runs `on start` twice and `on stop` twice
+    and sees each run once, the restart run stop then start, and the
+    made `on stop` let `on start` run again. The commands Beacon writes for
+    it were built as raw commands and pass the check of 1.21.1, and the
+    example in `docs/origins.md` is built by `tests/test_docs.py`.
+  - Not checked: nothing of it has been run in Minecraft, which is
+    6.15.2, the owner's. Not known: whether Apoli's `removed` runs before
+    the player is saved when leaving the world; whether Fabric's unload
+    and load events come for a player who changes dimension, which would
+    run the pair twice in order; whether the advancement's reward runs in
+    the new dimension at the place of arrival; and what changing origin
+    with `/origin set` runs.

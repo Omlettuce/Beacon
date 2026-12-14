@@ -1,0 +1,6 @@
+{
+  "name": "Owl",
+  "impact": 3,
+  "powers": ["ob:more/birds/wings_glide"],
+  "unchoosable": true
+}

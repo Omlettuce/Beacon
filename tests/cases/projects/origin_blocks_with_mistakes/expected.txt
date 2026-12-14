@@ -1,0 +1,169 @@
+src/main.bcon:9:5: error: `nmae` is not a setting of an origin
+    9 |     nmae "Fox"
+      |     ^^^^
+  hint: Did you mean `name`?
+
+src/main.bcon:10:5: error: `colour` is not a setting of an origin
+   10 |     colour "red"
+      |     ^^^^^^
+  hint: An origin has `name`, `description`, `icon`, `impact`, `order`, `powers` and `choosable in`. Another field is written in `json { "colour": ... }`.
+
+src/main.bcon:12:5: error: `name` is set twice in `fox`
+   12 |     name "Fox again"
+      |     ^^^^
+  hint: The first one is on line 11. Remove one of them.
+
+src/main.bcon:13:17: error: `description` must be text
+   13 |     description minecraft:stone
+      |                 ^^^^^^^^^^^^^^^
+  hint: Text is written in quotes: `description "Fox"`.
+
+src/main.bcon:14:10: error: `icon` takes the full name of an item
+   14 |     icon "minecraft:stone"
+      |          ^^^^^^^^^^^^^^^^^
+  hint: It is written `icon minecraft:sweet_berries`.
+
+src/main.bcon:15:12: error: `impact` is `none`, `low`, `medium` or `high`
+   15 |     impact huge
+      |            ^^^^
+  hint: It says how much the origin changes the game, from `none` to `high`: `impact low`.
+
+src/main.bcon:16:11: error: `order` must be a whole number
+   16 |     order "first"
+      |           ^^^^^^^
+  hint: It is written `order 1`.
+
+src/main.bcon:17:5: error: `powers` needs at least one name
+   17 |     powers
+      |     ^^^^^^
+  hint: It is written `powers smoke, smoke.eyes, origins:no_shield`.
+
+src/main.bcon:18:5: error: `order` is set twice in `fox`
+   18 |     json { "order": 2 }
+      |     ^^^^
+  hint: It is set on line 16 too. Remove one of them.
+
+src/main.bcon:19:5: error: `choosable in` needs a layer
+   19 |     choosable in
+      |     ^^^^^^^^^
+  hint: `choosable in origins:origin` puts the origin on the screen where a player chooses an origin.
+
+src/main.bcon:20:18: error: `obad:main/nowhere` is not a `layer` block, so `choosable in` cannot add to it
+   20 |     choosable in obad:main/nowhere
+      |                  ^^^^^^^^^^^^^^^^^
+  hint: An origin can be added to a layer of this pack only when the layer is declared with `layer nowhere { ... }`. Otherwise, list the origin in the layer's own `origins`.
+
+src/main.bcon:21:18: error: the layer `listed` lists its origins in `json { ... }`, so `choosable in` cannot add to them
+   21 |     choosable in listed
+      |                  ^^^^^^
+  hint: Write the origins of `listed` in a line `origins ...` of the layer, or list this origin there.
+
+src/main.bcon:25:12: error: there is no power called `smok` in this file
+   25 |     powers smok
+      |            ^^^^
+  hint: Did you mean `smoke`?
+
+src/main.bcon:29:12: error: `smoke` has no sub-power called `eye`
+   29 |     powers smoke.eye
+      |            ^^^^^^^^^
+  hint: Did you mean `smoke.eyes`?
+
+src/main.bcon:33:12: error: there is no power called `glide` in this file
+   33 |     powers glide
+      |            ^^^^^
+  hint: A file written with `json` is named by its full name, with the namespace of the pack: `<namespace>:main/glide`.
+
+src/main.bcon:37:12: error: `Origins:x` cannot be the name of a power
+   37 |     powers Origins:x, 5
+      |            ^^^^^^^^^
+  hint: A full name is lowercase: letters, digits and `_ - .`, then a `:`, then the same and `/`.
+
+src/main.bcon:41:12: error: expected the name of a power
+   41 |     powers 5
+      |            ^
+  hint: It is written as it is declared, as in `powers smoke, smoke.eyes, origins:no_shield`.
+
+src/main.bcon:45:18: error: there is no layer called `nothing` in this file
+   45 |     choosable in nothing
+      |                  ^^^^^^^
+  hint: A layer of this pack is declared as `layer nothing { ... }`, and one of Origins or of another pack is named by its full name, such as `origins:origin`.
+
+src/main.bcon:46:27: error: `unchoosable` must be `true` or `false`
+   46 |     json { "unchoosable": "yes" }
+      |                           ^^^^^
+  hint: Here it is text.
+
+src/main.bcon:50:28: error: expected the end of the line, not `minecraft:egg`
+   50 |     icon minecraft:feather minecraft:egg
+      |                            ^^^^^^^^^^^^^
+  hint: Each statement has a line to itself.
+
+src/main.bcon:51:5: error: `hidden` is not a setting of an origin
+   51 |     hidden
+      |     ^^^^^^
+  hint: An origin has `name`, `description`, `icon`, `impact`, `order`, `powers` and `choosable in`. Another field is written in `json { "hidden": ... }`.
+
+src/main.bcon:55:8: error: there is already an origin called `owl` in this file
+   55 | origin owl {
+      |        ^^^
+  hint: The first one is on line 49. Give one of them another name.
+
+src/main.bcon:60:8: error: there is already an `origins` file called `cub` in this file
+   60 | origin cub {
+      |        ^^^
+  hint: The `json origins` on line 58 is written to the same file. Give one of them another name.
+
+src/main.bcon:65:12: error: `hidden` stands alone on its line
+   65 |     hidden true
+      |            ^^^^
+  hint: Write `hidden` to set it, and leave the line out otherwise.
+
+src/main.bcon:69:18: error: there is no origin called `nobody` in this file
+   69 |     origins fox, nobody
+      |                  ^^^^^^
+  hint: An origin of this pack is declared as `origin nobody { ... }`, and one of Origins or of another pack is named by its full name, such as `origins:human`.
+
+src/main.bcon:70:5: error: `choosable` is not a setting of a layer
+   70 |     choosable in origins:origin
+      |     ^^^^^^^^^
+  hint: A layer has `name`, `order`, `origins` and `hidden`. Another field is written in `json { "choosable": ... }`.
+
+src/parse.bcon:2:8: error: `Fox` cannot be the name of an origin
+    2 | origin Fox {
+      |        ^^^
+  hint: The name becomes part of a file name in the pack, so it must use `a-z`, `0-9` and `_`, and start with a letter. Try `fox`.
+
+src/parse.bcon:6:5: error: an origin has no `on` blocks
+    6 |     on tick {
+      |     ^^
+  hint: Code that runs when something happens goes in a `power` block, which the origin lists in its `powers` line.
+
+src/parse.bcon:8:10: error: expected `{` after `json`, not `eyes`
+    8 |     json eyes { "type": "origins:night_vision" }
+      |          ^^^^
+  hint: Here `json { ... }` holds the fields of the file that have no line of their own, such as `json { "unchoosable": true }`. Only a power has sub-powers with names.
+
+src/parse.bcon:9:10: error: the fields after `json` are a group of entries in `{ }`
+    9 |     json [ ]
+      |          ^
+  hint: Here `json { ... }` holds the fields of the file that have no line of their own, such as `json { "unchoosable": true }`. Only a power has sub-powers with names.
+
+src/parse.bcon:10:15: error: expected `in` after `choosable`, not `origins:origin`
+   10 |     choosable origins:origin
+      |               ^^^^^^^^^^^^^^
+  hint: `choosable in origins:origin` puts the origin on the screen where a player chooses one.
+
+src/parse.bcon:11:5: error: expected a setting, not `say hi`
+   11 |     /say hi
+      |     ^^^^^^^
+  hint: An origin is written `origin fox {`, then its settings, each on a line of its own, then `}`.
+
+src/parse.bcon:14:7: error: a layer needs `origins`
+   14 | layer late
+      |       ^^^^
+  hint: The game does not load the file without it.
+
+src/parse.bcon:14:11: error: the `{` must be on the same line as `layer late`
+   14 | layer late
+      |           ^
+  hint: Move it up to the end of that line, as in `layer late {`.

@@ -1,0 +1,19 @@
+# An origin and a layer in a project that does not switch the Origins module on.
+origin fox {
+    name "Fox"
+}
+
+layer extra {
+    origins fox
+}
+
+# `origin` and `layer` are still ordinary names everywhere else.
+int origin = 3
+
+void shift() {
+    int layer = origin + 1
+    origin = layer
+    if (power @s origins:no_shield) {
+        /say shielded
+    }
+}

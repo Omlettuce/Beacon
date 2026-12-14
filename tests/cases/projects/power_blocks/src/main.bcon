@@ -1,0 +1,86 @@
+# A power with settings, an `on` block for each event, and a sub-power.
+const int RATE = 20
+const float STRENGTH = 0.6
+const string TITLE = "Smoke"
+
+entity int puffs
+
+power smoke {
+    name "${TITLE}"
+    description "Puffs smoke while you sneak."
+    loading_priority 2
+
+    on tick every RATE {
+        if (@s.puffs < 10) {
+            @s.puffs += 1
+            /particle minecraft:campfire_cosy_smoke ~ ~1 ~ 0.2 0.2 0.2 0 3
+        }
+    }
+
+    on tick {
+        /particle minecraft:smoke ~ ~0.5 ~ 0 0 0 0 1
+    }
+
+    on gained {
+        @s.puffs = 0
+        /tellraw @s "You smell of smoke."
+    }
+
+    on lost {
+        /tellraw @s "The smoke clears."
+    }
+
+    on added {
+        /tag @s add smoky
+    }
+
+    on removed {
+        /tag @s remove smoky
+    }
+
+    on respawned {
+        /effect give @s minecraft:fire_resistance 10 0
+    }
+
+    on chosen {
+        /give @s minecraft:campfire
+    }
+
+    on key primary cooldown 40 {
+        /effect give @s minecraft:speed 2 1
+    }
+
+    on key secondary {
+        rest()
+    }
+
+    on hurt cooldown 10 {
+        /particle minecraft:large_smoke ~ ~1 ~ 0.3 0.3 0.3 0 10
+    }
+
+    on kill {
+        /xp add @s 1 points
+    }
+
+    on hit cooldown 5 {
+        /effect give @e[tag=pw.target,limit=1] minecraft:blindness 2 0
+    }
+
+    on land {
+        /particle minecraft:cloud ~ ~ ~ 0.5 0 0.5 0 8
+    }
+
+    on wake {
+        /tellraw @s "Good morning."
+    }
+
+    on death {
+        /particle minecraft:large_smoke ~ ~1 ~ 0.5 0.5 0.5 0 40
+    }
+
+    json eyes { "type": "origins:night_vision", "strength": ${STRENGTH} }
+}
+
+void rest() {
+    @s.puffs = 0
+}

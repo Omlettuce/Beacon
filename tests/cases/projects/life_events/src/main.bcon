@@ -1,0 +1,23 @@
+# `on start` and `on stop`. Each runs once when the power starts or stops
+# applying, never twice in a row: a score of the power's says which ran
+# last. Beacon runs them again after `/reload` and when a player changes
+# dimension.
+power legs {
+    on start {
+        /summon minecraft:block_display ~ ~ ~ {Tags:["legs"]}
+    }
+    on stop {
+        /kill @e[type=minecraft:block_display,tag=legs]
+    }
+    on tick {
+        /particle minecraft:smoke ~ ~1 ~ 0.1 0.1 0.1 0 1
+    }
+}
+
+# With only `on start`, the other half is made too, so that it can run again.
+power tail {
+    name "Tail"
+    on start {
+        /say tail
+    }
+}

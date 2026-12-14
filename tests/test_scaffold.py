@@ -63,14 +63,12 @@ def test_the_settings_file_shows_how_to_name_the_commands_of_mods(tmp_path: Path
     create_project(root)
     config = root / "beacon.toml"
     text = config.read_text(encoding="utf-8")
-    line = '# mod_commands = ["power", "origin"]\n'
+    line = '# mod_commands = ["scale"]\n'
     assert line in text
-    (root / "src" / "main.bcon").write_bytes(
-        b"void grant() {\n    /power grant @s mypack:tail\n}\n"
-    )
+    (root / "src" / "main.bcon").write_bytes(b"void grow() {\n    /scale set pehkui:base 2 @s\n}\n")
     refused = build_project(root)
     assert refused.pack is None
-    assert "Minecraft 1.21.1 has no command `power`" in render_all(refused.diagnostics)
+    assert "Minecraft 1.21.1 has no command `scale`" in render_all(refused.diagnostics)
     config.write_bytes(text.replace(line, line.removeprefix("# ")).encode("utf-8"))
     built = build_project(root)
     assert built.pack is not None, render_all(built.diagnostics)

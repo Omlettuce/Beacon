@@ -1,0 +1,17 @@
+{
+  "type": "apoli:multiple",
+  "tick": {
+    "type": "apoli:action_over_time",
+    "interval": 1,
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function ec:_beacon/shadow/quiet/on-tick"
+    },
+    "condition": {
+      "type": "apoli:command",
+      "command": "function ec:_beacon/shadow/quiet/when-tick",
+      "comparison": "==",
+      "compare_to": 1
+    }
+  }
+}

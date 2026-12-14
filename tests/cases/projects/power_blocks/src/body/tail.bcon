@@ -1,0 +1,15 @@
+# A power in a file of a folder, hidden, with a sub-power over several lines.
+power tail {
+    hidden
+
+    json grip {
+        "type": "origins:climbing",
+        "allow_holding": false
+    }
+
+    on tick every 2 {
+        as @e[type=minecraft:block_display,tag=tail,distance=..3] {
+            /tp @s ~ ~ ~
+        }
+    }
+}

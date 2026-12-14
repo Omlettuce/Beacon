@@ -265,8 +265,9 @@ the pack loads. For those, look in the game's log, `logs/latest.log`, for
 the function it could not load.
 
 A command that a mod adds is not on Minecraft's list. Name it in
-`beacon.toml`, as in `mod_commands = ["power"]`, and the build lets it
-through.
+`beacon.toml`, as in `mod_commands = ["scale"]`, and the build lets it
+through. For the Origins mod, Beacon has a module that knows its commands
+and checks its powers: see [The Origins module](origins.md).
 
 ## In the editor
 

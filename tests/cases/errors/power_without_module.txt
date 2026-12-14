@@ -1,0 +1,4 @@
+src/main.bcon:2:7: error: a `power` block needs the Origins module
+    2 | power smoke {
+      |       ^^^^^
+  hint: Add the line `modules = ["origins"]` to `beacon.toml`.

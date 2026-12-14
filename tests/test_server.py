@@ -1117,6 +1117,131 @@ def test_completion_in_a_command_knows_the_commands_of_mods(editor: Editor) -> N
     assert offered(editor, "/power grant @s ") == []
 
 
+def test_completion_in_a_command_knows_the_commands_of_a_module(editor: Editor) -> None:
+    editor.open("beacon.toml", TOML + 'modules = ["origins"]\n')
+    (item,) = items(editor, "/pow")
+    assert (item["label"], item["detail"]) == ("power", "a command of the Origins mod")
+    assert offered(editor, "/res") == ["resource"]
+
+
+def test_a_power_is_checked_in_the_editor(editor: Editor) -> None:
+    text = 'json powers p { "type": "origins:cooldown" }\n'
+    editor.open("beacon.toml", TOML + 'modules = ["origins"]\n')
+    editor.open("src/main.bcon", text)
+    assert first_lines(editor.settle()[editor.uri("src/main.bcon")]) == [
+        "an `origins:cooldown` power needs `cooldown`"
+    ]
+
+
+POWER = """\
+power smoke {
+    name "Smoke"
+    on tick every 20 {
+        int puffs = 3
+        CURSOR
+    }
+}
+"""
+
+
+def test_hover_on_a_power_and_completion_inside_its_on_block(editor: Editor) -> None:
+    editor.open("beacon.toml", TOML + 'modules = ["origins"]\n')
+    assert "puffs" in offered(editor, "pu", source=POWER)
+    editor.change("src/main.bcon", POWER.replace("CURSOR", "/say ${puffs}"))
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+    assert shown(hover(editor, "src/main.bcon", "smoke")) == "```beacon\npower smoke\n```\nA power."
+
+
+ORIGIN = """\
+power smoke {
+    json eyes { "type": "origins:night_vision" }
+}
+
+origin fox {
+    powers smoke, smoke.eyes, origins:no_shield
+    choosable in extra
+}
+
+layer extra {
+    origins fox
+}
+"""
+
+
+def test_hover_on_an_origin_a_layer_and_the_names_in_their_lines(editor: Editor) -> None:
+    editor.open("beacon.toml", TOML + 'modules = ["origins"]\n')
+    editor.open("src/main.bcon", ORIGIN)
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+    assert shown(hover(editor, "src/main.bcon", "fox")) == "```beacon\norigin fox\n```\nAn origin."
+    assert shown(hover(editor, "src/main.bcon", "extra {")) == (
+        "```beacon\nlayer extra\n```\nA layer."
+    )
+    assert shown(hover(editor, "src/main.bcon", "smoke,")) == (
+        "```beacon\npower smoke\n```\nA power, declared on line 1."
+    )
+    assert shown(hover(editor, "src/main.bcon", "smoke.eyes")) == (
+        "```beacon\npower smoke.eyes\n```\nA sub-power, declared on line 1."
+    )
+    assert shown(hover(editor, "src/main.bcon", "extra\n")) == (
+        "```beacon\nlayer extra\n```\nA layer, declared on line 10."
+    )
+    assert shown(hover(editor, "src/main.bcon", "fox\n}")) == (
+        "```beacon\norigin fox\n```\nAn origin, declared on line 5."
+    )
+
+
+RESOURCES = """\
+resource mana 0..100 = 100 shown
+
+power smoke {
+    toggle lit   key secondary
+}
+
+origin fox {
+    powers mana, smoke
+}
+
+void cast() {
+    @s.mana -= 10
+    @s.lit = false
+}
+"""
+
+
+def test_hover_on_a_resource_and_a_toggle(editor: Editor) -> None:
+    editor.open("beacon.toml", TOML + 'modules = ["origins"]\n')
+    editor.open("src/main.bcon", RESOURCES)
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+    line = "```beacon\nresource mana 0..100 = 100 shown\n```\nA resource"
+    assert shown(hover(editor, "src/main.bcon", "mana 0")) == f"{line}."
+    assert shown(hover(editor, "src/main.bcon", "mana,")) == f"{line}, declared on line 1."
+    assert shown(hover(editor, "src/main.bcon", "@s.mana")) == f"{line}, declared on line 1."
+    # The line is shown with one space between its words.
+    assert shown(hover(editor, "src/main.bcon", "@s.lit")) == (
+        "```beacon\ntoggle lit key secondary\n```\nA toggle, declared on line 4."
+    )
+
+
+def test_hover_on_a_condition_of_a_when(editor: Editor) -> None:
+    editor.open("beacon.toml", TOML + 'modules = ["origins"]\n')
+    editor.open(
+        "src/main.bcon",
+        "int count = 0\n\npower smoke {\n"
+        "    on tick when (sneaking && health < 6 && count < 3) {\n        /say hi\n    }\n}\n",
+    )
+    assert editor.settle()[editor.uri("src/main.bcon")] == []
+    assert shown(hover(editor, "src/main.bcon", "sneaking")) == (
+        "```beacon\nsneaking\n```\nA condition of Origins."
+    )
+    assert shown(hover(editor, "src/main.bcon", "health")) == (
+        "```beacon\nhealth\n```\nA condition of Origins."
+    )
+    # A part that Origins cannot test is checked as Beacon code.
+    assert shown(hover(editor, "src/main.bcon", "count <")) == (
+        "```beacon\nint count\n```\nA variable, declared on line 1."
+    )
+
+
 def test_completion_in_a_command_is_for_the_version_the_project_names(
     editor: Editor, another_version: str
 ) -> None:

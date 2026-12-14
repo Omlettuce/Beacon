@@ -1,0 +1,103 @@
+src/main.bcon:1:21: error: a power needs a `type`
+    1 | json powers no_type { "name": "Nothing" }
+      |                     ^
+  hint: For example: `"type": "origins:action_over_time"`.
+
+src/main.bcon:3:34: error: `origins:action_over_tim` is not a type of power in Origins 1.13.0-pre.4
+    3 | json powers wrong_type { "type": "origins:action_over_tim", "interval": 20 }
+      |                                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Did you mean `origins:action_over_time`?
+
+src/main.bcon:7:15: error: `interval` must be a whole number
+    7 |   "interval": "twenty",
+      |               ^^^^^^^^
+  hint: Here it is text.
+
+src/main.bcon:8:13: error: `hidden` must be `true` or `false`
+    8 |   "hidden": "yes",
+      |             ^^^^^
+  hint: Here it is text.
+
+src/main.bcon:9:20: error: `entity_action` must be an entity action: a group of entries in `{ }` with a `type`
+    9 |   "entity_action": "say hi",
+      |                    ^^^^^^^^
+  hint: Here it is text.
+
+src/main.bcon:10:30: error: `origins:not_an_action` is not a type of entity action in Origins 1.13.0-pre.4
+   10 |   "rising_action": { "type": "origins:not_an_action" }
+      |                              ^^^^^^^^^^^^^^^^^^^^^^^
+  hint: The Origins documentation lists every type of entity action.
+
+src/main.bcon:14:11: error: an `origins:resource` power needs `max`
+   14 |   "type": "origins:resource",
+      |           ^^^^^^^^^^^^^^^^^^
+  hint: The game does not load the file without it.
+
+src/main.bcon:21:3: warning: Origins does not read `hud_rendr` in an `origins:cooldown` power
+   21 |   "hud_rendr": { "should_render": false }
+      |   ^^^^^^^^^^^
+  hint: Did you mean `hud_render`?
+
+src/main.bcon:26:3: error: `Bad Name` cannot be the name of a sub-power
+   26 |   "Bad Name": { "type": "origins:toggle" },
+      |   ^^^^^^^^^^
+  hint: Apoli makes the sub-power's name from it, so it may only hold `a-z`, `0-9`, `_`, `-`, `.` and `/`.
+
+src/main.bcon:27:11: error: the sub-power `flat` must be a group of entries in `{ }`
+   27 |   "flat": 3,
+      |           ^
+  hint: Every entry of a `multiple` power besides `name`, `description`, `hidden`, `condition` and `loading_priority` is a sub-power, with a `type` of its own.
+
+src/main.bcon:32:62: error: `inverted` must be `true` or `false`
+   32 |       "condition": { "type": "origins:sneaking", "inverted": "no" },
+      |                                                              ^^^^
+  hint: Here it is text.
+
+src/main.bcon:33:69: error: Minecraft 1.21.1 has no command `fly`
+   33 |       "if_action": { "type": "origins:execute_command", "command": "fly @s" }
+      |                                                                     ^^^
+  hint: If a mod adds this command, name it in beacon.toml: `mod_commands = ["fly"]`.
+
+src/main.bcon:43:65: error: the pack has no function called `obad:main/sprak`
+   43 |       { "type": "origins:execute_command", "command": "function obad:main/sprak" },
+      |                                                                 ^^^^^^^^^^^^^^^
+  hint: Did you mean `obad:main/spark`?
+
+src/main.bcon:44:65: error: the pack has no function called `obad:nowhere/at_all`
+   44 |       { "type": "origins:execute_command", "command": "function obad:nowhere/at_all" },
+      |                                                                 ^^^^^^^^^^^^^^^^^^^
+  hint: A function `<name>` in `src/<file>.bcon` is `obad:<file>/<name>`.
+
+src/main.bcon:45:56: error: the pack has no power called `obad:main/several_inne`
+   45 |       { "type": "origins:change_resource", "resource": "obad:main/several_inne", "change": 1 }
+      |                                                        ^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Did you mean `obad:main/several_inner`?
+
+src/main.bcon:51:33: error: the pack has no power called `obad:main/misspelt_extra`
+   51 |   "powers": ["obad:main/calls", "obad:main/misspelt_extra"],
+      |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Did you mean `obad:main/misspelt`?
+
+src/main.bcon:52:13: error: `impact` must be a number from 0 to 3, or `none`, `low`, `medium` or `high`
+   52 |   "impact": "huge",
+      |             ^^^^^^
+
+src/main.bcon:53:12: error: `order` must be a whole number
+   53 |   "order": "first",
+      |            ^^^^^^^
+  hint: Here it is text.
+
+src/main.bcon:54:3: warning: Origins does not read `colour` in an origin
+   54 |   "colour": "red"
+      |   ^^^^^^^^
+  hint: The fields it reads are `description`, `icon`, `impact`, `loading_priority`, `name`, `order`, `powers`, `unchoosable` and 1 more.
+
+src/main.bcon:58:15: error: the pack has no origin called `obad:main/fax`
+   58 |   "origins": ["obad:main/fax", { "condition": { "type": "origins:sneaking" }, "origins": "obad:main/fox" }]
+      |               ^^^^^^^^^^^^^^^
+  hint: Did you mean `obad:main/fox`?
+
+src/main.bcon:61:26: error: a layer needs `origins`
+   61 | json origin_layers empty { "name": "Empty" }
+      |                          ^
+  hint: The game does not load the file without it.

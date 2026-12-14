@@ -1,0 +1,115 @@
+# Origins 1.13.0-pre.4 for Fabric, with Apoli 2.12.0-pre.4 and Calio 1.14.0.
+#
+# Everything the Origins module knows about one build of Origins is in a file
+# like this, named after the build. To add a build, add a file; the module
+# takes the newest build that runs on the version a pack is built for, unless
+# `version` under `[origins]` in beacon.toml names one.
+#
+# Read from the jar of this build and from its source, which is MIT: commit
+# 6e4e9066f1 of github.com/apace100/origins-fabric and commit 943d344b56 of
+# github.com/apace100/apoli, both on the branch `1.21.x/dev`.
+
+version = "1.13.0-pre.4"
+apoli = "2.12.0-pre.4"
+
+# The Minecraft versions this build runs on.
+minecraft = ["1.21.1"]
+
+# The commands it adds: `power` and `resource` come from Apoli, `origin` from
+# Origins. Raw commands that start with one of these are not read.
+commands = ["origin", "power", "resource"]
+
+# A type written without a namespace is Apoli's: `multiple` is
+# `apoli:multiple`. One written `origins:...` that Origins does not have
+# itself is Apoli's too: `origins:multiple` is `apoli:multiple`, but
+# `origins:action_on_callback` is a type of Origins, with more fields.
+default_namespace = "apoli"
+namespace_aliases = { origins = "apoli" }
+
+# The folder under data/<namespace>/ of each kind of file. They are plural,
+# although Minecraft 1.21 made its own folders singular.
+[folders]
+power = "powers"
+origin = "origins"
+layer = "origin_layers"
+
+# What each `on` event of a `power` block builds: the type of its
+# sub-power, the field that takes the action, and the fields that `every`,
+# `cooldown` and `on key` fill in. An event between two entities says which
+# of them runs the block: `actor` or `target`. `on tick` without `every`
+# runs every tick, although Apoli's own default interval is 20.
+[events]
+tick = { type = "apoli:action_over_time", action = "entity_action", every = "interval" }
+gained = { type = "origins:action_on_callback", action = "entity_action_gained" }
+lost = { type = "origins:action_on_callback", action = "entity_action_lost" }
+added = { type = "origins:action_on_callback", action = "entity_action_added" }
+removed = { type = "origins:action_on_callback", action = "entity_action_removed" }
+respawned = { type = "origins:action_on_callback", action = "entity_action_respawned" }
+chosen = { type = "origins:action_on_callback", action = "entity_action_chosen" }
+key = { type = "apoli:action_on_key_press", action = "entity_action", key = "key", cooldown = "cooldown" }
+hurt = { type = "apoli:action_when_damage_taken", action = "entity_action", cooldown = "cooldown" }
+kill = { type = "apoli:self_action_on_kill", action = "entity_action", cooldown = "cooldown" }
+hit = { type = "apoli:action_on_hit", action = "bientity_action", runs_as = "actor", cooldown = "cooldown" }
+land = { type = "apoli:action_on_land", action = "entity_action" }
+wake = { type = "apoli:action_on_wake_up", action = "entity_action" }
+death = { type = "apoli:action_on_death", action = "bientity_action", runs_as = "target" }
+
+# The sub-powers that run the `on start` and the `on stop` of a power, and
+# the events above that each is made of, all of one type. `start` runs the
+# start, and the others the stop. Apoli runs each callback only while the
+# power is active, which these sub-powers always are.
+[life]
+start = ["gained", "added", "respawned"]
+stop = ["lost", "removed"]
+stop_death = ["death"]
+
+# The keys of `on key primary` and `on key secondary`.
+[keys]
+primary = "key.origins.primary_active"
+secondary = "key.origins.secondary_active"
+
+# The types a built power uses around Beacon's functions: the power that
+# holds the sub-powers, the action that runs a command, and the actions that
+# run a list of actions and an action on one of two entities. Then the power
+# of a `resource` line, and the conditions a `when` builds besides the ones
+# it names: every part, any part, a resource compared with a number, and a
+# command that gives back a number.
+[types]
+multiple = "apoli:multiple"
+resource = "apoli:resource"
+all_of = "apoli:all_of"
+any_of = "apoli:any_of"
+resource_condition = "apoli:resource"
+command_condition = "apoli:command"
+execute_command = "apoli:execute_command"
+and = "apoli:and"
+actor_action = "apoli:actor_action"
+target_action = "apoli:target_action"
+
+# The commands that give back how many of the entities a selector finds pass
+# a test of the module, `power @s smoke` and `origin @s fox in extra`, and
+# the layer of an `origin` test without `in`. `<targets>` is the selector.
+[tests]
+power = "power has <targets> <power>"
+origin = "origin has <targets> <layer> <origin>"
+layer = "origins:origin"
+
+# The commands that read and change a resource, `@s.mana`. `<target>` is one
+# entity, `<resource>` the full name of its power, and `<operation>` one of
+# `=`, `+=`, `-=`, `*=`, `/=` and `%=`, which puts `<score>` into the
+# resource. A value outside the resource's lowest and highest is brought to
+# the nearer of the two.
+[resources]
+get = "resource get <target> <resource>"
+set = "resource set <target> <resource> <value>"
+change = "resource change <target> <resource> <value>"
+operation = "resource operation <target> <resource> <operation> <score>"
+
+# The commits the build was made from, on the branch `1.21.x/dev` of each
+# repository under github.com/apace100, which has no tags.
+# `scripts/refresh_origins.py` reads the types of powers, actions and
+# conditions from them into `1.13.0-pre.4.types.json`.
+[source]
+origins = "6e4e9066f1"
+apoli = "943d344b56"
+calio = "da81b64314"

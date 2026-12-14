@@ -1,0 +1,24 @@
+src/main.bcon:3:14: error: `on start` has no `when`
+    3 |     on start when sneaking {
+      |              ^^^^
+  hint: It runs each time the power starts to apply. Test inside the block with `if (...) { ... }`.
+
+src/main.bcon:5:5: error: `legs` has `on start` twice
+    5 |     on start {
+      |     ^^^^^^^^
+  hint: A power has one `on start` block, on line 3. Put the code of both in it.
+
+src/main.bcon:7:13: error: `on stop` cannot have `every`
+    7 |     on stop every 20 {
+      |             ^^^^^
+  hint: `every` goes with `on tick`, and `cooldown` with `on key`, `on hurt`, `on kill` and `on hit`.
+
+src/main.bcon:13:9: error: an `origins` line cannot be in `on stop`
+   13 |         origins heal { "amount": 2 }
+      |         ^^^^^^^^^^^^
+  hint: Beacon runs that block itself too, after `/reload` and when a player changes dimension, where an action of Origins cannot run. Run the action from another event, such as `on gained`.
+
+src/main.bcon:21:10: error: `stop_death` is the name of the sub-power that `on start` builds
+   21 |     json stop_death { "type": "origins:night_vision" }
+      |          ^^^^^^^^^^
+  hint: Give this sub-power another name.

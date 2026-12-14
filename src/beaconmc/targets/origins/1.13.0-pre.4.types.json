@@ -1,0 +1,6718 @@
+{
+ "bientity_action": {
+  "path_aliases": {
+   "and": "sequence",
+   "chance": "random_chance"
+  },
+  "types": {
+   "apoli:actor_action": {
+    "fields": {
+     "action": {
+      "java": "EntityAction.DATA_TYPE",
+      "kind": "entity_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:add_to_entity_set": {
+    "fields": {
+     "set": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     },
+     "time_limit": {
+      "java": "SerializableDataTypes.POSITIVE_INT.optional()",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:add_velocity": {
+    "fields": {
+     "reference": {
+      "java": "SerializableDataType.enumValue(Reference.class)",
+      "kind": "any"
+     },
+     "set": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "velocity": {
+      "java": "ApoliDataTypes.VECTOR_3_FLOAT",
+      "kind": "any"
+     },
+     "x": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "y": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "z": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     }
+    }
+   },
+   "apoli:choice": {
+    "fields": {
+     "actions": {
+      "java": "SerializableDataType.weightedList(actionDataType)",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:damage": {
+    "fields": {
+     "amount": {
+      "java": "SerializableDataTypes.FLOAT.optional()",
+      "kind": "number"
+     },
+     "damage_type": {
+      "java": "SerializableDataTypes.DAMAGE_TYPE",
+      "kind": "any",
+      "required": true
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:delay": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "bientity_action",
+      "required": true
+     },
+     "ticks": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int",
+      "required": true
+     }
+    }
+   },
+   "apoli:if_else": {
+    "fields": {
+     "condition": {
+      "java": "conditionDataType",
+      "kind": "bientity_condition",
+      "required": true
+     },
+     "else_action": {
+      "java": "actionDataType.optional()",
+      "kind": "bientity_action"
+     },
+     "if_action": {
+      "java": "actionDataType",
+      "kind": "bientity_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:if_else_list": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "bientity_action",
+      "required": true
+     },
+     "actions": {
+      "java": "conditionedActionDataType.list()",
+      "kind": "list:any",
+      "required": true
+     },
+     "condition": {
+      "java": "conditionDataType",
+      "kind": "bientity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:invert": {
+    "fields": {
+     "action": {
+      "java": "BiEntityAction.DATA_TYPE",
+      "kind": "bientity_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:leash": {
+    "fields": {}
+   },
+   "apoli:mount": {
+    "fields": {}
+   },
+   "apoli:nothing": {
+    "fields": {}
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "bientity_action"
+     },
+     "chance": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "fail_action": {
+      "java": "actionDataType.optional()",
+      "kind": "bientity_action"
+     },
+     "success_action": {
+      "java": "actionDataType",
+      "kind": "bientity_action"
+     }
+    }
+   },
+   "apoli:remove_from_entity_set": {
+    "fields": {
+     "set": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   },
+   "apoli:sequence": {
+    "fields": {
+     "actions": {
+      "java": "actionDataType.list()",
+      "kind": "list:bientity_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:set_in_love": {
+    "fields": {}
+   },
+   "apoli:side": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "bientity_action",
+      "required": true
+     },
+     "side": {
+      "java": "SerializableDataType.enumValue(Side.class)",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:tame": {
+    "fields": {}
+   },
+   "apoli:target_action": {
+    "fields": {
+     "action": {
+      "java": "EntityAction.DATA_TYPE",
+      "kind": "entity_action",
+      "required": true
+     }
+    }
+   }
+  }
+ },
+ "bientity_condition": {
+  "path_aliases": {
+   "and": "all_of",
+   "chance": "random_chance",
+   "or": "any_of"
+  },
+  "types": {
+   "apoli:actor_condition": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:all_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:bientity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:any_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:bientity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:attack_target": {
+    "fields": {}
+   },
+   "apoli:attacker": {
+    "fields": {}
+   },
+   "apoli:both": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:can_see": {
+    "fields": {
+     "fluid_handling": {
+      "java": "SerializableDataTypes.FLUID_HANDLING",
+      "kind": "any"
+     },
+     "shape_type": {
+      "java": "SerializableDataTypes.SHAPE_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:constant": {
+    "fields": {
+     "value": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool",
+      "required": true
+     }
+    }
+   },
+   "apoli:distance": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:either": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:equal": {
+    "fields": {}
+   },
+   "apoli:in_entity_set": {
+    "fields": {
+     "set": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   },
+   "apoli:invert": {
+    "fields": {
+     "condition": {
+      "java": "BiEntityCondition.DATA_TYPE",
+      "kind": "bientity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:owner": {
+    "fields": {}
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "chance": {
+      "java": "SerializableDataType.boundNumber(SerializableDataTypes.FLOAT,0F,1F)",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:relative_rotation": {
+    "fields": {
+     "actor_rotation": {
+      "java": "SerializableDataType.enumValue(RotationType.class)",
+      "kind": "any"
+     },
+     "axes": {
+      "java": "SerializableDataTypes.AXIS_SET",
+      "kind": "any"
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     },
+     "target_rotation": {
+      "java": "SerializableDataType.enumValue(RotationType.class)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:riding": {
+    "fields": {}
+   },
+   "apoli:riding_recursive": {
+    "fields": {}
+   },
+   "apoli:riding_root": {
+    "fields": {}
+   },
+   "apoli:target_condition": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:undirected": {
+    "fields": {
+     "condition": {
+      "java": "BiEntityCondition.DATA_TYPE",
+      "kind": "bientity_condition",
+      "required": true
+     }
+    }
+   }
+  }
+ },
+ "biome_condition": {
+  "path_aliases": {
+   "and": "all_of",
+   "chance": "random_chance",
+   "or": "any_of"
+  },
+  "types": {
+   "apoli:all_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:biome_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:any_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:biome_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:constant": {
+    "fields": {
+     "value": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool",
+      "required": true
+     }
+    }
+   },
+   "apoli:high_humidity": {
+    "fields": {}
+   },
+   "apoli:in_tag": {
+    "fields": {
+     "tag": {
+      "java": "SerializableDataTypes.BIOME_TAG",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:precipitation": {
+    "fields": {
+     "precipitation": {
+      "java": "SerializableDataType.enumValue(Biome.Precipitation.class)",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "chance": {
+      "java": "SerializableDataType.boundNumber(SerializableDataTypes.FLOAT,0F,1F)",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:temperature": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   }
+  }
+ },
+ "block_action": {
+  "path_aliases": {
+   "and": "sequence",
+   "chance": "random_chance"
+  },
+  "types": {
+   "apoli:add_block": {
+    "fields": {
+     "block": {
+      "java": "SerializableDataTypes.BLOCK_STATE",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:area_of_effect": {
+    "fields": {
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE",
+      "kind": "block_action",
+      "required": true
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "radius": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     },
+     "shape": {
+      "java": "SerializableDataType.enumValue(Shape.class)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:bonemeal": {
+    "fields": {
+     "effects": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "show_effects": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:choice": {
+    "fields": {
+     "actions": {
+      "java": "SerializableDataType.weightedList(actionDataType)",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:delay": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "block_action",
+      "required": true
+     },
+     "ticks": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int",
+      "required": true
+     }
+    }
+   },
+   "apoli:execute_command": {
+    "fields": {
+     "command": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string",
+      "required": true
+     }
+    }
+   },
+   "apoli:explode": {
+    "fields": {
+     "create_fire": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "destructible": {
+      "java": "BlockCondition.DATA_TYPE",
+      "kind": "block_condition"
+     },
+     "destruction_type": {
+      "java": "SerializableDataTypes.DESTRUCTION_TYPE",
+      "kind": "any"
+     },
+     "indestructible": {
+      "java": "BlockCondition.DATA_TYPE",
+      "kind": "block_condition"
+     },
+     "indestructible_resistance": {
+      "java": "SerializableDataTypes.NON_NEGATIVE_FLOAT",
+      "kind": "number"
+     },
+     "power": {
+      "java": "SerializableDataTypes.NON_NEGATIVE_FLOAT",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:if_else": {
+    "fields": {
+     "condition": {
+      "java": "conditionDataType",
+      "kind": "block_condition",
+      "required": true
+     },
+     "else_action": {
+      "java": "actionDataType.optional()",
+      "kind": "block_action"
+     },
+     "if_action": {
+      "java": "actionDataType",
+      "kind": "block_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:if_else_list": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "block_action",
+      "required": true
+     },
+     "actions": {
+      "java": "conditionedActionDataType.list()",
+      "kind": "list:any",
+      "required": true
+     },
+     "condition": {
+      "java": "conditionDataType",
+      "kind": "block_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:modify_block_state": {
+    "fields": {
+     "change": {
+      "java": "SerializableDataTypes.INT.optional()",
+      "kind": "int"
+     },
+     "cycle": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "enum": {
+      "java": "SerializableDataTypes.STRING.optional()",
+      "kind": "string"
+     },
+     "operation": {
+      "java": "ApoliDataTypes.RESOURCE_OPERATION",
+      "kind": "any"
+     },
+     "property": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string",
+      "required": true
+     },
+     "value": {
+      "java": "SerializableDataTypes.BOOLEAN.optional()",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:nothing": {
+    "fields": {}
+   },
+   "apoli:offset": {
+    "fields": {
+     "action": {
+      "java": "BlockAction.DATA_TYPE",
+      "kind": "block_action"
+     },
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE",
+      "kind": "block_action"
+     },
+     "offset": {
+      "java": "ApoliDataTypes.VECTOR_3_INT",
+      "kind": "any"
+     },
+     "x": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "y": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "z": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "block_action"
+     },
+     "chance": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "fail_action": {
+      "java": "actionDataType.optional()",
+      "kind": "block_action"
+     },
+     "success_action": {
+      "java": "actionDataType",
+      "kind": "block_action"
+     }
+    }
+   },
+   "apoli:sequence": {
+    "fields": {
+     "actions": {
+      "java": "actionDataType.list()",
+      "kind": "list:block_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:set_block": {
+    "fields": {
+     "block": {
+      "java": "SerializableDataTypes.BLOCK_STATE",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:side": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "block_action",
+      "required": true
+     },
+     "side": {
+      "java": "SerializableDataType.enumValue(Side.class)",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:spawn_entity": {
+    "fields": {
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_type": {
+      "java": "SerializableDataTypes.ENTITY_TYPE",
+      "kind": "any",
+      "required": true
+     },
+     "tag": {
+      "java": "SerializableDataTypes.NBT_COMPOUND",
+      "kind": "any"
+     }
+    }
+   }
+  }
+ },
+ "block_condition": {
+  "path_aliases": {
+   "and": "all_of",
+   "chance": "random_chance",
+   "or": "any_of"
+  },
+  "types": {
+   "apoli:adjacent": {
+    "fields": {
+     "adjacent_condition": {
+      "java": "BlockCondition.DATA_TYPE",
+      "kind": "block_condition",
+      "required": true
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:all_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:block_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:any_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:block_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:attachable": {
+    "fields": {}
+   },
+   "apoli:blast_resistance": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:block": {
+    "fields": {
+     "block": {
+      "java": "SerializableDataTypes.BLOCK",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:block_entity": {
+    "fields": {}
+   },
+   "apoli:block_state": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     },
+     "enum": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string"
+     },
+     "property": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string",
+      "required": true
+     },
+     "value": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:command": {
+    "fields": {
+     "command": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string",
+      "required": true
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:constant": {
+    "fields": {
+     "value": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool",
+      "required": true
+     }
+    }
+   },
+   "apoli:distance_from_coordinates": {
+    "fields": {
+     "check_modified_spawn": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     },
+     "ignore_x": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "ignore_y": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "ignore_z": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "offset": {
+      "java": "SerializableDataTypes.VECTOR",
+      "kind": "any"
+     },
+     "reference": {
+      "java": "SerializableDataType.enumValue(Reference.class)",
+      "kind": "any"
+     },
+     "result_on_wrong_dimension": {
+      "java": "SerializableDataTypes.BOOLEAN.optional()",
+      "kind": "bool"
+     },
+     "round_to_digit": {
+      "java": "SerializableDataTypes.INT.optional()",
+      "kind": "int"
+     },
+     "scale_distance_to_dimension": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "scale_reference_to_dimension": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "shape": {
+      "java": "SerializableDataType.enumValue(Shape.class)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:exposed_to_sky": {
+    "fields": {}
+   },
+   "apoli:fluid": {
+    "fields": {
+     "fluid_condition": {
+      "java": "FluidCondition.DATA_TYPE",
+      "kind": "fluid_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:hardness": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:height": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:in_tag": {
+    "fields": {
+     "tag": {
+      "java": "SerializableDataTypes.BLOCK_TAG",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:light_blocking": {
+    "fields": {}
+   },
+   "apoli:light_level": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     },
+     "light_type": {
+      "java": "SerializableDataType.enumValue(LightType.class).optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:movement_blocking": {
+    "fields": {}
+   },
+   "apoli:nbt": {
+    "fields": {
+     "nbt": {
+      "java": "SerializableDataTypes.NBT_COMPOUND",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:offset": {
+    "fields": {
+     "condition": {
+      "java": "BlockCondition.DATA_TYPE",
+      "kind": "block_condition",
+      "required": true
+     },
+     "offset": {
+      "java": "ApoliDataTypes.VECTOR_3_INT",
+      "kind": "any"
+     },
+     "x": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "y": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "z": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "chance": {
+      "java": "SerializableDataType.boundNumber(SerializableDataTypes.FLOAT,0F,1F)",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:replaceable": {
+    "fields": {}
+   },
+   "apoli:slipperiness": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:water_loggable": {
+    "fields": {}
+   }
+  }
+ },
+ "damage_condition": {
+  "path_aliases": {
+   "and": "all_of",
+   "chance": "random_chance",
+   "or": "any_of"
+  },
+  "types": {
+   "apoli:all_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:damage_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:amount": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:any_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:damage_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:attacker": {
+    "fields": {
+     "entity_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:bypasses_armor": {
+    "fields": {}
+   },
+   "apoli:constant": {
+    "fields": {
+     "value": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool",
+      "required": true
+     }
+    }
+   },
+   "apoli:explosive": {
+    "fields": {}
+   },
+   "apoli:fire": {
+    "fields": {}
+   },
+   "apoli:from_falling": {
+    "fields": {}
+   },
+   "apoli:in_tag": {
+    "fields": {
+     "tag": {
+      "java": "SerializableDataType.tagKey(RegistryKeys.DAMAGE_TYPE)",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:name": {
+    "fields": {
+     "name": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string",
+      "required": true
+     }
+    }
+   },
+   "apoli:out_of_world": {
+    "fields": {}
+   },
+   "apoli:projectile": {
+    "fields": {
+     "projectile": {
+      "java": "SerializableDataTypes.ENTITY_TYPE.optional()",
+      "kind": "any"
+     },
+     "projectile_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "chance": {
+      "java": "SerializableDataType.boundNumber(SerializableDataTypes.FLOAT,0F,1F)",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:type": {
+    "fields": {
+     "damage_type": {
+      "java": "SerializableDataTypes.DAMAGE_TYPE",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:unblockable": {
+    "fields": {}
+   }
+  }
+ },
+ "entity_action": {
+  "path_aliases": {
+   "and": "sequence",
+   "chance": "random_chance"
+  },
+  "types": {
+   "apoli:action_on_entity_set": {
+    "fields": {
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE",
+      "kind": "bientity_action",
+      "required": true
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "limit": {
+      "java": "SerializableDataTypes.POSITIVE_INT.optional()",
+      "kind": "int"
+     },
+     "reverse": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "set": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   },
+   "apoli:add_velocity": {
+    "fields": {
+     "set": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "space": {
+      "java": "ApoliDataTypes.SPACE",
+      "kind": "any"
+     },
+     "velocity": {
+      "java": "ApoliDataTypes.VECTOR_3_FLOAT",
+      "kind": "any"
+     },
+     "x": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "y": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "z": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     }
+    }
+   },
+   "apoli:add_xp": {
+    "fields": {
+     "levels": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "points": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:apply_effect": {
+    "fields": {
+     "effect": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_INSTANCE",
+      "kind": "any"
+     },
+     "effects": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_INSTANCES",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:area_of_effect": {
+    "fields": {
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE",
+      "kind": "bientity_action",
+      "required": true
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "include_actor": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "radius": {
+      "java": "SerializableDataTypes.POSITIVE_DOUBLE",
+      "kind": "number"
+     },
+     "shape": {
+      "java": "SerializableDataType.enumValue(Shape.class)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:block_action_at": {
+    "fields": {
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE",
+      "kind": "block_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:change_resource": {
+    "fields": {
+     "change": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "operation": {
+      "java": "ApoliDataTypes.RESOURCE_OPERATION",
+      "kind": "any"
+     },
+     "resource": {
+      "java": "ApoliDataTypes.RESOURCE_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   },
+   "apoli:choice": {
+    "fields": {
+     "actions": {
+      "java": "SerializableDataType.weightedList(actionDataType)",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:clear_effect": {
+    "fields": {
+     "effect": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_ENTRY",
+      "kind": "any"
+     },
+     "effects": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_ENTRIES",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:crafting_table": {
+    "fields": {}
+   },
+   "apoli:damage": {
+    "fields": {
+     "amount": {
+      "java": "SerializableDataTypes.FLOAT.optional()",
+      "kind": "number"
+     },
+     "damage_type": {
+      "java": "SerializableDataTypes.DAMAGE_TYPE",
+      "kind": "any",
+      "required": true
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:delay": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "entity_action",
+      "required": true
+     },
+     "ticks": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int",
+      "required": true
+     }
+    }
+   },
+   "apoli:dismount": {
+    "fields": {}
+   },
+   "apoli:drop_inventory": {
+    "fields": {
+     "amount": {
+      "java": "SerializableDataTypes.POSITIVE_INT.optional()",
+      "kind": "int"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "inventory_type": {
+      "java": "ApoliDataTypes.INVENTORY_TYPE",
+      "kind": "any"
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE.optional()",
+      "kind": "power"
+     },
+     "retain_ownership": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "slot": {
+      "java": "ApoliDataTypes.SLOT_RANGE",
+      "kind": "any"
+     },
+     "slots": {
+      "java": "ApoliDataTypes.SLOT_RANGES",
+      "kind": "any"
+     },
+     "throw_randomly": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:emit_game_event": {
+    "fields": {
+     "event": {
+      "java": "SerializableDataTypes.GAME_EVENT_ENTRY",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:ender_chest": {
+    "fields": {}
+   },
+   "apoli:equipped_item_action": {
+    "fields": {
+     "equipment_slot": {
+      "java": "SerializableDataTypes.ATTRIBUTE_MODIFIER_SLOT",
+      "kind": "any",
+      "required": true
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE",
+      "kind": "item_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:execute_command": {
+    "fields": {
+     "command": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string",
+      "required": true
+     }
+    }
+   },
+   "apoli:exhaust": {
+    "fields": {
+     "amount": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:explode": {
+    "fields": {
+     "create_fire": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "damage_self": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "destructible": {
+      "java": "BlockCondition.DATA_TYPE",
+      "kind": "block_condition"
+     },
+     "destruction_type": {
+      "java": "SerializableDataTypes.DESTRUCTION_TYPE",
+      "kind": "any"
+     },
+     "indestructible": {
+      "java": "BlockCondition.DATA_TYPE",
+      "kind": "block_condition"
+     },
+     "indestructible_resistance": {
+      "java": "SerializableDataTypes.NON_NEGATIVE_FLOAT",
+      "kind": "number"
+     },
+     "power": {
+      "java": "SerializableDataTypes.NON_NEGATIVE_FLOAT",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:extinguish": {
+    "fields": {}
+   },
+   "apoli:feed": {
+    "fields": {
+     "nutrition": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "saturation": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:fire_projectile": {
+    "fields": {
+     "count": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "divergence": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "entity_type": {
+      "java": "SerializableDataTypes.ENTITY_TYPE",
+      "kind": "any",
+      "required": true
+     },
+     "projectile_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "speed": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "tag": {
+      "java": "SerializableDataTypes.NBT_COMPOUND",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:gain_air": {
+    "fields": {
+     "value": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     }
+    }
+   },
+   "apoli:give": {
+    "fields": {
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "preferred_slot": {
+      "java": "SerializableDataTypes.ATTRIBUTE_MODIFIER_SLOT.optional()",
+      "kind": "any"
+     },
+     "stack": {
+      "java": "SerializableDataTypes.ITEM_STACK",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:grant_advancement": {
+    "fields": {
+     "advancement": {
+      "java": "SerializableDataTypes.IDENTIFIER",
+      "kind": "id",
+      "required": true
+     },
+     "criteria": {
+      "java": "SerializableDataTypes.STRINGS",
+      "kind": "list:string"
+     },
+     "criterion": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string"
+     },
+     "selection": {
+      "java": "ApoliDataTypes.ADVANCEMENT_SELECTION",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:grant_power": {
+    "fields": {
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     },
+     "source": {
+      "java": "SerializableDataTypes.IDENTIFIER",
+      "kind": "id",
+      "required": true
+     }
+    }
+   },
+   "apoli:heal": {
+    "fields": {
+     "amount": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:if_else": {
+    "fields": {
+     "condition": {
+      "java": "conditionDataType",
+      "kind": "entity_condition",
+      "required": true
+     },
+     "else_action": {
+      "java": "actionDataType.optional()",
+      "kind": "entity_action"
+     },
+     "if_action": {
+      "java": "actionDataType",
+      "kind": "entity_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:if_else_list": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "entity_action",
+      "required": true
+     },
+     "actions": {
+      "java": "conditionedActionDataType.list()",
+      "kind": "list:any",
+      "required": true
+     },
+     "condition": {
+      "java": "conditionDataType",
+      "kind": "entity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:modify_death_ticks": {
+    "fields": {
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:modify_inventory": {
+    "fields": {
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "inventory_type": {
+      "java": "ApoliDataTypes.INVENTORY_TYPE",
+      "kind": "any"
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE",
+      "kind": "item_action",
+      "required": true
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "limit": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     },
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE.optional()",
+      "kind": "power"
+     },
+     "process_mode": {
+      "java": "ApoliDataTypes.PROCESS_MODE",
+      "kind": "any"
+     },
+     "slot": {
+      "java": "ApoliDataTypes.SLOT_RANGE",
+      "kind": "any"
+     },
+     "slots": {
+      "java": "ApoliDataTypes.SLOT_RANGES",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_resource": {
+    "fields": {
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any",
+      "required": true
+     },
+     "resource": {
+      "java": "ApoliDataTypes.RESOURCE_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   },
+   "apoli:modify_stat": {
+    "fields": {
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any",
+      "required": true
+     },
+     "stat": {
+      "java": "SerializableDataTypes.STAT",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:nothing": {
+    "fields": {}
+   },
+   "apoli:passenger_action": {
+    "fields": {
+     "action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "recursive": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:play_sound": {
+    "fields": {
+     "category": {
+      "java": "SerializableDataType.enumValue(SoundCategory.class).optional()",
+      "kind": "any"
+     },
+     "pitch": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "sound": {
+      "java": "SerializableDataTypes.SOUND_EVENT",
+      "kind": "any",
+      "required": true
+     },
+     "volume": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     }
+    }
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "entity_action"
+     },
+     "chance": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "fail_action": {
+      "java": "actionDataType.optional()",
+      "kind": "entity_action"
+     },
+     "success_action": {
+      "java": "actionDataType",
+      "kind": "entity_action"
+     }
+    }
+   },
+   "apoli:random_teleport": {
+    "fields": {
+     "area_height": {
+      "java": "SerializableDataTypes.POSITIVE_DOUBLE",
+      "kind": "number"
+     },
+     "area_width": {
+      "java": "SerializableDataTypes.POSITIVE_DOUBLE",
+      "kind": "number"
+     },
+     "attempts": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     },
+     "fail_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "heightmap": {
+      "java": "SerializableDataType.enumValue(Heightmap.Type.class).optional()",
+      "kind": "any"
+     },
+     "landing_block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "landing_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "landing_offset": {
+      "java": "SerializableDataTypes.VECTOR",
+      "kind": "any"
+     },
+     "loaded_chunks_only": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "success_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     }
+    }
+   },
+   "apoli:raycast": {
+    "fields": {
+     "before_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "block": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "block_distance": {
+      "java": "SerializableDataTypes.POSITIVE_DOUBLE.optional()",
+      "kind": "number"
+     },
+     "command_along_ray": {
+      "java": "SerializableDataTypes.STRING.optional()",
+      "kind": "string"
+     },
+     "command_along_ray_only_on_hit": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "command_at_hit": {
+      "java": "SerializableDataTypes.STRING.optional()",
+      "kind": "string"
+     },
+     "command_hit_offset": {
+      "java": "SerializableDataTypes.DOUBLE.optional()",
+      "kind": "number"
+     },
+     "command_step": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     },
+     "direction": {
+      "java": "SerializableDataTypes.VECTOR.optional()",
+      "kind": "any"
+     },
+     "distance": {
+      "java": "SerializableDataTypes.POSITIVE_DOUBLE.optional()",
+      "kind": "number"
+     },
+     "entity": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "entity_distance": {
+      "java": "SerializableDataTypes.POSITIVE_DOUBLE.optional()",
+      "kind": "number"
+     },
+     "fluid_handling": {
+      "java": "SerializableDataTypes.FLUID_HANDLING",
+      "kind": "any"
+     },
+     "hit_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "miss_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "shape_type": {
+      "java": "SerializableDataTypes.SHAPE_TYPE",
+      "kind": "any"
+     },
+     "space": {
+      "java": "ApoliDataTypes.SPACE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:remove_power": {
+    "fields": {
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   },
+   "apoli:replace_inventory": {
+    "fields": {
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "inventory_type": {
+      "java": "ApoliDataTypes.INVENTORY_TYPE",
+      "kind": "any"
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "merge_nbt": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE.optional()",
+      "kind": "power"
+     },
+     "slot": {
+      "java": "ApoliDataTypes.SLOT_RANGE",
+      "kind": "any"
+     },
+     "slots": {
+      "java": "ApoliDataTypes.SLOT_RANGES",
+      "kind": "any"
+     },
+     "stack": {
+      "java": "SerializableDataTypes.ITEM_STACK",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:revoke_advancement": {
+    "fields": {
+     "advancement": {
+      "java": "SerializableDataTypes.IDENTIFIER.optional()",
+      "kind": "id"
+     },
+     "criteria": {
+      "java": "SerializableDataTypes.STRINGS",
+      "kind": "list:string"
+     },
+     "criterion": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string"
+     },
+     "selection": {
+      "java": "ApoliDataTypes.ADVANCEMENT_SELECTION",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:revoke_all_powers": {
+    "fields": {
+     "source": {
+      "java": "SerializableDataTypes.IDENTIFIER",
+      "kind": "id",
+      "required": true
+     }
+    }
+   },
+   "apoli:revoke_power": {
+    "fields": {
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     },
+     "source": {
+      "java": "SerializableDataTypes.IDENTIFIER",
+      "kind": "id",
+      "required": true
+     }
+    }
+   },
+   "apoli:riding_action": {
+    "fields": {
+     "action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "recursive": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:selector_action": {
+    "fields": {
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE",
+      "kind": "bientity_action",
+      "required": true
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "selector": {
+      "java": "ApoliDataTypes.ENTITIES_SELECTOR",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:sequence": {
+    "fields": {
+     "actions": {
+      "java": "actionDataType.list()",
+      "kind": "list:entity_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:set_fall_distance": {
+    "fields": {
+     "fall_distance": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:set_on_fire": {
+    "fields": {
+     "duration": {
+      "java": "SerializableDataTypes.POSITIVE_FLOAT",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:set_resource": {
+    "fields": {
+     "resource": {
+      "java": "ApoliDataTypes.RESOURCE_REFERENCE",
+      "kind": "power",
+      "required": true
+     },
+     "value": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     }
+    }
+   },
+   "apoli:show_toast": {
+    "fields": {}
+   },
+   "apoli:side": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "entity_action",
+      "required": true
+     },
+     "side": {
+      "java": "SerializableDataType.enumValue(Side.class)",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:spawn_effect_cloud": {
+    "fields": {
+     "duration": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "duration_on_use": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "effect_component": {
+      "java": "SerializableDataTypes.POTION_CONTENTS_COMPONENT",
+      "kind": "any"
+     },
+     "radius": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "radius_on_use": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "wait_time": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:spawn_entity": {
+    "fields": {
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_type": {
+      "java": "SerializableDataTypes.ENTITY_TYPE",
+      "kind": "any",
+      "required": true
+     },
+     "tag": {
+      "java": "SerializableDataTypes.NBT_COMPOUND",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:spawn_particles": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "count": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "force": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "offset": {
+      "java": "SerializableDataTypes.VECTOR",
+      "kind": "any"
+     },
+     "offset_x": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     },
+     "offset_y": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     },
+     "offset_z": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     },
+     "particle": {
+      "java": "SerializableDataTypes.PARTICLE_EFFECT_OR_TYPE",
+      "kind": "any",
+      "required": true
+     },
+     "speed": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "spread": {
+      "java": "SerializableDataTypes.VECTOR",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:swing_hand": {
+    "fields": {
+     "hand": {
+      "java": "SerializableDataTypes.HAND",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:toggle": {
+    "fields": {
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   },
+   "apoli:trigger_cooldown": {
+    "fields": {
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   }
+  }
+ },
+ "entity_condition": {
+  "path_aliases": {
+   "and": "all_of",
+   "chance": "random_chance",
+   "or": "any_of"
+  },
+  "types": {
+   "apoli:ability": {
+    "fields": {
+     "ability": {
+      "java": "ApoliDataTypes.PLAYER_ABILITY",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:advancement": {
+    "fields": {
+     "advancement": {
+      "java": "SerializableDataTypes.IDENTIFIER",
+      "kind": "id",
+      "required": true
+     }
+    }
+   },
+   "apoli:air": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:all_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:entity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:any_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:entity_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:attribute": {
+    "fields": {
+     "attribute": {
+      "java": "SerializableDataTypes.ATTRIBUTE_ENTRY",
+      "kind": "any",
+      "required": true
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:biome": {
+    "fields": {
+     "biome": {
+      "java": "SerializableDataType.registryKey(RegistryKeys.BIOME).optional()",
+      "kind": "any"
+     },
+     "biomes": {
+      "java": "SerializableDataType.registryKey(RegistryKeys.BIOME).list().optional()",
+      "kind": "list:any"
+     },
+     "condition": {
+      "java": "BiomeCondition.DATA_TYPE.optional()",
+      "kind": "biome_condition"
+     }
+    }
+   },
+   "apoli:block_collision": {
+    "fields": {
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "offset": {
+      "java": "SerializableDataTypes.VECTOR",
+      "kind": "any"
+     },
+     "offset_x": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     },
+     "offset_y": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     },
+     "offset_z": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     }
+    }
+   },
+   "apoli:block_in_radius": {
+    "fields": {
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE",
+      "kind": "block_condition",
+      "required": true
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     },
+     "radius": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "shape": {
+      "java": "SerializableDataType.enumValue(Shape.class)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:brightness": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:climbing": {
+    "fields": {}
+   },
+   "apoli:collided_horizontally": {
+    "fields": {}
+   },
+   "apoli:command": {
+    "fields": {
+     "command": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string",
+      "required": true
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:constant": {
+    "fields": {
+     "value": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool",
+      "required": true
+     }
+    }
+   },
+   "apoli:creative_flying": {
+    "fields": {}
+   },
+   "apoli:daytime": {
+    "fields": {}
+   },
+   "apoli:dimension": {
+    "fields": {
+     "dimension": {
+      "java": "SerializableDataTypes.DIMENSION",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:distance_from_coordinates": {
+    "fields": {
+     "check_modified_spawn": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     },
+     "ignore_x": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "ignore_y": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "ignore_z": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "offset": {
+      "java": "SerializableDataTypes.VECTOR",
+      "kind": "any"
+     },
+     "reference": {
+      "java": "SerializableDataType.enumValue(Reference.class)",
+      "kind": "any"
+     },
+     "result_on_wrong_dimension": {
+      "java": "SerializableDataTypes.BOOLEAN.optional()",
+      "kind": "bool"
+     },
+     "round_to_digit": {
+      "java": "SerializableDataTypes.INT.optional()",
+      "kind": "int"
+     },
+     "scale_distance_to_dimension": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "scale_reference_to_dimension": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "shape": {
+      "java": "SerializableDataType.enumValue(Shape.class)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:elytra_flight_possible": {
+    "fields": {
+     "check_ability": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "check_state": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:enchantment": {
+    "fields": {
+     "calculation": {
+      "java": "SerializableDataType.enumValue(Calculation.class)",
+      "kind": "any"
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     },
+     "enchantment": {
+      "java": "SerializableDataTypes.ENCHANTMENT",
+      "kind": "any",
+      "required": true
+     },
+     "use_modifications": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:entity_in_radius": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE",
+      "kind": "bientity_condition",
+      "required": true
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     },
+     "radius": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number",
+      "required": true
+     },
+     "shape": {
+      "java": "SerializableDataType.enumValue(Shape.class)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:entity_set_size": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     },
+     "set": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   },
+   "apoli:entity_type": {
+    "fields": {
+     "entity_type": {
+      "java": "SerializableDataTypes.ENTITY_TYPE",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:equipped_item": {
+    "fields": {
+     "equipment_slot": {
+      "java": "SerializableDataTypes.ATTRIBUTE_MODIFIER_SLOT",
+      "kind": "any",
+      "required": true
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE",
+      "kind": "item_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:exists": {
+    "fields": {}
+   },
+   "apoli:exposed_to_sky": {
+    "fields": {}
+   },
+   "apoli:exposed_to_sun": {
+    "fields": {}
+   },
+   "apoli:fall_distance": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:fall_flying": {
+    "fields": {}
+   },
+   "apoli:fluid_height": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     },
+     "fluid": {
+      "java": "SerializableDataTypes.FLUID_TAG",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:food_level": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:gamemode": {
+    "fields": {
+     "gamemode": {
+      "java": "ApoliDataTypes.GAME_MODE",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:glowing": {
+    "fields": {}
+   },
+   "apoli:has_command_tag": {
+    "fields": {
+     "command_tag": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string"
+     },
+     "command_tags": {
+      "java": "SerializableDataTypes.STRINGS",
+      "kind": "list:string"
+     }
+    }
+   },
+   "apoli:health": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:in_block": {
+    "fields": {
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE",
+      "kind": "block_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:in_block_anywhere": {
+    "fields": {
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE",
+      "kind": "block_condition",
+      "required": true
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:in_rain": {
+    "fields": {}
+   },
+   "apoli:in_snow": {
+    "fields": {}
+   },
+   "apoli:in_tag": {
+    "fields": {
+     "tag": {
+      "java": "SerializableDataTypes.ENTITY_TAG",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:in_thunderstorm": {
+    "fields": {}
+   },
+   "apoli:inventory": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     },
+     "inventory_types": {
+      "java": "ApoliDataTypes.INVENTORY_TYPE_SET",
+      "kind": "any"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE.optional()",
+      "kind": "power"
+     },
+     "process_mode": {
+      "java": "ApoliDataTypes.PROCESS_MODE",
+      "kind": "any"
+     },
+     "slot": {
+      "java": "ApoliDataTypes.SLOT_RANGE",
+      "kind": "any"
+     },
+     "slots": {
+      "java": "ApoliDataTypes.SLOT_RANGES",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:invisible": {
+    "fields": {}
+   },
+   "apoli:living": {
+    "fields": {}
+   },
+   "apoli:moving": {
+    "fields": {
+     "horizontally": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "vertically": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:nbt": {
+    "fields": {
+     "nbt": {
+      "java": "SerializableDataTypes.NBT_COMPOUND",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:on_block": {
+    "fields": {
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     }
+    }
+   },
+   "apoli:on_fire": {
+    "fields": {}
+   },
+   "apoli:passenger": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:passenger_recursive": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:power": {
+    "fields": {
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     },
+     "source": {
+      "java": "SerializableDataTypes.IDENTIFIER.optional()",
+      "kind": "id"
+     }
+    }
+   },
+   "apoli:power_active": {
+    "fields": {
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   },
+   "apoli:power_type": {
+    "fields": {
+     "power_type": {
+      "java": "PowerTypes.DATA_TYPE",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:predicate": {
+    "fields": {
+     "predicate": {
+      "java": "SerializableDataTypes.PREDICATE",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "chance": {
+      "java": "SerializableDataType.boundNumber(SerializableDataTypes.FLOAT,0F,1F)",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:raycast": {
+    "fields": {
+     "block": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "block_distance": {
+      "java": "SerializableDataTypes.POSITIVE_DOUBLE.optional()",
+      "kind": "number"
+     },
+     "direction": {
+      "java": "SerializableDataTypes.VECTOR.optional()",
+      "kind": "any"
+     },
+     "distance": {
+      "java": "SerializableDataTypes.POSITIVE_DOUBLE.optional()",
+      "kind": "number"
+     },
+     "entity": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "entity_distance": {
+      "java": "SerializableDataTypes.POSITIVE_DOUBLE.optional()",
+      "kind": "number"
+     },
+     "fluid_handling": {
+      "java": "SerializableDataTypes.FLUID_HANDLING",
+      "kind": "any"
+     },
+     "hit_bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "match_bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "shape_type": {
+      "java": "SerializableDataTypes.SHAPE_TYPE",
+      "kind": "any"
+     },
+     "space": {
+      "java": "ApoliDataTypes.SPACE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:relative_health": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataType.boundNumber(SerializableDataTypes.FLOAT,0F,1F)",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:resource": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     },
+     "resource": {
+      "java": "ApoliDataTypes.RESOURCE_REFERENCE",
+      "kind": "power",
+      "required": true
+     }
+    }
+   },
+   "apoli:riding": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     }
+    }
+   },
+   "apoli:riding_recursive": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:riding_root": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     }
+    }
+   },
+   "apoli:saturation_level": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:scoreboard": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     },
+     "name": {
+      "java": "SerializableDataTypes.STRING.optional()",
+      "kind": "string"
+     },
+     "objective": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string",
+      "required": true
+     }
+    }
+   },
+   "apoli:sneaking": {
+    "fields": {}
+   },
+   "apoli:sprinting": {
+    "fields": {}
+   },
+   "apoli:status_effect": {
+    "fields": {
+     "effect": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_ENTRY",
+      "kind": "any",
+      "required": true
+     },
+     "max_amplifier": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "max_duration": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "min_amplifier": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "min_duration": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:submerged_in": {
+    "fields": {
+     "fluid": {
+      "java": "SerializableDataTypes.FLUID_TAG",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:swimming": {
+    "fields": {}
+   },
+   "apoli:tamed": {
+    "fields": {}
+   },
+   "apoli:time_of_day": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:using_effective_tool": {
+    "fields": {}
+   },
+   "apoli:using_item": {
+    "fields": {
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     }
+    }
+   },
+   "apoli:xp_levels": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:xp_points": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   }
+  }
+ },
+ "fluid_condition": {
+  "path_aliases": {
+   "and": "all_of",
+   "chance": "random_chance",
+   "or": "any_of"
+  },
+  "types": {
+   "apoli:all_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:fluid_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:any_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:fluid_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:constant": {
+    "fields": {
+     "value": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool",
+      "required": true
+     }
+    }
+   },
+   "apoli:fluid": {
+    "fields": {
+     "fluid": {
+      "java": "SerializableDataTypes.FLUID",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:in_tag": {
+    "fields": {
+     "tag": {
+      "java": "SerializableDataTypes.FLUID_TAG",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "chance": {
+      "java": "SerializableDataType.boundNumber(SerializableDataTypes.FLOAT,0F,1F)",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:still": {
+    "fields": {}
+   }
+  }
+ },
+ "item_action": {
+  "path_aliases": {
+   "and": "sequence",
+   "chance": "random_chance"
+  },
+  "types": {
+   "apoli:choice": {
+    "fields": {
+     "actions": {
+      "java": "SerializableDataType.weightedList(actionDataType)",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:consume": {
+    "fields": {
+     "amount": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:damage": {
+    "fields": {
+     "amount": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "ignore_unbreaking": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:delay": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "item_action",
+      "required": true
+     },
+     "ticks": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int",
+      "required": true
+     }
+    }
+   },
+   "apoli:holder_action": {
+    "fields": {
+     "action": {
+      "java": "EntityAction.DATA_TYPE",
+      "kind": "entity_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:if_else": {
+    "fields": {
+     "condition": {
+      "java": "conditionDataType",
+      "kind": "item_condition",
+      "required": true
+     },
+     "else_action": {
+      "java": "actionDataType.optional()",
+      "kind": "item_action"
+     },
+     "if_action": {
+      "java": "actionDataType",
+      "kind": "item_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:if_else_list": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "item_action",
+      "required": true
+     },
+     "actions": {
+      "java": "conditionedActionDataType.list()",
+      "kind": "list:any",
+      "required": true
+     },
+     "condition": {
+      "java": "conditionDataType",
+      "kind": "item_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:merge_custom_data": {
+    "fields": {
+     "nbt": {
+      "java": "SerializableDataTypes.NBT_COMPOUND",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:modify": {
+    "fields": {
+     "modifier": {
+      "java": "SerializableDataTypes.ITEM_MODIFIER",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:modify_item_cooldown": {
+    "fields": {
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:nothing": {
+    "fields": {}
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "item_action"
+     },
+     "chance": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "fail_action": {
+      "java": "actionDataType.optional()",
+      "kind": "item_action"
+     },
+     "success_action": {
+      "java": "actionDataType",
+      "kind": "item_action"
+     }
+    }
+   },
+   "apoli:remove_enchantment": {
+    "fields": {
+     "enchantment": {
+      "java": "SerializableDataTypes.ENCHANTMENT.optional()",
+      "kind": "any"
+     },
+     "enchantments": {
+      "java": "SerializableDataTypes.ENCHANTMENT.list().optional()",
+      "kind": "list:any"
+     },
+     "levels": {
+      "java": "SerializableDataTypes.INT.optional()",
+      "kind": "int"
+     },
+     "reset_repair_cost": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:sequence": {
+    "fields": {
+     "actions": {
+      "java": "actionDataType.list()",
+      "kind": "list:item_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:side": {
+    "fields": {
+     "action": {
+      "java": "actionDataType",
+      "kind": "item_action",
+      "required": true
+     },
+     "side": {
+      "java": "SerializableDataType.enumValue(Side.class)",
+      "kind": "any",
+      "required": true
+     }
+    }
+   }
+  }
+ },
+ "item_condition": {
+  "path_aliases": {
+   "and": "all_of",
+   "chance": "random_chance",
+   "or": "any_of"
+  },
+  "types": {
+   "apoli:all_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:item_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:amount": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:any_of": {
+    "fields": {
+     "conditions": {
+      "java": "conditionDataType.list()",
+      "kind": "list:item_condition",
+      "required": true
+     }
+    }
+   },
+   "apoli:armor_value": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:constant": {
+    "fields": {
+     "value": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool",
+      "required": true
+     }
+    }
+   },
+   "apoli:custom_data": {
+    "fields": {
+     "nbt": {
+      "java": "SerializableDataTypes.NBT_COMPOUND",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:damageable": {
+    "fields": {}
+   },
+   "apoli:durability": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:empty": {
+    "fields": {}
+   },
+   "apoli:enchantable": {
+    "fields": {}
+   },
+   "apoli:enchantment": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     },
+     "enchantment": {
+      "java": "SerializableDataTypes.ENCHANTMENT.optional()",
+      "kind": "any"
+     },
+     "use_modifications": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:equippable": {
+    "fields": {
+     "equipment_slot": {
+      "java": "SerializableDataTypes.ATTRIBUTE_MODIFIER_SLOT.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:fire_resistant": {
+    "fields": {}
+   },
+   "apoli:food": {
+    "fields": {}
+   },
+   "apoli:fuel": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:has_power": {
+    "fields": {
+     "power": {
+      "java": "ApoliDataTypes.POWER_REFERENCE",
+      "kind": "power",
+      "required": true
+     },
+     "slot": {
+      "java": "SerializableDataTypes.ATTRIBUTE_MODIFIER_SLOT.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:ingredient": {
+    "fields": {
+     "ingredient": {
+      "java": "SerializableDataTypes.INGREDIENT",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:item_cooldown": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:power_count": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     },
+     "slot": {
+      "java": "SerializableDataTypes.ATTRIBUTE_MODIFIER_SLOT.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:random_chance": {
+    "fields": {
+     "chance": {
+      "java": "SerializableDataType.boundNumber(SerializableDataTypes.FLOAT,0F,1F)",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:relative_durability": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataType.boundNumber(SerializableDataTypes.FLOAT,0F,1F)",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:relative_item_cooldown": {
+    "fields": {
+     "compare_to": {
+      "java": "SerializableDataType.boundNumber(SerializableDataTypes.FLOAT,0F,1F)",
+      "kind": "number",
+      "required": true
+     },
+     "comparison": {
+      "java": "ApoliDataTypes.COMPARISON",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:smeltable": {
+    "fields": {}
+   }
+  }
+ },
+ "power": {
+  "path_aliases": {
+   "active_self": "action_on_key_press",
+   "self_action_when_hit": "action_when_damage_taken",
+   "simple": "dummy"
+  },
+  "types": {
+   "apoli:action_on_being_used": {
+    "fields": {
+     "action_result": {
+      "java": "SerializableDataTypes.ACTION_RESULT",
+      "kind": "any"
+     },
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "hands": {
+      "java": "SerializableDataTypes.HAND_SET",
+      "kind": "any"
+     },
+     "held_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "held_item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "result_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:action_on_block_break": {
+    "fields": {
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "only_when_harvested": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:action_on_block_place": {
+    "fields": {
+     "action_result": {
+      "java": "SerializableDataTypes.ACTION_RESULT",
+      "kind": "any"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "directions": {
+      "java": "SerializableDataTypes.DIRECTION_SET",
+      "kind": "any"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "hands": {
+      "java": "SerializableDataTypes.HAND_SET",
+      "kind": "any"
+     },
+     "held_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "held_item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "place_on_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "place_on_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "place_to_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "place_to_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "result_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:action_on_block_use": {
+    "fields": {
+     "action_result": {
+      "java": "SerializableDataTypes.ACTION_RESULT",
+      "kind": "any"
+     },
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "directions": {
+      "java": "SerializableDataTypes.DIRECTION_SET",
+      "kind": "any"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "hands": {
+      "java": "SerializableDataTypes.HAND_SET",
+      "kind": "any"
+     },
+     "held_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "held_item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "result_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     },
+     "use_phases": {
+      "java": "ApoliDataTypes.BLOCK_USAGE_PHASE_SET",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:action_on_callback": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action_added": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_action_gained": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_action_lost": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_action_removed": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_action_respawned": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     }
+    }
+   },
+   "apoli:action_on_death": {
+    "fields": {
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     }
+    }
+   },
+   "apoli:action_on_entity_use": {
+    "fields": {
+     "action_result": {
+      "java": "SerializableDataTypes.ACTION_RESULT",
+      "kind": "any"
+     },
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "hands": {
+      "java": "SerializableDataTypes.HAND_SET",
+      "kind": "any"
+     },
+     "held_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "held_item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "result_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:action_on_hit": {
+    "fields": {
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:action_on_item_pickup": {
+    "fields": {
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:action_on_item_use": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "trigger": {
+      "java": "SerializableDataType.enumValue(TriggerType.class)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:action_on_key_press": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE",
+      "kind": "entity_action",
+      "required": true
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     },
+     "key": {
+      "java": "ApoliDataTypes.BACKWARDS_COMPATIBLE_KEY",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:action_on_land": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE",
+      "kind": "entity_action",
+      "required": true
+     }
+    }
+   },
+   "apoli:action_on_wake_up": {
+    "fields": {
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     }
+    }
+   },
+   "apoli:action_over_time": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "falling_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "interval": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     },
+     "rising_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     }
+    }
+   },
+   "apoli:action_when_damage_taken": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE",
+      "kind": "entity_action",
+      "required": true
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:action_when_hit": {
+    "fields": {
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:attacker_action_when_hit": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE",
+      "kind": "entity_action",
+      "required": true
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:attribute": {
+    "fields": {
+     "modifier": {
+      "java": "ApoliDataTypes.ATTRIBUTED_ATTRIBUTE_MODIFIER",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "ApoliDataTypes.ATTRIBUTED_ATTRIBUTE_MODIFIERS",
+      "kind": "any"
+     },
+     "update_health": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:attribute_modify_transfer": {
+    "fields": {
+     "attribute": {
+      "java": "SerializableDataTypes.ATTRIBUTE_ENTRY",
+      "kind": "any",
+      "required": true
+     },
+     "class": {
+      "java": "ApoliClassData.POWER_TYPE.getDataType()",
+      "kind": "any",
+      "required": true
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "multiplier": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     }
+    }
+   },
+   "apoli:burn": {
+    "fields": {
+     "burn_duration": {
+      "java": "SerializableDataTypes.POSITIVE_FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "interval": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int",
+      "required": true
+     }
+    }
+   },
+   "apoli:climbing": {
+    "fields": {
+     "allow_holding": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "holding_condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:conditioned_attribute": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "ApoliDataTypes.ATTRIBUTED_ATTRIBUTE_MODIFIER",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "ApoliDataTypes.ATTRIBUTED_ATTRIBUTE_MODIFIERS",
+      "kind": "any"
+     },
+     "tick_rate": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     },
+     "update_health": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:conditioned_restrict_armor": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "tick_rate": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:cooldown": {
+    "fields": {
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:creative_flight": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:damage_over_time": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "damage": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "damage_easy": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "damage_type": {
+      "java": "SerializableDataTypes.DAMAGE_TYPE",
+      "kind": "any"
+     },
+     "interval": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     },
+     "onset_delay": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     },
+     "protection_effectiveness": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "protection_enchantment": {
+      "java": "SerializableDataTypes.ENCHANTMENT.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:disable_regen": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:dummy": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:edible_item": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "consume_animation": {
+      "java": "SerializableDataType.enumValue(UseAction.class)",
+      "kind": "any"
+     },
+     "consume_sound": {
+      "java": "SerializableDataTypes.SOUND_EVENT",
+      "kind": "any"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "food_component": {
+      "java": "SerializableDataTypes.FOOD_COMPONENT",
+      "kind": "any",
+      "required": true
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "result_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:effect_immunity": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "effect": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_ENTRY",
+      "kind": "any"
+     },
+     "effects": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_ENTRIES",
+      "kind": "any"
+     },
+     "inverted": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:elytra_flight": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "render_elytra": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool",
+      "required": true
+     },
+     "texture_location": {
+      "java": "SerializableDataTypes.IDENTIFIER.optional()",
+      "kind": "id"
+     }
+    }
+   },
+   "apoli:entity_glow": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "blue": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "green": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "red": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "use_teams": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:entity_set": {
+    "fields": {
+     "action_on_add": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "action_on_remove": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "tick_rate": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:exhaust": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "exhaustion": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     },
+     "interval": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:fire_immunity": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:fire_projectile": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "count": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "divergence": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "entity_type": {
+      "java": "SerializableDataTypes.ENTITY_TYPE",
+      "kind": "any",
+      "required": true
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     },
+     "interval": {
+      "java": "SerializableDataTypes.NON_NEGATIVE_INT",
+      "kind": "int"
+     },
+     "key": {
+      "java": "ApoliDataTypes.BACKWARDS_COMPATIBLE_KEY",
+      "kind": "any"
+     },
+     "projectile_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "shooter_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "sound": {
+      "java": "SerializableDataTypes.SOUND_EVENT.optional()",
+      "kind": "any"
+     },
+     "speed": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "start_delay": {
+      "java": "SerializableDataTypes.NON_NEGATIVE_INT",
+      "kind": "int"
+     },
+     "tag": {
+      "java": "SerializableDataTypes.NBT_COMPOUND",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:freeze": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:game_event_listener": {
+    "fields": {
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     },
+     "event": {
+      "java": "SerializableDataTypes.GAME_EVENT_ENTRY",
+      "kind": "any"
+     },
+     "event_tag": {
+      "java": "SerializableDataTypes.GAME_EVENT_TAG.optional()",
+      "kind": "any"
+     },
+     "events": {
+      "java": "SerializableDataTypes.GAME_EVENT_ENTRIES",
+      "kind": "any"
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     },
+     "range": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     },
+     "show_particle": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "trigger_order": {
+      "java": "SerializableDataType.enumValue(GameEventListener.TriggerOrder.class)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:grounded": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:ignore_water": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:inventory": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "container_type": {
+      "java": "ApoliDataTypes.CONTAINER_TYPE",
+      "kind": "any"
+     },
+     "drop_on_death": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "drop_on_death_filter": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "key": {
+      "java": "ApoliDataTypes.BACKWARDS_COMPATIBLE_KEY",
+      "kind": "any"
+     },
+     "recoverable": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "title": {
+      "java": "ApoliDataTypes.DEFAULT_TRANSLATABLE_TEXT",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:invisibility": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "render_armor": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "render_outline": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:invulnerability": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional().validate(InvulnerabilityPowerType::validateDamageCondition)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:item_on_item": {
+    "fields": {
+     "click_phases": {
+      "java": "ApoliDataTypes.STACK_CLICK_PHASE_SET",
+      "kind": "any"
+     },
+     "click_types": {
+      "java": "ApoliDataTypes.CLICK_TYPE_SET",
+      "kind": "any"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "on_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "on_item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "result": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     },
+     "result_from_on_stack": {
+      "java": "SerializableDataTypes.NON_NEGATIVE_INT",
+      "kind": "int"
+     },
+     "result_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     },
+     "using_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "using_item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     }
+    }
+   },
+   "apoli:keep_inventory": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "slots": {
+      "java": "ApoliDataTypes.SINGLE_SLOT_RANGES.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:launch": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     },
+     "key": {
+      "java": "ApoliDataTypes.BACKWARDS_COMPATIBLE_KEY",
+      "kind": "any"
+     },
+     "sound": {
+      "java": "SerializableDataTypes.SOUND_EVENT.optional()",
+      "kind": "any"
+     },
+     "speed": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:lava_vision": {
+    "fields": {
+     "v": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number",
+      "required": true
+     }
+    }
+   },
+   "apoli:model_color": {
+    "fields": {
+     "alpha": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "blue": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "green": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "red": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     }
+    }
+   },
+   "apoli:modify_air_speed": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_attribute": {
+    "fields": {
+     "attribute": {
+      "java": "SerializableDataTypes.ATTRIBUTE_ENTRY",
+      "kind": "any",
+      "required": true
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_block_render": {
+    "fields": {
+     "block": {
+      "java": "SerializableDataTypes.BLOCK_STATE",
+      "kind": "any",
+      "required": true
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     }
+    }
+   },
+   "apoli:modify_break_speed": {
+    "fields": {
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "hardness_modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "hardness_modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_camera_submersion": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "from": {
+      "java": "SerializableDataTypes.CAMERA_SUBMERSION_TYPE.optional()",
+      "kind": "any"
+     },
+     "to": {
+      "java": "SerializableDataTypes.CAMERA_SUBMERSION_TYPE",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:modify_crafting": {
+    "fields": {
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "item_action_after_crafting": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "recipe": {
+      "java": "SerializableDataTypes.IDENTIFIER.optional()",
+      "kind": "id"
+     },
+     "result": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_damage_dealt": {
+    "fields": {
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     },
+     "self_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "target_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "target_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:modify_damage_taken": {
+    "fields": {
+     "apply_armor_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "attacker_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "damage_armor_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     },
+     "self_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     }
+    }
+   },
+   "apoli:modify_enchantment_level": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "enchantment": {
+      "java": "SerializableDataTypes.ENCHANTMENT",
+      "kind": "any",
+      "required": true
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_exhaustion": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_falling": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     },
+     "take_fall_damage": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "velocity": {
+      "java": "SerializableDataTypes.DOUBLE.optional()",
+      "kind": "number"
+     }
+    }
+   },
+   "apoli:modify_fluid_render": {
+    "fields": {
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "fluid": {
+      "java": "SerializableDataTypes.FLUID",
+      "kind": "any",
+      "required": true
+     },
+     "fluid_condition": {
+      "java": "FluidCondition.DATA_TYPE.optional()",
+      "kind": "fluid_condition"
+     }
+    }
+   },
+   "apoli:modify_food": {
+    "fields": {
+     "always_edible": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "can_always_eat": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "eat_ticks_modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "eat_ticks_modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "food_modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "food_modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "prevent_effects": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "replace_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     },
+     "saturation_modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "saturation_modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_fov": {
+    "fields": {
+     "affected_by_fov_effect_scale": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_grindstone": {
+    "fields": {
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "bottom_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "item_action_after_grinding": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "output_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     },
+     "result_type": {
+      "java": "SerializableDataType.enumValue(ResultType.class)",
+      "kind": "any"
+     },
+     "top_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "xp_modifier": {
+      "java": "Modifier.DATA_TYPE.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_harvest": {
+    "fields": {
+     "allow": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:modify_healing": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_insomnia_ticks": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_jump": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_lava_speed": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "SerializableDataTypes.ATTRIBUTE_MODIFIER",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "SerializableDataTypes.ATTRIBUTE_MODIFIER.list(1,Integer.MAX_VALUE)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_player_spawn": {
+    "fields": {
+     "biome": {
+      "java": "SerializableDataType.registryKey(RegistryKeys.BIOME).optional()",
+      "kind": "any"
+     },
+     "biome_tag": {
+      "java": "SerializableDataType.tagKey(RegistryKeys.BIOME).optional()",
+      "kind": "any"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "dimension": {
+      "java": "SerializableDataTypes.DIMENSION",
+      "kind": "any",
+      "required": true
+     },
+     "dimension_distance_multiplier": {
+      "java": "SerializableDataTypes.NON_NEGATIVE_FLOAT",
+      "kind": "number"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "respawn_sound": {
+      "java": "SerializableDataTypes.SOUND_EVENT.optional()",
+      "kind": "any"
+     },
+     "spawn_strategy": {
+      "java": "SerializableDataType.enumValue(SpawnStrategy.class)",
+      "kind": "any"
+     },
+     "structure": {
+      "java": "SerializableDataType.registryKey(RegistryKeys.STRUCTURE).optional()",
+      "kind": "any"
+     },
+     "structure_tag": {
+      "java": "SerializableDataType.tagKey(RegistryKeys.STRUCTURE).optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_projectile_damage": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     },
+     "self_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "target_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "target_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:modify_slipperiness": {
+    "fields": {
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_status_effect_amplifier": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     },
+     "status_effect": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_ENTRY",
+      "kind": "any"
+     },
+     "status_effects": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_ENTRIES",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_status_effect_duration": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     },
+     "status_effect": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_ENTRY",
+      "kind": "any"
+     },
+     "status_effects": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_ENTRIES",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_swim_speed": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "SerializableDataTypes.ATTRIBUTE_MODIFIER",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "SerializableDataTypes.ATTRIBUTE_MODIFIER.list(1,Integer.MAX_VALUE)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_type_tag": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "tag": {
+      "java": "SerializableDataTypes.ENTITY_TAG",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:modify_velocity": {
+    "fields": {
+     "axes": {
+      "java": "SerializableDataTypes.AXIS_SET",
+      "kind": "any"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:modify_xp_gain": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "modifier": {
+      "java": "Modifier.DATA_TYPE",
+      "kind": "any"
+     },
+     "modifiers": {
+      "java": "Modifier.LIST_TYPE",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:multiple": {
+    "fields": {}
+   },
+   "apoli:night_vision": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "strength": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     }
+    }
+   },
+   "apoli:overlay": {
+    "fields": {
+     "blue": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "draw_mode": {
+      "java": "SerializableDataType.enumValue(DrawMode.class)",
+      "kind": "any",
+      "required": true
+     },
+     "draw_phase": {
+      "java": "SerializableDataType.enumValue(DrawPhase.class)",
+      "kind": "any",
+      "required": true
+     },
+     "green": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "hide_with_hud": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "red": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "sprite": {
+      "java": "SerializableDataTypes.IDENTIFIER",
+      "kind": "id"
+     },
+     "strength": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "texture": {
+      "java": "SerializableDataTypes.IDENTIFIER",
+      "kind": "id"
+     },
+     "visible_in_third_person": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:particle": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "count": {
+      "java": "SerializableDataTypes.NON_NEGATIVE_INT",
+      "kind": "int"
+     },
+     "force": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "frequency": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int",
+      "required": true
+     },
+     "offset": {
+      "java": "SerializableDataTypes.VECTOR",
+      "kind": "any"
+     },
+     "offset_x": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     },
+     "offset_y": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     },
+     "offset_z": {
+      "java": "SerializableDataTypes.DOUBLE",
+      "kind": "number"
+     },
+     "particle": {
+      "java": "SerializableDataTypes.PARTICLE_EFFECT_OR_TYPE",
+      "kind": "any",
+      "required": true
+     },
+     "speed": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     },
+     "spread": {
+      "java": "SerializableDataTypes.VECTOR",
+      "kind": "any"
+     },
+     "visible_in_first_person": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "visible_while_invisible": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:phasing": {
+    "fields": {
+     "blacklist": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "phase_down_condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     },
+     "render_type": {
+      "java": "SerializableDataType.enumValue(RenderType.class)",
+      "kind": "any"
+     },
+     "view_distance": {
+      "java": "SerializableDataTypes.POSITIVE_FLOAT",
+      "kind": "number"
+     }
+    }
+   },
+   "apoli:pose": {
+    "fields": {
+     "arm_pose": {
+      "java": "ApoliDataTypes.ARM_POSE_REFERENCE.optional()",
+      "kind": "any"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_pose": {
+      "java": "ApoliDataTypes.ENTITY_POSE.optional()",
+      "kind": "any"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:prevent_being_used": {
+    "fields": {
+     "action_result": {
+      "java": "SerializableDataTypes.ACTION_RESULT",
+      "kind": "any"
+     },
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "hands": {
+      "java": "SerializableDataTypes.HAND_SET",
+      "kind": "any"
+     },
+     "held_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "held_item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "result_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:prevent_block_place": {
+    "fields": {
+     "action_result": {
+      "java": "SerializableDataTypes.ACTION_RESULT",
+      "kind": "any"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "directions": {
+      "java": "SerializableDataTypes.DIRECTION_SET",
+      "kind": "any"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "hands": {
+      "java": "SerializableDataTypes.HAND_SET",
+      "kind": "any"
+     },
+     "held_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "held_item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "place_on_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "place_on_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "place_to_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "place_to_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "result_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:prevent_block_selection": {
+    "fields": {
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:prevent_block_use": {
+    "fields": {
+     "action_result": {
+      "java": "SerializableDataTypes.ACTION_RESULT",
+      "kind": "any"
+     },
+     "block_action": {
+      "java": "BlockAction.DATA_TYPE.optional()",
+      "kind": "block_action"
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "directions": {
+      "java": "SerializableDataTypes.DIRECTION_SET",
+      "kind": "any"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "hands": {
+      "java": "SerializableDataTypes.HAND_SET",
+      "kind": "any"
+     },
+     "held_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "held_item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "result_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     },
+     "use_phases": {
+      "java": "ApoliDataTypes.BLOCK_USAGE_PHASE_SET",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:prevent_death": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     }
+    }
+   },
+   "apoli:prevent_elytra_flight": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     }
+    }
+   },
+   "apoli:prevent_entity_collision": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:prevent_entity_render": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:prevent_entity_selection": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:prevent_entity_use": {
+    "fields": {
+     "action_result": {
+      "java": "SerializableDataTypes.ACTION_RESULT",
+      "kind": "any"
+     },
+     "bientity_action": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "hands": {
+      "java": "SerializableDataTypes.HAND_SET",
+      "kind": "any"
+     },
+     "held_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "held_item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "result_item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "result_stack": {
+      "java": "SerializableDataTypes.ITEM_STACK.optional()",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:prevent_feature_render": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "feature": {
+      "java": "SerializableDataTypes.STRING",
+      "kind": "string"
+     },
+     "features": {
+      "java": "SerializableDataTypes.STRINGS",
+      "kind": "list:string"
+     }
+    }
+   },
+   "apoli:prevent_game_event": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "event": {
+      "java": "SerializableDataTypes.GAME_EVENT_ENTRY",
+      "kind": "any"
+     },
+     "event_tag": {
+      "java": "SerializableDataTypes.GAME_EVENT_TAG.optional()",
+      "kind": "any"
+     },
+     "events": {
+      "java": "SerializableDataTypes.GAME_EVENT_ENTRIES",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:prevent_item_pickup": {
+    "fields": {
+     "bientity_action_item": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_action_thrower": {
+      "java": "BiEntityAction.DATA_TYPE.optional()",
+      "kind": "bientity_action"
+     },
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "item_action": {
+      "java": "ItemAction.DATA_TYPE.optional()",
+      "kind": "item_action"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:prevent_item_use": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     }
+    }
+   },
+   "apoli:prevent_sleep": {
+    "fields": {
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "message": {
+      "java": "ApoliDataTypes.DEFAULT_TRANSLATABLE_TEXT",
+      "kind": "any"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "set_spawn_point": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:prevent_sprinting": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:recipe": {
+    "fields": {
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "recipe": {
+      "java": "ApoliDataTypes.DISALLOWING_INTERNAL_CRAFTING_RECIPE",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "apoli:replace_loot_table": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "block_condition": {
+      "java": "BlockCondition.DATA_TYPE.optional()",
+      "kind": "block_condition"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "replace": {
+      "java": "ApoliDataTypes.REGEX_REPLACEMENT_MAP",
+      "kind": "any"
+     },
+     "replacements": {
+      "java": "ApoliDataTypes.REGEX_REPLACEMENT_MAP",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:resource": {
+    "fields": {
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     },
+     "max": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "max_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "min": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "min_action": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "start_value": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:restrict_armor": {
+    "fields": {}
+   },
+   "apoli:self_action_on_hit": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE",
+      "kind": "entity_action",
+      "required": true
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     },
+     "target_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:self_action_on_kill": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE",
+      "kind": "entity_action",
+      "required": true
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     },
+     "target_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:self_glow": {
+    "fields": {
+     "bientity_condition": {
+      "java": "BiEntityCondition.DATA_TYPE.optional()",
+      "kind": "bientity_condition"
+     },
+     "blue": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "green": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "red": {
+      "java": "ApoliDataTypes.NORMALIZED_FLOAT",
+      "kind": "number"
+     },
+     "use_teams": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:shader": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "shader": {
+      "java": "SerializableDataTypes.IDENTIFIER",
+      "kind": "id",
+      "required": true
+     },
+     "toggleable": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:shaking": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:sprinting": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "requires_input": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:stacking_status_effect": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "duration_per_stack": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "effect": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_INSTANCE",
+      "kind": "any"
+     },
+     "effects": {
+      "java": "SerializableDataTypes.STATUS_EFFECT_INSTANCES",
+      "kind": "any"
+     },
+     "max_stacks": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "min_stacks": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int",
+      "required": true
+     },
+     "tick_rate": {
+      "java": "SerializableDataTypes.POSITIVE_INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:starting_equipment": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "recurrent": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "stack": {
+      "java": "IndexedStack.DATA_TYPE",
+      "kind": "any"
+     },
+     "stacks": {
+      "java": "IndexedStack.DATA_TYPE.list(1,Integer.MAX_VALUE)",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:status_bar_texture": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "priority": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "texture": {
+      "java": "SerializableDataTypes.IDENTIFIER",
+      "kind": "id"
+     },
+     "texture_map": {
+      "java": "ApoliDataTypes.IDENTIFIER_MAP",
+      "kind": "any"
+     }
+    }
+   },
+   "apoli:swimming": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:target_action_on_hit": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "cooldown": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "damage_condition": {
+      "java": "DamageCondition.DATA_TYPE.optional()",
+      "kind": "damage_condition"
+     },
+     "entity_action": {
+      "java": "EntityAction.DATA_TYPE",
+      "kind": "entity_action",
+      "required": true
+     },
+     "hud_render": {
+      "java": "HudRender.DATA_TYPE",
+      "kind": "any"
+     },
+     "target_condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "apoli:toggle": {
+    "fields": {
+     "active_by_default": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "key": {
+      "java": "ApoliDataTypes.BACKWARDS_COMPATIBLE_KEY",
+      "kind": "any"
+     },
+     "retain_state": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "apoli:toggle_night_vision": {
+    "fields": {
+     "active_by_default": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "key": {
+      "java": "ApoliDataTypes.BACKWARDS_COMPATIBLE_KEY",
+      "kind": "any"
+     },
+     "strength": {
+      "java": "SerializableDataTypes.FLOAT",
+      "kind": "number"
+     }
+    }
+   },
+   "apoli:tooltip": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "item_condition": {
+      "java": "ItemCondition.DATA_TYPE.optional()",
+      "kind": "item_condition"
+     },
+     "order": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     },
+     "resolve": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "should_resolve": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     },
+     "text": {
+      "java": "SerializableDataTypes.TEXT",
+      "kind": "text"
+     },
+     "texts": {
+      "java": "SerializableDataTypes.TEXTS",
+      "kind": "any"
+     },
+     "tick_rate": {
+      "java": "SerializableDataTypes.INT",
+      "kind": "int"
+     }
+    }
+   },
+   "apoli:walk_on_fluid": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "fluid": {
+      "java": "SerializableDataTypes.FLUID_TAG",
+      "kind": "any",
+      "required": true
+     }
+    }
+   },
+   "origins:action_on_callback": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE.optional()",
+      "kind": "entity_condition"
+     },
+     "entity_action_added": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_action_chosen": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_action_gained": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_action_lost": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_action_removed": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "entity_action_respawned": {
+      "java": "EntityAction.DATA_TYPE.optional()",
+      "kind": "entity_action"
+     },
+     "execute_chosen_when_orb": {
+      "java": "SerializableDataTypes.BOOLEAN",
+      "kind": "bool"
+     }
+    }
+   },
+   "origins:conduit_power_on_land": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "origins:like_water": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "origins:scare_creepers": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "origins:water_breathing": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   },
+   "origins:water_vision": {
+    "fields": {
+     "condition": {
+      "java": "EntityCondition.DATA_TYPE",
+      "kind": "entity_condition"
+     }
+    }
+   }
+  }
+ }
+}

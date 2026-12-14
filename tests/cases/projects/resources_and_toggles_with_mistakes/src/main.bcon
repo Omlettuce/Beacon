@@ -1,0 +1,30 @@
+# Mistakes in resource and toggle lines. Each line says what is wrong with it.
+int limit = 10
+entity int taken
+
+resource backwards 100..0
+resource over 0..10 = 20
+resource half 0..1.5
+resource Upper 0..10
+resource spaced 0 100
+resource varying 0..limit
+resource taken 0..10
+toggle third key tertiary
+toggle keyless default true
+toggle counted key primary default 5
+
+power smoke {
+    resource tick 0..10
+    toggle lit key primary
+    json lit_gained { "type": "origins:night_vision" }
+    on tick {
+        /say hi
+    }
+}
+
+resource smoke 0..10
+
+void use() {
+    int all = @a.backwards
+    @s.over = 1.5
+}

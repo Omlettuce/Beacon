@@ -1,0 +1,32 @@
+# Actions of Origins between Beacon code. The code above an action and the
+# code below it become functions of their own, which the power runs in
+# order with the action between them.
+const float LIFT = 1.2
+resource mana 0..100 = 100 shown
+
+power leap {
+    on key primary cooldown 40 when (@s.mana >= 5) {
+        # A variable keeps its value across an action.
+        int before = @s.mana
+        /particle minecraft:cloud ~ ~ ~ 0.3 0.1 0.3 0 10
+        origins add_velocity { "y": ${LIFT}, "space": "local" }
+        @s.mana -= 5
+        if (before > 50) {
+            /tellraw @s "plenty left"
+        }
+        origins apoli:play_sound {
+            "sound": "minecraft:entity.player.attack.sweep",
+            "volume": 0.5
+        }
+        origins heal { "amount": 1 }
+    }
+    # The block starts with an action, so its first function is the code after it.
+    on hit {
+        origins add_velocity { "y": 0.5 }
+        /say hit
+    }
+    # A block of one action is that action.
+    on gained {
+        origins heal { "amount": 20 }
+    }
+}

@@ -1,0 +1,9 @@
+src/main.bcon:2:1: error: a `resource` line needs the Origins module
+    2 | resource mana 0..10
+      | ^^^^^^^^^^^^^^^^^^^
+  hint: Add the line `modules = ["origins"]` to `beacon.toml`.
+
+src/main.bcon:3:1: error: a `toggle` line needs the Origins module
+    3 | toggle flying key primary
+      | ^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Add the line `modules = ["origins"]` to `beacon.toml`.

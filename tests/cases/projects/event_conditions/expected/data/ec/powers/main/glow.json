@@ -1,0 +1,19 @@
+{
+  "type": "apoli:multiple",
+  "hidden": true,
+  "key": {
+    "type": "apoli:action_on_key_press",
+    "key": "key.origins.secondary_active",
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "execute store success score @s ec.main.glow unless score @s ec.main.glow matches 1"
+    }
+  },
+  "gained": {
+    "type": "origins:action_on_callback",
+    "entity_action_gained": {
+      "type": "apoli:execute_command",
+      "command": "scoreboard players set @s ec.main.glow 0"
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "type": "apoli:multiple",
+  "name": "Smoke",
+  "heat": {
+    "type": "apoli:resource",
+    "min": 0,
+    "max": 20
+  },
+  "lit": {
+    "type": "apoli:action_on_key_press",
+    "key": "key.origins.secondary_active",
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "execute store success score @s rt.main.lit unless score @s rt.main.lit matches 1"
+    }
+  },
+  "lit_gained": {
+    "type": "origins:action_on_callback",
+    "entity_action_gained": {
+      "type": "apoli:execute_command",
+      "command": "scoreboard players set @s rt.main.lit 0"
+    }
+  },
+  "tick": {
+    "type": "apoli:action_over_time",
+    "interval": 20,
+    "entity_action": {
+      "type": "apoli:execute_command",
+      "command": "function rt:_beacon/main/smoke/on-tick"
+    }
+  }
+}

@@ -1,0 +1,33 @@
+# Mistakes in actions of Origins. Each line says what is wrong with it.
+origins heal { "amount": 2 }
+
+power leap {
+    origins heal { "amount": 2 }
+    on key primary {
+        origins add_velocty { "y": 1 }
+        origins add_velocity { "why": 1 }
+        origins add_velocity {
+            "y": "high"
+        }
+        origins add_velocity { "type": "apoli:add_velocity", "y": 1 }
+        if (true) {
+            origins add_velocity { "y": 1 }
+        }
+        origins add_velocity [ "y" ]
+        origins add_velocity
+    }
+    on tick {
+        if (true) {
+            return
+        }
+        origins heal { "amount": 2 }
+    }
+}
+
+void helper() {
+    origins heal { "amount": 2 }
+}
+
+on tick {
+    origins heal { "amount": 2 }
+}

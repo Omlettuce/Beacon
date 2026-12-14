@@ -1,0 +1,2 @@
+namespace = "ecbad"
+modules = ["origins"]

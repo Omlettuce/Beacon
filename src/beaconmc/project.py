@@ -7,8 +7,9 @@ import tomllib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, Literal, cast
 
+from beaconmc import origins
 from beaconmc.diagnostics import (
     BOM_HINT,
     BOM_MESSAGE,
@@ -18,6 +19,7 @@ from beaconmc.diagnostics import (
     system_reason,
 )
 from beaconmc.naming import PATH_NAME_RULE, RESERVED_WORDS, is_path_name, suggest_path_name
+from beaconmc.origins import OriginsSettings
 from beaconmc.source import BOM, SourceFile, Span, decode_source, text_source
 from beaconmc.target import DEFAULT_TARGET, available_targets
 
@@ -27,9 +29,12 @@ DATA_FOLDER = "data"
 SOURCE_SUFFIX = ".bcon"
 DEFAULT_OUTPUT = "build"
 
-_SETTINGS = ("namespace", "description", "output", "target", "mod_commands")
+_MODULES = (origins.NAME,)
+"""The modules of Beacon a project can switch on with `modules`."""
+_SETTINGS = ("namespace", "description", "output", "target", "mod_commands", "modules", *_MODULES)
 _SETTINGS_HINT = (
-    "The settings are `namespace`, `description`, `output`, `target` and `mod_commands`."
+    "The settings are `namespace`, `description`, `output`, `target`, `mod_commands` "
+    "and `modules`, and a table such as `[origins]` for a module."
 )
 _COMMAND_NAME = re.compile(r"[^\s/]+")
 
@@ -51,6 +56,10 @@ class Config:
     """The Minecraft version the pack is built for. It is one that has a data file."""
     target_span: Span | None = None
     """Where `target` is set, or `None` when it is left out."""
+    modules: tuple[str, ...] = ()
+    """The modules of Beacon that are switched on, each once, as `modules` lists them."""
+    origins: OriginsSettings | None = None
+    """The settings of the Origins module, or `None` when it is not switched on."""
 
 
 @dataclass(frozen=True)
@@ -232,15 +241,28 @@ def _read_config(root: Path, file: SourceFile, diagnostics: Diagnostics) -> Conf
     output = _read_output(root, data, file, diagnostics)
     target = _read_target(data, file, diagnostics)
     mod_commands = _read_mod_commands(data, file, diagnostics)
+    modules = _read_modules(data, file, diagnostics)
+    origins_settings = _read_origins(data, modules, file, diagnostics)
     if (
         namespace is None
         or description is None
         or output is None
         or target is None
         or mod_commands is None
+        or modules is None
+        or origins_settings is False
     ):
         return None
-    return Config(namespace, description, output[0], output[1], mod_commands, *target)
+    return Config(
+        namespace,
+        description,
+        output[0],
+        output[1],
+        mod_commands,
+        *target,
+        tuple(modules),
+        origins_settings,
+    )
 
 
 def _read_text(
@@ -361,7 +383,7 @@ def _read_mod_commands(
     """The commands a mod adds. `None` means the setting was given and is wrong."""
     found: Any = data.get("mod_commands", [])
     span = _setting_spans(file, "mod_commands")[1]
-    example = '`mod_commands = ["power", "origin"]`'
+    example = '`mod_commands = ["scale", "carry"]`'
     if not isinstance(found, list) or not all(
         isinstance(name, str) for name in cast(list[Any], found)
     ):
@@ -381,6 +403,148 @@ def _read_mod_commands(
             )
             return None
     return tuple(names)
+
+
+def _entry_span(file: SourceFile, value: Span, entry: str) -> Span:
+    """Where an entry of a list is written inside the value of a setting.
+
+    The value's span when the entry is not found there in quotes.
+    """
+    text = file.text[value.start : value.end]
+    found = re.search(rf"([\"']){re.escape(entry)}\1", text)
+    if found is None:
+        return value
+    return file.span(value.start + found.start(), value.start + found.end())
+
+
+def _read_modules(
+    data: dict[str, Any], file: SourceFile, diagnostics: Diagnostics
+) -> dict[str, Span] | None:
+    """The modules that are switched on, each with where it is named.
+
+    `None` means the setting is not a list of names in quotes. A name Beacon
+    does not have is reported and left out.
+    """
+    found: Any = data.get("modules", [])
+    span = _setting_spans(file, "modules")[1]
+    example = f'`modules = ["{origins.NAME}"]`'
+    if not isinstance(found, list) or not all(
+        isinstance(name, str) for name in cast(list[Any], found)
+    ):
+        diagnostics.error(
+            "`modules` must be a list of module names in quotes",
+            span,
+            f"For example: {example}.",
+        )
+        return None
+    modules: dict[str, Span] = {}
+    for name in cast(list[str], found):
+        at = _entry_span(file, span, name)
+        if name not in _MODULES:
+            close = name.strip().lower()
+            diagnostics.error(
+                f"Beacon has no module called `{name}`",
+                at,
+                f"Did you mean `{close}`?"
+                if close in _MODULES
+                else f"Beacon has one module so far: `{origins.NAME}`, for the Origins mod.",
+            )
+        elif name in modules:
+            diagnostics.warning(
+                f"`{name}` is listed twice in `modules`",
+                at,
+                "A module is switched on once. Remove one of the two.",
+            )
+        else:
+            modules[name] = at
+    return modules
+
+
+def _table_setting_spans(file: SourceFile, table: str, key: str) -> Span:
+    """Where the value of a setting in a table of `beacon.toml` is written.
+
+    The table is looked for as a line `[table]`, and the setting below it,
+    before the next table. Without such a line, where the table is named.
+    """
+    header = re.search(
+        rf"^[ \t]*\[[ \t]*{re.escape(table)}[ \t]*\][ \t]*(#.*)?$", file.text, re.MULTILINE
+    )
+    if header is not None:
+        following = re.compile(r"^[ \t]*\[", re.MULTILINE).search(file.text, header.end())
+        stop = len(file.text) if following is None else following.start()
+        line = re.compile(
+            rf"^[ \t]*{re.escape(key)}[ \t]*=[ \t]*(?P<value>.*?)[ \t]*$", re.MULTILINE
+        ).search(file.text, header.end(), stop)
+        if line is not None:
+            return file.span(line.start("value"), max(line.end("value"), line.start("value") + 1))
+    return _setting_spans(file, table)[0]
+
+
+def _read_origins(
+    data: dict[str, Any],
+    modules: dict[str, Span] | None,
+    file: SourceFile,
+    diagnostics: Diagnostics,
+) -> OriginsSettings | Literal[False] | None:
+    """The settings of the Origins module.
+
+    `None` when the module is not switched on, and `False` when its table has
+    a mistake that leaves nothing to build with.
+    """
+    table: Any = data.get(origins.NAME)
+    switched_on = modules is not None and origins.NAME in modules
+    if table is not None and modules is not None and not switched_on:
+        diagnostics.error(
+            "`[origins]` gives settings for the Origins module, which is not switched on",
+            _setting_spans(file, origins.NAME)[0],
+            f'Switch it on with `modules = ["{origins.NAME}"]`, or remove the table.',
+        )
+    if not switched_on:
+        return None
+    assert modules is not None
+    settings = OriginsSettings(modules[origins.NAME])
+    if table is None:
+        return settings
+    if not isinstance(table, dict):
+        diagnostics.error(
+            "`origins` must be a table of settings for the Origins module",
+            _setting_spans(file, origins.NAME)[1],
+            "Write the settings below a line `[origins]`, one to a line, "
+            'such as `version = "1.13.0-pre.4"`.',
+        )
+        return False
+    ok = True
+    entries = cast(dict[str, Any], table)
+    for key in entries:
+        if key != "version":
+            ok = False
+            diagnostics.error(
+                f"`{key}` is not a setting of the Origins module",
+                _table_setting_spans(file, origins.NAME, key),
+                "The Origins module has one setting so far, `version`: "
+                "the build of Origins the pack is for.",
+            )
+    if "version" not in entries:
+        return settings if ok else False
+    version: Any = entries["version"]
+    span = _table_setting_spans(file, origins.NAME, "version")
+    builds = origins.available_builds()
+    if not isinstance(version, str):
+        diagnostics.error(
+            "`version` must be a build of Origins in quotes",
+            span,
+            f'For example: `version = "{builds[-1]}"`.',
+        )
+        return False
+    if version not in builds:
+        diagnostics.error(
+            f"Beacon has no data for Origins `{version}`",
+            span,
+            f"Beacon knows {origins.builds_listed()}. Leave `version` out to take "
+            "the build that goes with `target`.",
+        )
+        return False
+    return OriginsSettings(settings.span, version, span) if ok else False
 
 
 # --- source files ----------------------------------------------------------

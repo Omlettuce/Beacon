@@ -33,6 +33,7 @@ from beaconmc.ir import (
     Slot,
     StoreCondition,
     StoreMacroArgument,
+    StoreResult,
     Template,
     arguments,
     check,
@@ -112,6 +113,10 @@ def test_names() -> None:
         (Return(Set(X, 0)), "return after set #main:x 0"),
         (ReadData(X, "@s", "Pos[0]", 1000), "#main:x = data @s Pos[0] * 1000"),
         (ReadData(X, "@s", "Inventory", None), "#main:x = data @s Inventory"),
+        (
+            StoreResult(X, "power has @s demo:main/smoke"),
+            "#main:x = result power has @s demo:main/smoke",
+        ),
         (
             ReadData(COOLDOWN, Template(("@e[tag=t", 0, ",limit=1]")), "Rotation[1]", 1000),
             "@s.demo.main.cooldown = data @e[tag=t<0>,limit=1] Rotation[1] * 1000",

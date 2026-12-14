@@ -271,7 +271,8 @@ def test_an_open_brace_does_not_continue_a_command() -> None:
     tokens, _ = lex_text("/summon pig ~ ~ ~ {\n    NoAI:1b\n")
     assert tokens[0] == (COMMAND, "summon pig ~ ~ ~ {")
     assert tokens[1] == (NEWLINE, "\n")
-    assert tokens[2] == (NAME, "NoAI")
+    # The next line is read as the language reads a line, where `NoAI:1b` is a full name.
+    assert tokens[2] == (TokenKind.FULL_NAME, "NoAI:1b")
 
 
 @pytest.mark.parametrize("text", ["on load {\n    /say hi \\", "on load {\n    /say hi \\\n"])
@@ -1412,3 +1413,24 @@ def test_no_warning_for_the_macro_form_next_to_an_insertion_in_a_header() -> Non
     # That is a mistake, not a warning, and the parser reports it once.
     _, diagnostics = lex_text("{\nas @e[tag=$(tag)_${i}] {")
     assert len(diagnostics) == 0
+
+
+def test_an_action_line_is_origins_its_name_and_json() -> None:
+    tokens, diagnostics = lex_text('on tick {\n    origins add_velocity { "y": 1 }\n}\n')
+    assert len(diagnostics) == 0
+    assert tokens[4:7] == [
+        (NAME, "origins"),
+        (RESOURCE, "add_velocity"),
+        (JSON_TEXT, '{ "y": 1 }'),
+    ]
+    # With the namespace, and with nothing after the name for the parser to report.
+    tokens, _ = lex_text("on tick {\n    origins apoli:heal\n}\n")
+    assert tokens[4:6] == [(NAME, "origins"), (RESOURCE, "apoli:heal")]
+
+
+def test_origins_is_not_an_action_line_where_it_cannot_be_one() -> None:
+    # The line of a layer that lists its origins, and an ordinary name.
+    assert kinds("layer extra {\n    origins fox, bear\n}\n")[4:8] == [NAME, NAME, COMMA, NAME]
+    assert kinds("on tick {\n    origins = 3\n}\n")[4:6] == [NAME, TokenKind.OPERATOR]
+    # At the top level of a file, nothing runs an action.
+    assert kinds("origins heal {\n}\n")[:3] == [NAME, NAME, LBRACE]

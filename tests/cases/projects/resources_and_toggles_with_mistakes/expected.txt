@@ -1,0 +1,74 @@
+src/main.bcon:5:20: error: `backwards` goes from 100 down to 0
+    5 | resource backwards 100..0
+      |                    ^^^^^^
+  hint: Write the lowest value first: `0..100`.
+
+src/main.bcon:6:23: error: `over` starts at 20, which is outside 0..10
+    6 | resource over 0..10 = 20
+      |                       ^^
+  hint: It must start between its lowest and highest values. Without `=`, it starts at the lowest.
+
+src/main.bcon:7:18: error: a resource holds whole numbers
+    7 | resource half 0..1.5
+      |                  ^^^
+  hint: It is written `resource mana 0..100 = 100`, with whole numbers or constants.
+
+src/main.bcon:8:10: error: `Upper` cannot be the name of a resource
+    8 | resource Upper 0..10
+      |          ^^^^^
+  hint: The name becomes part of a file name in the pack, so it must use `a-z`, `0-9` and `_`, and start with a letter. Try `upper`.
+
+src/main.bcon:9:19: error: expected `..` and the highest value after the lowest, not `100`
+    9 | resource spaced 0 100
+      |                   ^^^
+  hint: A resource is written `resource mana 0..100`: its name, its lowest and highest values, then `= 100` for the value it starts at and `shown` for a bar on the screen, which can be left out.
+
+src/main.bcon:10:21: error: `limit` is a variable, so it cannot be used in the values of a resource
+   10 | resource varying 0..limit
+      |                     ^^^^^
+  hint: A resource is written while the pack is built, so its lowest, highest and first values can only be whole numbers, constants or calculations on them.
+
+src/main.bcon:11:10: error: there is already a per-entity value called `taken` in this file
+   11 | resource taken 0..10
+      |          ^^^^^
+  hint: The first one is on line 3. Give one of them another name.
+
+src/main.bcon:12:18: error: expected `primary` or `secondary` after `key`, not `tertiary`
+   12 | toggle third key tertiary
+      |                  ^^^^^^^^
+  hint: A toggle is written `toggle flying key primary`: its name and the key that flips it, `primary` or `secondary`, then `default true` to start it on, which can be left out.
+
+src/main.bcon:13:16: error: expected `key` after the name of the toggle, not `default`
+   13 | toggle keyless default true
+      |                ^^^^^^^
+  hint: A toggle is written `toggle flying key primary`: its name and the key that flips it, `primary` or `secondary`, then `default true` to start it on, which can be left out.
+
+src/main.bcon:14:36: error: `default` is `true` or `false`
+   14 | toggle counted key primary default 5
+      |                                    ^
+  hint: A toggle is a `bool`. `default true` starts it on, and without `default` it starts off.
+
+src/main.bcon:17:14: error: `tick` is the name of the sub-power that `on tick` builds
+   17 |     resource tick 0..10
+      |              ^^^^
+  hint: Give this sub-power another name.
+
+src/main.bcon:19:10: error: `lit_gained` is the name of the sub-power that `toggle lit` builds
+   19 |     json lit_gained { "type": "origins:night_vision" }
+      |          ^^^^^^^^^^
+  hint: Give this sub-power another name.
+
+src/main.bcon:25:10: error: there is already a power called `smoke` in this file
+   25 | resource smoke 0..10
+      |          ^^^^^
+  hint: The first one is on line 16. Give one of them another name.
+
+src/main.bcon:28:15: error: `@a` can match several entities, so this cannot be read
+   28 |     int all = @a.backwards
+      |               ^^^^^^^^^^^^
+  hint: Add `limit=1` to the selector, or use an `as` block and read `@s.backwards` inside it.
+
+src/main.bcon:29:15: error: `@s.over` is an `int`, but this value is a `float`
+   29 |     @s.over = 1.5
+      |               ^^^
+  hint: To make an `int` of a `float`, say how to round it: `floor(x)` rounds down, `round(x)` goes to the nearest whole number and `ceil(x)` rounds up.

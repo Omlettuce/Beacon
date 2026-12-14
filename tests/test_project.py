@@ -145,16 +145,16 @@ def test_unknown_setting(tmp_path: Path) -> None:
         "beacon.toml:2:1: error: `namspace` is not a setting Beacon knows\n"
         "    2 | namspace = \"typo\"\n"
         "      | ^^^^^^^^\n"
-        "  hint: The settings are `namespace`, `description`, `output`, `target` "
-        "and `mod_commands`.\n"
+        "  hint: The settings are `namespace`, `description`, `output`, `target`, "
+        "`mod_commands` and `modules`, and a table such as `[origins]` for a module.\n"
     )  # fmt: skip
 
 
 def test_unknown_table(tmp_path: Path) -> None:
-    toml = TOML + "\n[modules]\norigins = true\n"
+    toml = TOML + "\n[mods]\norigins = true\n"
     _, diagnostics = load(write_project(tmp_path, {"beacon.toml": toml}))
     assert render_all(diagnostics.in_order()).startswith(
-        "beacon.toml:3:2: error: `modules` is not a setting Beacon knows\n"
+        "beacon.toml:3:2: error: `mods` is not a setting Beacon knows\n"
     )
 
 
@@ -254,7 +254,7 @@ def test_mod_commands_that_are_not_a_list_of_names(tmp_path: Path, value: str) -
         "beacon.toml:2:16: error: `mod_commands` must be a list of command names in quotes\n"
         f"    2 | mod_commands = {value}\n"
         f"      |                {'^' * len(value)}\n"
-        '  hint: For example: `mod_commands = ["power", "origin"]`.\n'
+        '  hint: For example: `mod_commands = ["scale", "carry"]`.\n'
     )
 
 
@@ -266,7 +266,7 @@ def test_a_mod_command_is_named_by_its_first_word(tmp_path: Path, name: str) -> 
     assert located(diagnostics) == [(f"`{name}` cannot be the name of a command", 2, 16)]
     assert diagnostics.in_order()[0].hint == (
         "Name each command by its first word alone, without the slash, "
-        'as in `mod_commands = ["power", "origin"]`.'
+        'as in `mod_commands = ["scale", "carry"]`.'
     )
 
 

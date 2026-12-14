@@ -1,0 +1,8 @@
+{
+  "powers": ["orig:legs/power/legs", "orig:origin/glow", "orig:hand", "origins:no_shield", "othermod:thing"],
+  "icon": { "id": "minecraft:sculk_sensor" },
+  "impact": "high",
+  "name": "Tendrils",
+  "description": { "text": "Built with Beacon.", "color": "gray" },
+  "order": 3
+}

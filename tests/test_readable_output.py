@@ -24,6 +24,7 @@ from beaconmc import maths
 from beaconmc.compiler import compile_project
 from beaconmc.diagnostics import render_all
 from beaconmc.emit import MANIFEST_NAME
+from beaconmc.lower import DIMENSION_COMMENT, RESTART_COMMENT
 from harness import CASES, EXAMPLES, read_tree, write_project
 from test_cases import BUILDABLE_EXAMPLES
 
@@ -49,6 +50,11 @@ DESCRIBED = (
     "the right-hand side of ",
     "the `tp` for ",
     "the `data` command for ",
+    "the test in a `when`: ",
+    "the code after ",
+    "the stop for ",
+    "the start for ",
+    "the restart of ",
 )
 
 
@@ -82,6 +88,12 @@ def test_every_generated_function_starts_by_naming_its_source_line(project: Path
             continue
         if name.endswith("/function/_beacon/track.mcfunction"):
             assert first == TRACK_COMMENT
+            continue
+        if name.endswith("/function/_beacon/restart.mcfunction"):
+            assert first == f"# {RESTART_COMMENT}"
+            continue
+        if name.endswith("/function/_beacon/changed_dimension.mcfunction"):
+            assert first == f"# {DIMENSION_COMMENT}"
             continue
         if f"/function/_beacon/{maths.FOLDER}/" in name:
             # A maths function that is part of Beacon is not made from a line

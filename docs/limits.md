@@ -9,8 +9,12 @@ cannot do, and what to do instead where there is something.
   pack format 48. Other versions have not been tried. Support for more
   versions is planned, newer ones first. `target` in `beacon.toml` names the
   version, and `"1.21.1"` is the only one it takes so far.
-- **Vanilla only.** There is nothing for mods yet. An add-on for the Origins
-  mod is planned.
+- **Vanilla, and one mod.** The core language is for Minecraft without
+  mods. [The Origins module](origins.md) knows the Origins mod 1.13.0-pre.4,
+  on Fabric: it checks powers, origins and layers written as JSON, and
+  lets the mod's commands through. Words of the language for powers and
+  origins are planned. Other mods' commands can be named in `mod_commands`,
+  and are not read.
 
 ## Values
 
@@ -277,7 +281,8 @@ src/main.bcon:1:1: error: `recursive` cannot be used yet
 
 What is planned, in this order:
 
-1. An add-on for the Origins mod.
+1. Words of the language for the Origins mod: powers, events and
+   resources written in Beacon, not only as JSON.
 2. More Minecraft versions.
 3. Functions that may call themselves, and checking of more of each
    command.

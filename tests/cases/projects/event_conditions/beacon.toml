@@ -1,0 +1,2 @@
+namespace = "ec"
+modules = ["origins"]

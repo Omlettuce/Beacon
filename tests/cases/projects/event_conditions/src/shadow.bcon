@@ -1,0 +1,8 @@
+# A name the file declares comes before a condition of Origins.
+bool sneaking = false
+
+power quiet {
+    on tick when sneaking {
+        /say the variable
+    }
+}

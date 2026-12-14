@@ -1,0 +1,6 @@
+{
+  "values": [
+    "le:_beacon/setup",
+    "le:_beacon/restart"
+  ]
+}

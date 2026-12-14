@@ -28,6 +28,7 @@ import re
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
+from beaconmc import origins
 from beaconmc.commandtree import Node, follow
 from beaconmc.target import Target
 
@@ -522,11 +523,19 @@ class _NbtPath:
 class CommandChecker:
     """Checks raw commands for one target version and one project."""
 
-    def __init__(self, target: Target, mod_commands: Iterable[str] = ()) -> None:
+    def __init__(
+        self,
+        target: Target,
+        mod_commands: Iterable[str] = (),
+        module_commands: Mapping[str, str] | None = None,
+    ) -> None:
+        """`module_commands` are the commands of the modules that are switched
+        on, each with the name of the mod it is for: `{"power": "Origins"}`."""
         assert target.commands is not None
         self._target = target
         self._root = target.commands
-        self._mods = frozenset(mod_commands)
+        self._modules = dict(module_commands or {})
+        self._mods = frozenset(mod_commands) | self._modules.keys()
         self._checks: dict[str, Callable[[Node, str, int], Problem | None]] = {
             "brigadier:bool": self._bool,
             "brigadier:double": self._decimal,
@@ -607,6 +616,11 @@ class CommandChecker:
         close = _close_to(word, [*names, *self._mods])
         if close is not None:
             hint = f"Did you mean `{close}`?"
+        elif word in origins.every_command():
+            hint = (
+                f"`{word}` is a command of the Origins mod. Switch on Beacon's module for it "
+                f'in beacon.toml: `modules = ["{origins.NAME}"]`.'
+            )
         else:
             hint = (
                 f'If a mod adds this command, name it in beacon.toml: `mod_commands = ["{word}"]`.'
@@ -615,6 +629,10 @@ class CommandChecker:
 
     def is_mod_command(self, word: str) -> bool:
         return word in self._mods
+
+    def mod_of(self, word: str) -> str | None:
+        """The mod whose module lets a command through, or `None` for one of `mod_commands`."""
+        return self._modules.get(word)
 
     def suggest(
         self, text: str, names: Mapping[str, Sequence[tuple[str, str | None]]] | None = None
@@ -1206,7 +1224,9 @@ class _Suggest:
                 for name in sorted(child.name for child in node.literals):
                     self._offer(name, start, COMMAND)
                 for name in sorted(self._mods):
-                    self._offer(name, start, COMMAND, _MOD_COMMAND)
+                    mod = checker.mod_of(name)
+                    detail = _MOD_COMMAND if mod is None else f"a command of the {mod} mod"
+                    self._offer(name, start, COMMAND, detail)
             else:
                 for child in node.literals:
                     self._offer(child.name, start, WORD)

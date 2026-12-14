@@ -1,0 +1,6 @@
+{
+  "name": "Extra",
+  "origins": ["orig:origin/tendrils", { "condition": { "type": "sneaking" }, "origins": ["orig:origin/tendrils"] }],
+  "default_origin": "orig:origin/tendrils",
+  "hidden": true
+}

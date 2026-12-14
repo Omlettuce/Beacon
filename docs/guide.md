@@ -60,9 +60,10 @@ The check covers the words of a command, the numbers, selectors, positions
 and NBT. It does not know whether the things you name exist, and it does not
 look inside JSON text or the states of a block.
 [Known limits](limits.md#commands) has the list. A command that a mod adds,
-such as `/power` of the Origins mod, is named in `beacon.toml` so the build
+such as `/scale` of the Pehkui mod, is named in `beacon.toml` so the build
 lets it through: [Commands and settings](commands.md#beacontoml) shows the
-line.
+line. The commands of the Origins mod are let through by
+[its module](origins.md).
 
 **A long command** carries on to the next line when its line ends with a
 backslash. The spaces at the start of the next line are dropped, and the
@@ -1230,7 +1231,9 @@ place:
   `advancement`, `recipe`, `item_modifier`, `tags/block`, `tags/item`. A name
   from before 1.21, such as `predicates`, gets a warning that says the new
   one. Beacon keeps no list of folders, so a folder that a mod reads works
-  the same way: `json powers glide { ... }` for Origins.
+  the same way: `json powers glide { ... }` for Origins. With the
+  [Origins module](origins.md) switched on, such a file is checked the way
+  Origins reads it.
 - **`${...}`** takes what a constant can hold: a number, `true` or `false`,
   text, or a calculation on them. `true` and `false` are pasted as JSON
   writes them. Text is pasted as it is, so it goes inside JSON's own quotes:

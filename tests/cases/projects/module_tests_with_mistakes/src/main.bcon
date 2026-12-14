@@ -1,0 +1,20 @@
+# Mistakes in tests for a power and an origin. Each line says what is wrong with it.
+power smoke {
+    json eyes { "type": "origins:night_vision" }
+}
+
+origin fox {
+    powers smoke
+}
+
+const bool EARLY = (power @s smoke)
+
+void check() {
+    bool a = (power @s smok)
+    bool b = (power @s smoke.eye)
+    bool c = (power @s mtbad:main/nothing)
+    bool d = (origin @s fox in nowhere)
+    bool e = (origin @s fox in mtbad:main/nolayer)
+    bool f = (origin @s mtbad:main/fax)
+    bool g = (power @s 5)
+}

@@ -29,7 +29,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from beaconmc.diagnostics import BOM_HINT, BOM_MESSAGE, Diagnostics
-from beaconmc.naming import MODIFIER_WORDS, RESERVED_WORDS, TEST_WORDS
+from beaconmc.naming import MODIFIER_WORDS, RESERVED_WORDS, SETTINGS_WORDS, TEST_WORDS
 from beaconmc.source import SourceFile, Span
 
 
@@ -55,6 +55,8 @@ class TokenKind(Enum):
     DATA_PATH = "a data path"
     JSON = "`json`"
     RESOURCE = "a folder or the name of a file"
+    FULL_NAME = "a full name"
+    """A name with a namespace, such as `origins:no_shield`."""
     JSON_TEXT = "the text of a JSON file"
     NEWLINE = "the end of the line"
     ERROR = "text that is not Beacon code"
@@ -98,6 +100,8 @@ _SPACE = " \t"
 _DIGITS = frozenset("0123456789")
 _NAME_START = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_")
 _NAME_REST = _NAME_START | _DIGITS
+# What the name of a thing of Minecraft or of a mod is made of, after its namespace.
+_ID_CHARACTERS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789_-./")
 _QUOTES = "\"'"
 _PUNCTUATION = {
     "{": TokenKind.LBRACE,
@@ -141,6 +145,13 @@ class _Lexer:
         self._tokens: list[Token] = []
         self._parens = 0  # open parentheses on this line; inside them `#` is not a comment
         self._depth = 0  # open blocks; a context block can only start inside one
+        # A `power` block holds lines of settings and `on` blocks, not
+        # statements, so `on` there starts an event rather than a context
+        # block. `_settings_depth` is the depth inside such a block, and
+        # `_settings_next` says that the next `{` opens one.
+        self._settings_depth: int | None = None
+        self._settings_next = False
+        self._settings_word: str | None = None  # `power`, `origin` or `layer`
 
     @property
     def _in_command(self) -> bool:
@@ -201,8 +212,13 @@ class _Lexer:
                 self._parens = max(0, self._parens - 1)
             elif char == "{":
                 self._depth += 1
+                if self._settings_next:
+                    self._settings_depth = self._depth
+                    self._settings_next = False
             elif char == "}":
                 self._depth = max(0, self._depth - 1)
+                if self._settings_depth is not None and self._depth < self._settings_depth:
+                    self._settings_depth = None
             self._add(_PUNCTUATION[char], pos, pos + 1)
             return pos + 1
         if char in _NAME_START:
@@ -230,22 +246,47 @@ class _Lexer:
             end += 1
         word = text[start:end]
 
+        if end + 1 < len(text) and text[end] == ":" and text[end + 1] in _ID_CHARACTERS:
+            # A thing of Minecraft or of a mod named by its full name:
+            # `icon minecraft:sweet_berries`. Outside commands and JSON, a `:`
+            # has no other use.
+            end += 1
+            while end < len(text) and text[end] in _ID_CHARACTERS:
+                end += 1
+            self._add(TokenKind.FULL_NAME, start, end)
+            return end
         if word not in RESERVED_WORDS:
             if word == "json" and first_on_line and self._starts_json(end):
                 return self._json(start, end)
+            if word == "origins" and first_on_line and self._starts_action(end):
+                return self._action(start, end)
+            if word in SETTINGS_WORDS and first_on_line and self._depth == 0:
+                self._settings_next = not self._in_command
+                self._settings_word = word
             self._add(TokenKind.NAME, start, end)
         elif word == "tracks":
             self._add(TokenKind.KEYWORD, start, end)
             return self._criterion(end)
-        elif word in MODIFIER_WORDS and self._parens > 0:
+        elif word in MODIFIER_WORDS and self._parens > 0 and not self._after_name():
             return self._raw(start, TokenKind.MOVE, stops=",", pairs=())
         elif word in TEST_WORDS and self._parens > 0:
             return self._raw(start, TokenKind.TEST, stops=";", pairs=("&&", "||"))
-        elif word in MODIFIER_WORDS and first_on_line and self._depth > 0 and not self._in_command:
+        elif (
+            word in MODIFIER_WORDS
+            and first_on_line
+            and self._depth > 0
+            and self._depth != self._settings_depth
+            and not self._in_command
+        ):
             return self._header(start)
         else:
             self._add(TokenKind.KEYWORD, start, end)
         return end
+
+    def _after_name(self) -> bool:
+        """Whether the last token is a name. A move never starts there, so a word
+        such as `in` after one is a word of the language: `origin @s fox in extra`."""
+        return bool(self._tokens) and self._tokens[-1].kind in (TokenKind.NAME, TokenKind.FULL_NAME)
 
     # --- JSON files --------------------------------------------------------------
 
@@ -277,6 +318,42 @@ class _Lexer:
             while pos < len(text) and text[pos] not in _SPACE and text[pos] not in "\n{[":
                 pos += 1
             self._add(TokenKind.RESOURCE, word, pos)
+        if pos < len(text) and text[pos] in "{[":
+            return self._json_text(pos)
+        return pos
+
+    def _starts_action(self, end: int) -> bool:
+        """Whether the word `origins` that ends at `end` starts the line of an action
+        of the Origins module: `origins add_velocity { "y": 1.2 }`.
+
+        `origins` is not a reserved word. It starts an action when it is the
+        first word on a line of code, and a name follows it after a space.
+        In the block of a layer, `origins` is the line that lists its origins.
+        In a `power` block it is read too, for the parser to say where it goes.
+        """
+        if self._in_command or self._depth == 0:
+            return False
+        if self._depth == self._settings_depth and self._settings_word != "power":
+            return False
+        text = self._text
+        pos = end
+        while pos < len(text) and text[pos] in _SPACE:
+            pos += 1
+        return end < pos < len(text) and text[pos] in _NAME_START
+
+    def _action(self, start: int, end: int) -> int:
+        """`origins`, the name of the action, and its JSON when it starts on the line."""
+        text = self._text
+        self._add(TokenKind.NAME, start, end)
+        pos = end
+        while pos < len(text) and text[pos] in _SPACE:
+            pos += 1
+        word = pos
+        while pos < len(text) and text[pos] not in _SPACE and text[pos] not in "\n{[#":
+            pos += 1
+        self._add(TokenKind.RESOURCE, word, pos)
+        while pos < len(text) and text[pos] in _SPACE:
+            pos += 1
         if pos < len(text) and text[pos] in "{[":
             return self._json_text(pos)
         return pos

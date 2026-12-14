@@ -1,0 +1,49 @@
+# Mistakes in power blocks. Each line says what is wrong with it.
+const int ZERO = 0
+
+power smoke {
+    name 5
+    nmae "Smoke"
+    hidden true
+    loading_priority "first"
+    description "One" "Two"
+    on tick every ZERO {
+        return 1
+    }
+    on fly {
+    }
+    on key {
+    }
+    on gained every 20 {
+    }
+    on hurt cooldown 5 cooldown 6 {
+    }
+    on land when sneking {
+    }
+    json name { "type": "origins:night_vision" }
+    json land { "type": "origins:night_vision" }
+    json eyes { "type": "origins:night_vison" }
+    json grip {
+        "type": "origins:climbing",
+        "allow_holdin": false
+    }
+    json grip { "type": "origins:climbing" }
+    json Bad { "type": "origins:climbing" }
+    json { "type": "origins:climbing" }
+    /say hi
+}
+
+power smoke {
+}
+
+json powers other { "type": "origins:multiple" }
+
+power other {
+}
+
+power Shout {
+}
+
+power late
+{
+}

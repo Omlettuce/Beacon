@@ -464,18 +464,22 @@ checked as usual.
   `beacon.toml`:
 
   ```toml
-  mod_commands = ["power", "origin", "resource"]
+  mod_commands = ["scale"]
   ```
 
   Each entry is the first word of a command, without the slash. A raw
   command that starts with one of them goes into the pack as it is written.
   So does the rest of a line from such a word after `run`:
-  `/execute as @a run power grant @s mypack:tail` is read up to `run`. A
+  `/execute as @a run scale set pehkui:base 2 @s` is read up to `run`. A
   command of Minecraft's own can be listed too, when a mod changes what it
   takes.
+- A command of a module that the project switches on with `modules`, in
+  the same way: `/power`, `/origin` and `/resource` with
+  `modules = ["origins"]`.
 
-A command that is not in the list of commands and not in `mod_commands` is
-an error, and its hint shows the line to add to `beacon.toml`.
+A command that is not in the list of commands, not in `mod_commands` and not
+a command of a module that is switched on is an error. Its hint shows the
+line to add to `beacon.toml`: the module's, for a command of Origins.
 
 ## 3. Declarations and statements
 
@@ -488,7 +492,7 @@ tokens described in section 2.
 ```
 file          = { top_item }
 top_item      = variable | entity_value | function | entry_block | constant
-              | import | json_file
+              | import | json_file | power | origin | layer | resource | toggle
 
 variable      = type NAME [ "=" expression ]
 entity_value  = "entity" type NAME [ "tracks" tracked ]
@@ -499,9 +503,25 @@ entry_block   = "on" ( "load" | "tick" ) block
 constant      = "const" ( type | "string" ) NAME "=" expression
 import        = "import" NAME { "." NAME } [ "as" NAME ]
 json_file     = "json" FOLDER FILE_NAME JSON_TEXT
+power         = "power" NAME "{" { setting | event | resource | toggle
+                                 | "json" NAME JSON_TEXT } "}"
+origin        = "origin" NAME "{" { setting | "json" JSON_TEXT } "}"
+layer         = "layer" NAME "{" { setting | "json" JSON_TEXT } "}"
+setting       = NAME [ "in" ] [ value { "," value } ]
+value         = expression | FULL_NAME
+event         = "on" EVENT [ "primary" | "secondary" ]
+                { ( "every" | "cooldown" ) expression } [ "when" expression ] block
+resource      = "resource" NAME expression ".." expression [ "=" expression ] [ "shown" ]
+toggle        = "toggle" NAME "key" ( "primary" | "secondary" ) [ "default" expression ]
 
 type          = "int" | "float" | "bool"
 ```
+
+A `power`, an `origin`, a `layer`, a `resource` and a `toggle` are part
+of the Origins module, and are a build error without it. `EVENT` is one of the words under "Power
+blocks" below. `FULL_NAME` is a name with a namespace, such as
+`minecraft:sweet_berries`: outside commands and JSON, a word, a `:` and a
+name that can have `/` and `.` are read as one.
 
 `FOLDER`, `FILE_NAME` and `JSON_TEXT` are described under "JSON files"
 below, and `DATA_PATH` under "Per-entity values that track data".
@@ -736,7 +756,10 @@ Where it goes:
   folder is written with a slash. It can hold `a-z`, `0-9`, `_`, `-`, `.`
   and `/`.
 - The compiler keeps no list of folders. A folder that Minecraft does not
-  know, such as `powers` for the Origins mod, is used as it is written.
+  know, such as `powers` for the Origins mod, is used as it is written. With
+  the Origins module switched on, a file in `powers`, `origins` or
+  `origin_layers` is also read the way Origins reads it, and a mistake that
+  would stop the game from loading it is an error (see `docs/origins.md`).
 - The next word is the name of the file. It follows the rule for the name of
   a function: `a-z`, `0-9` and `_`, starting with a letter. A reserved word
   is allowed here, as in `json predicate if { ... }`.
@@ -793,6 +816,122 @@ What is checked:
   `tags/items`, is a warning that says the new name. The file is still
   written where the source asks.
 
+**Power blocks** (Origins module)
+
+```
+power smoke {
+    name "Smoke"
+    on tick every 20 {
+        /particle minecraft:campfire_cosy_smoke ~ ~1 ~ 0.2 0.2 0.2 0 3
+    }
+    json eyes { "type": "origins:night_vision", "strength": 0.6 }
+}
+```
+
+- `power` starts a power block as the first word of a line at the top level
+  of a file. Everywhere else it is an ordinary name. The name follows the
+  rule for the name of a function, and has a table of its own: a power and
+  a function of one file can share a name.
+- Inside the block, each line is a setting, an `on` block or a sub-power
+  written as `json`, a name and its JSON. Commands and statements go inside
+  the `on` blocks, which are checked as the body of a `void` function with
+  no parameters.
+- The settings are `name` and `description`, which take text, `hidden`,
+  which stands alone, and `loading_priority`, which takes a whole number.
+  Their values are worked out while building (section 3.3). Each can be
+  given once.
+- The events are `tick`, `gained`, `lost`, `added`, `removed`,
+  `respawned`, `chosen`, `key`, `hurt`, `kill`, `hit`, `land`, `wake`,
+  `death`, `start` and `stop`. `key` is followed by `primary` or
+  `secondary`. `every` goes with `tick`, and `cooldown` with `key`, `hurt`,
+  `kill` and `hit`; each takes a whole number of ticks that is worked out
+  while building.
+- `on start` runs once whenever the power starts to apply to an entity in a
+  loaded world, and `on stop` once whenever it stops; neither runs twice in
+  a row. A power has one of each at most, and they take no `when` and no
+  `origins` line. Beacon runs `on stop` then `on start` after `/reload` and
+  when a player changes dimension. They take the sub-powers `start`, `stop`
+  and `stop_death`.
+- At the top level of an `on` block, a line can be an action of Origins:
+  `origins`, the name of the action, and its fields as JSON, which start on
+  the same line: `origins add_velocity { "y": 1.2 }`. Anywhere else it is
+  an error, and so is `return` in a block that has one.
+- `when` after an event takes a condition, which a `bool` expression gives,
+  with or without parentheses. A word in it that is no name of the file is
+  a condition of Origins, and so is a comparison of one, or of a resource of
+  `@s`, with a number worked out while building. `docs/origins.md` says
+  what each part becomes.
+- What the block becomes, and what each event means, is in
+  `docs/origins.md`. Where its files go is in `docs/output.md`.
+
+**Origin and layer blocks** (Origins module)
+
+```
+origin fox {
+    name "Fox"
+    icon minecraft:sweet_berries
+    impact low
+    powers smoke, smoke.eyes, origins:no_shield
+    choosable in origins:origin
+}
+
+layer second {
+    name "Second origin"
+    origins fox
+}
+```
+
+- `origin` and `layer` start a block as the first word of a line at the
+  top level of a file, as `power` does, and each kind has a table of names
+  of its own.
+- An origin has the lines `name`, `description`, `icon`, `impact`, `order`,
+  `powers` and `choosable in`. A layer has `name`, `order`, `origins` and
+  `hidden`. Each can be given once, but `choosable in`, which is not a
+  field of the file.
+- `json { ... }` in the block holds more entries of its file. A field that a
+  line sets cannot be one of them.
+- A power, origin or layer in a line is a Beacon name, resolved as the name
+  of a function is (section 6), or a full name. A Beacon name with one
+  dot more names a sub-power: `smoke.eyes`.
+
+**Resources and toggles** (Origins module)
+
+```
+resource mana 0..100 = 100 shown
+toggle flying key primary default true
+
+power smoke {
+    resource heat 0..20
+    toggle lit key secondary
+}
+
+void cast() {
+    if (@s.mana >= 10 && !@s.flying) {
+        @s.mana -= 10
+    }
+}
+```
+
+- `resource` and `toggle` start a line as the first word, followed by a
+  name, at the top level of a file or in a `power` block. Elsewhere they
+  are ordinary names.
+- Each declares a per-entity value of the file, read and stored as
+  `@s.mana` (section 4.4): a resource is an `int` and a toggle a `bool`.
+  Its name is one of the file's names, so no variable, function or other
+  per-entity value of the file can have it.
+- At the top level of a file, each is a power of its own too, which an
+  origin lists by its name. In a `power` block, each is a sub-power of it,
+  named `smoke.heat`, and part of that power.
+- A resource has a lowest and a highest value, then `=` and the value it
+  starts at, which is the lowest when it is left out, then `shown` for a
+  bar on the screen. The values are whole numbers worked out while
+  building. The Origins mod keeps the value, and brings a value stored
+  outside them to the nearer of the two.
+- A toggle has the key that flips it, `primary` or `secondary`, then
+  `default` and the value it starts at, which is `false` when it is left
+  out. It starts at that value each time its power is gained. It is a
+  score of Beacon's, and not a `toggle` power of Apoli.
+
 ### 3.2 Statements
 
 ```
@@ -801,6 +940,7 @@ statement     = local | assignment | call | if | while | for
               | "break" | "continue" | return
               | context_block | command
               | constant | const_for | const_if
+              | action_line
 
 local         = type NAME "=" expression
 assignment    = place assign_op expression
@@ -818,6 +958,7 @@ move          = MODIFIER_WORD, then text up to the next "," or ")"
 return        = "return" [ expression ]
 context_block = MODIFIER_WORD, then text up to "{", then block
 command       = "/" text                                   (section 2.7)
+action_line   = "origins" ( NAME | FULL_NAME ) JSON_TEXT   (Origins module)
 
 const_for     = "const" "for" "(" type NAME "=" expression ";" expression ";"
                 assignment { "," assignment } ")" block    (section 3.3)
@@ -1197,6 +1338,28 @@ if (predicate mypack:is_sneaking || @s.cooldown > 0) { ... }
 - A test can hold `${...}`, as in `entity @e[distance=..${reach}]`
   (section 2.8). Inside a `${...}`, an `&&`, `||` or `;` does not end the
   test.
+
+With the Origins module, two more tests ask about a power and an origin:
+
+```
+if (power @s smoke) { ... }
+if (!power @s smoke.eyes && origin @s fox) { ... }
+if (origin @s fox in extra || power @a origins:no_shield) { ... }
+```
+
+- `power`, a selector, and a power: true when an entity the selector finds
+  has the power.
+- `origin`, a selector, and an origin, then `in` and a layer, which can be
+  left out: true when a player the selector finds has that origin in that
+  layer. Without `in`, the layer is the one Origins shows, `origins:origin`.
+- The power, origin and layer are named as in the lines of a block
+  (section 3.1): a Beacon name, `smoke.eyes` for a sub-power, or a full
+  name.
+- `power` and `origin` start a test only when a selector follows them.
+  Otherwise they are ordinary names. The selector can hold `${...}`.
+- Unlike the tests above, they do not need parentheses of their own, but
+  they go inside the parentheses of a condition or of a value like any
+  other.
 
 ### 4.4 Per-entity values
 
@@ -2286,6 +2449,157 @@ such a value is a build error.
      is called `data`.
 175. An NBT path in a raw command is checked too, by the same rules as
      the path after `tracks data` (section 2.9).
+176. A power block builds one `apoli:multiple` power whatever it holds,
+     also with a single `on` block. The owner decided this with round 1
+     of task 6.7.
+177. The sub-power of an `on` block is named after its event: `tick`,
+     `key_primary`, and `tick_2`, `tick_3` for the next blocks of the same
+     event. A sub-power written as `json` with one of those names is a
+     build error, as are the names Apoli reads as the power's own: `name`,
+     `description`, `hidden`, `loading_priority`, `type` and `condition`.
+178. The function of an `on` block is
+     `_beacon/<path>/<power>/on-<sub-power>`, under `_beacon/` because
+     nothing calls it but the power. The `on-` keeps the rule that every
+     generated name has a hyphen.
+179. `on tick` without `every` runs every tick: `"interval": 1`. Apoli's
+     own default interval is 20.
+180. A built power writes the types of Apoli as `apoli:...` and those of
+     Origins as `origins:...`: `origins:action_on_callback`, which has
+     the `chosen` callback that Apoli's own does not.
+181. `on hit` runs as the entity that hits. The entity it hits has the tag
+     `<namespace>.target` while the block runs. `on death` runs as the
+     entity that dies.
+182. A power block's file is laid out by Beacon, two spaces for each level.
+     The lines of a sub-power written as `json` keep their own layout,
+     moved left so that its `json` line's indentation is the power's.
+183. The lines of an origin are the ones round 2 of task 6.7 listed. A
+     layer has `name`, `order`, `origins` and `hidden`, the lines of the
+     example of that round and the `order` both kinds have. Every other
+     field, `loading_priority` too, goes in `json { ... }`.
+184. `choosable in` takes several layers, `choosable in a, b`, and can be
+     written more than once.
+185. A full name such as `minecraft:sweet_berries` is one word in a line of
+     settings of a block, where nothing else has a `:`. Since task 6.12 it
+     is one word everywhere outside commands and JSON (point 191).
+186. `icon` takes only a full name, and builds `{"id": "..."}`. `impact`
+     takes only its four words, and builds 0 to 3.
+187. `smoke.eyes` names a sub-power when `smoke` is a power block that has
+     a sub-power `eyes`. Only otherwise is it the power `eyes` of a file
+     `smoke`.
+188. Origins are added to a layer block after the ones its own `origins`
+     line lists, in the order of the files and of the origins in them. A
+     layer that lists its origins in `json { ... }` cannot have more added.
+189. A layer of the pack's own namespace that is not a `layer` block cannot
+     be named after `choosable in`: Beacon would write a second file in its
+     place. A layer of another namespace gets one file, shared by every
+     origin that is choosable in it, with `"replace": false`.
+190. A layer whose lines had a mistake is not checked against the types of
+     Origins, so that a field the mistake left out is not reported too.
+191. A full name, such as `origins:no_shield`, is one word wherever the
+     language reads words. Outside commands and JSON a `:` has no other
+     use, so this changes no program that built before. After a command
+     that is not continued, a line such as `NoAI:1b` is now reported as a
+     full name where a statement was expected.
+192. `power @s smoke` is true when at least one entity the selector finds
+     has the power, which is what `/power has` counts. `origin @s fox` is
+     the same for players and `/origin has`.
+193. Inside parentheses, a word such as `in` right after a name is a word of
+     the language, not the start of a move, so that `origin @s fox in extra`
+     reads as one test. A move never starts after a name.
+194. A full name of the pack's own namespace in a test is checked to be a
+     power, origin or layer of the pack, as one in a JSON file is.
+195. Both sides of `&&` and `||` run the command of a power or origin test,
+     before the conditions are tested. The commands change nothing.
+196. A `resource` or `toggle` line at the top level of a file is a power
+     with no name or description of its own, so it is hidden on the screen
+     where a player chooses an origin. A bar that `shown` asks for is still
+     drawn.
+197. `shown` draws the bar Origins draws by default, the first of its
+     picture of bars. A bar of another look, and the actions Apoli runs at
+     the lowest and highest values, have no syntax yet.
+198. Storing a whole number into a resource is `resource set`, and adding or
+     taking one away is `resource change`. Anything else is worked out into
+     a score and put in with `resource operation`, which divides rounding
+     down, as the scoreboard does.
+199. `/resource` changes one entity. Storing through a selector that can find
+     more runs the command `as` each of them, with the value worked out once
+     before.
+200. Reading a resource that the entity does not have gives 0, as a command
+     that fails does. Storing into one does nothing.
+201. A toggle at the top level of a file is a `multiple` power with the
+     sub-powers `key` and `gained`. In a `power` block it is two sub-powers,
+     named after it: `lit` for the key and `lit_gained`.
+202. A toggle's key flips the value with one command: an entity without
+     the score reads as `false`, so its first press makes it `true`.
+203. In a `when`, a name the file declares, or one an `import` brings in,
+     comes before a condition of Origins of the same name: with
+     `bool sneaking` in the file, `sneaking` is that variable.
+204. Which words are conditions of Origins is read from the build's data:
+     the entity conditions of its namespace `apoli` with no fields, and
+     those whose only fields are `comparison` and `compare_to`. A word that
+     is not one is an error, with the nearest word as the hint.
+205. A comparison has the word or the resource on either side:
+     `6 < health` is written as `health > 6`. The other side is worked out
+     while building. A `float` is written as a decimal number, and is an
+     error against a condition that takes whole numbers.
+206. Any other part of a `when` is a function under `_beacon/`, named
+     after the sub-power: `when-tick`, then `when-tick-2` for a second
+     part. Parts next to each other in one `&&` or `||` that Origins cannot
+     test make one function. It is checked as the body of a function that
+     returns a `bool`, and gives back 1 or 0 with `return`.
+207. `&&` and `||` become `all_of` and `any_of`, which Apoli registers;
+     `and` and `or` are their other names. `!` before a condition of
+     Origins or a group is `"inverted": true`.
+208. `origins` is not a reserved word. It starts an action line when it is
+     the first word on a line inside a block of code and a name follows
+     it; in the block of a layer it is still the line that lists origins.
+     Directly in a `power` block, the line is an error that says it goes
+     in an `on` block.
+209. The name of an action without a namespace is in the build's default
+     namespace, `apoli`. A full name is written as it is, and one of
+     another mod is not checked.
+210. The JSON after the name has the action's fields and no `type`, which
+     is an error. Its lines are laid out again inside the power's file, as
+     those of a sub-power are.
+211. The code of an `on` block with action lines is cut at each of them.
+     Each run of code is a function: the first is named after the
+     sub-power, `on-tick`, and the next ones `on-tick-2`, `on-tick-3`.
+     A run with no code makes no function. The sub-power runs them and the
+     actions in order, with Apoli's `and`. A block that is one action, or
+     one run of code, has no `and`.
+212. A variable declared above an action keeps its value below it, since
+     both runs are one block of code and its score is the same. Each run
+     starts as the entity of the event, where it is then.
+213. `return` in a block with an action line is an error, because the
+     action and the code after it would still run. `break` and `continue`
+     are only inside loops, which cannot hold an action line.
+214. `on start` and `on stop` share a score per power, named
+     `<namespace>.<file>.<power>-started`, which is 1 once `on start` has
+     run. Each first tests it and leaves when it would run twice in a row,
+     then sets it. The score is kept by the world, so it lasts across a
+     restart of the server.
+215. `on start` runs on Apoli's `gained`, `added` and `respawned`, and
+     `on stop` on `lost`, `removed` and the power type `action_on_death`.
+     The build's data says which, under `[life]`. Their sub-powers are
+     `start`, `stop` and `stop_death`, and are written once, where the
+     first of the two blocks is.
+216. With only one of the two blocks, the other is made with no code, so
+     that the score is set back and the first runs again.
+217. A power has one `on start` and one `on stop`. `when` on either is an
+     error, and so is an `origins` line in one, since Beacon runs them
+     itself after `/reload` and on changing dimension, where an action of
+     Origins has no event to run on. `every` and `cooldown` are errors on
+     them, as on every event they do not go with.
+218. After `/reload`, and when the world loads, a function in the load tag
+     runs `on stop` then `on start` as each entity whose score is 1, at
+     it. Its powers may have changed on disk.
+219. A player who changes dimension runs `on stop` then `on start`, at
+     where it arrives, through an advancement with the trigger
+     `minecraft:changed_dimension` whose reward is a function. The
+     function takes the advancement away again first, so that the next
+     change runs it too. This was the owner's choice on 2026-12-14. A
+     non-player entity that changes dimension is left to Apoli's `removed`
+     and `added`.
 
 Two points that were open after milestone 3 were decided by the owner on
 2026-12-08, and are no longer part of this list:

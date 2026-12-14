@@ -1,0 +1,59 @@
+src/main.bcon:2:1: error: expected a function, a variable or an `on load` / `on tick` block, not `origins`
+    2 | origins heal { "amount": 2 }
+      | ^^^^^^^
+  hint: Statements go inside a function or an `on load` / `on tick` block.
+
+src/main.bcon:5:5: error: an `origins` line goes in an `on` block of the power
+    5 |     origins heal { "amount": 2 }
+      |     ^^^^^^^^^^^^
+  hint: An action runs when an event comes, as in `on gained { origins heal { "amount": 2 } }`. A power of its own is written as a sub-power, `json name { ... }`.
+
+src/main.bcon:7:17: error: `apoli:add_velocty` is not a type of entity action in Origins 1.13.0-pre.4
+    7 |         origins add_velocty { "y": 1 }
+      |                 ^^^^^^^^^^^
+  hint: Did you mean `apoli:add_velocity`?
+
+src/main.bcon:8:32: warning: Origins does not read `why` in an `apoli:add_velocity` entity action
+    8 |         origins add_velocity { "why": 1 }
+      |                                ^^^^^
+  hint: The fields it reads are `set`, `space`, `type`, `velocity`, `x`, `y` and `z`.
+
+src/main.bcon:10:18: error: `y` must be a number
+   10 |             "y": "high"
+      |                  ^^^^^^
+  hint: Here it is text.
+
+src/main.bcon:12:32: error: the fields of an action have no `type`
+   12 |         origins add_velocity { "type": "apoli:add_velocity", "y": 1 }
+      |                                ^^^^^^
+  hint: The type is the name after `origins`: `origins add_velocity` is the action `add_velocity`. Take this entry out.
+
+src/main.bcon:14:13: error: an `origins` line must be at the top level of its `on` block
+   14 |             origins add_velocity { "y": 1 }
+      |             ^^^^^^^^^^^^^^^^^^^^
+  hint: Origins runs the action between the code above it and the code below it, so it cannot be inside an `if`, a loop or another block. A test can go in the block's `when`.
+
+src/main.bcon:16:30: error: the fields of an action are a group of entries in `{ }`
+   16 |         origins add_velocity [ "y" ]
+      |                              ^
+  hint: For example: `origins add_velocity { "y": 1.2 }`.
+
+src/main.bcon:17:29: error: expected `{` after the name of the action `add_velocity`, but the line ends here
+   17 |         origins add_velocity
+      |                             ^
+  hint: The fields of the action are written as JSON, starting on the same line: `origins add_velocity { "field": ... }`. An action without fields is written with `{ }`.
+
+src/main.bcon:21:13: error: `return` cannot be used in an `on` block with an `origins` line
+   21 |             return
+      |             ^^^^^^
+  hint: Origins runs the action and the code after it even when the code above it leaves early. Put the code that is not always run in an `if`, or test in the block's `when`.
+
+src/main.bcon:28:5: error: an `origins` line can only be in an `on` block of a power
+   28 |     origins heal { "amount": 2 }
+      |     ^^^^^^^^^^^^
+  hint: An action of Origins is run by a power: put it in an `on` block of a `power`, between the code that runs before it and the code that runs after it.
+
+src/main.bcon:32:5: error: an `origins` line can only be in an `on` block of a power
+   32 |     origins heal { "amount": 2 }
+      |     ^^^^^^^^^^^^
+  hint: An action of Origins is run by a power: put it in an `on` block of a `power`, between the code that runs before it and the code that runs after it.

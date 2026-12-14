@@ -1,0 +1,6 @@
+namespace = "orig"
+description = "Powers, origins and layers that the Origins module checks"
+modules = ["origins"]
+
+[origins]
+version = "1.13.0-pre.4"

@@ -11,6 +11,7 @@ names and text in double quotes.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
 _SPACE = " \t\r\n"
@@ -309,3 +310,106 @@ def _is_number(written: str) -> bool:
 
 def _all_digits(text: str) -> bool:
     return text != "" and all(char in _DIGITS for char in text)
+
+
+# --- reading JSON that is known to be right ------------------------------------
+
+
+@dataclass(frozen=True)
+class JsonValue:
+    """A value of a JSON text, with where it is: the characters from `start` up to `end`.
+
+    `kind` is `object`, `array`, `string`, `number`, `bool` or `null`. A string
+    has its text in `text`, with the escapes worked out; a number and a word
+    have the characters they are written with. An object has its entries in
+    the order they are written, each with its name, where the name is (in its
+    quotes) and its value. An array has its values in `items`.
+    """
+
+    kind: str
+    start: int
+    end: int
+    text: str = ""
+    entries: tuple[tuple[str, int, int, JsonValue], ...] = ()
+    items: tuple[JsonValue, ...] = ()
+
+
+def parse_json(text: str) -> JsonValue:
+    """Read JSON text that `check_json` has found no mistake in."""
+    return _Reader(text).document()
+
+
+class _Reader:
+    def __init__(self, text: str) -> None:
+        self._text = text
+        self._pos = 0
+
+    def _skip_space(self) -> None:
+        while self._pos < len(self._text) and self._text[self._pos] in _SPACE:
+            self._pos += 1
+
+    def document(self) -> JsonValue:
+        self._skip_space()
+        return self._value()
+
+    def _value(self) -> JsonValue:
+        char = self._text[self._pos]
+        if char == "{":
+            return self._object()
+        if char == "[":
+            return self._list()
+        if char == '"':
+            start = self._pos
+            return JsonValue("string", start, self._skip_string(), self._string_at(start))
+        start = self._pos
+        while self._pos < len(self._text) and self._text[self._pos] not in _SPACE + ",]}":
+            self._pos += 1
+        written = self._text[start : self._pos]
+        kind = "null" if written == "null" else "bool" if written in _WORDS else "number"
+        return JsonValue(kind, start, self._pos, written)
+
+    def _skip_string(self) -> int:
+        """Move past the string that starts here, and give where it ends."""
+        self._pos += 1
+        while self._text[self._pos] != '"':
+            self._pos += 2 if self._text[self._pos] == "\\" else 1
+        self._pos += 1
+        return self._pos
+
+    def _string_at(self, start: int) -> str:
+        decoded: object = json.loads(self._text[start : self._pos])
+        return decoded if isinstance(decoded, str) else ""
+
+    def _object(self) -> JsonValue:
+        start = self._pos
+        self._pos += 1
+        entries: list[tuple[str, int, int, JsonValue]] = []
+        self._skip_space()
+        while self._text[self._pos] != "}":
+            name_start = self._pos
+            name_end = self._skip_string()
+            name = self._string_at(name_start)
+            self._skip_space()
+            self._pos += 1  # the colon
+            self._skip_space()
+            entries.append((name, name_start, name_end, self._value()))
+            self._skip_space()
+            if self._text[self._pos] == ",":
+                self._pos += 1
+                self._skip_space()
+        self._pos += 1
+        return JsonValue("object", start, self._pos, entries=tuple(entries))
+
+    def _list(self) -> JsonValue:
+        start = self._pos
+        self._pos += 1
+        items: list[JsonValue] = []
+        self._skip_space()
+        while self._text[self._pos] != "]":
+            items.append(self._value())
+            self._skip_space()
+            if self._text[self._pos] == ",":
+                self._pos += 1
+                self._skip_space()
+        self._pos += 1
+        return JsonValue("array", start, self._pos, items=tuple(items))

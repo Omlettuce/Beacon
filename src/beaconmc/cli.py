@@ -15,7 +15,7 @@ from beaconmc.compiler import BuildResult, build_project
 from beaconmc.diagnostics import render_all
 from beaconmc.lsp import serve
 from beaconmc.project import CONFIG_NAME, DEFAULT_OUTPUT, NoProjectError, target_hint
-from beaconmc.scaffold import GITIGNORE_NAME, InitError, create_project
+from beaconmc.scaffold import GITIGNORE_NAME, MODULES, InitError, create_project
 from beaconmc.server import Server
 from beaconmc.target import Target, available_targets, load_target
 from beaconmc.watch import WATCHED, watch
@@ -81,6 +81,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         metavar="NAME",
         help="the namespace of the pack (default: made from the name of the folder)",
     )
+    init.add_argument(
+        "--module",
+        action="append",
+        choices=MODULES,
+        default=[],
+        help=(
+            "switch on a module of Beacon, with a first file that uses it: "
+            "`origins` for the Origins mod. Can be given more than once"
+        ),
+    )
 
     commands.add_parser(
         "lsp",
@@ -97,7 +107,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _lsp()
     path = Path(arguments.path)
     if arguments.command == "init":
-        return _init(path, arguments.namespace, arguments.path)
+        return _init(path, arguments.namespace, arguments.path, tuple(arguments.module))
     target: Target | None = None
     if arguments.target is not None:
         if arguments.target not in available_targets():
@@ -186,9 +196,9 @@ def _watch(root: Path, target: Target | None = None) -> int:
     return EXIT_OK
 
 
-def _init(root: Path, namespace: str | None, written: str) -> int:
+def _init(root: Path, namespace: str | None, written: str, modules: tuple[str, ...]) -> int:
     try:
-        project = create_project(root, namespace)
+        project = create_project(root, namespace, modules)
     except InitError as error:
         _fail(str(error))
         return EXIT_USAGE

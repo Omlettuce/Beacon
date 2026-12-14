@@ -77,7 +77,7 @@ def build_pack(
         made_from[name] = function
     for file in program.json_files:
         folder = target.json_folder(file.kind)
-        name = f"{DATA_FOLDER}/{namespace}/{folder}/{file.path}.json"
+        name = f"{DATA_FOLDER}/{file.namespace or namespace}/{folder}/{file.path}.json"
         _check_json_folder(file, folder, name, target, diagnostics)
         other = made_from.get(name)
         if other is not None:
@@ -220,7 +220,11 @@ def _report_collision(
                 f"this becomes the file `{made}`, "
                 f"but the project's own `{DATA_FOLDER}/` folder has that file too",
                 source.span or SourceFile(name).start(),
-                "Rename one of them, or delete the hand-written file.",
+                # A file in another namespace is one a module writes for a line of
+                # the source, such as `choosable in`, and has no name to change.
+                "Rename one of them, or delete the hand-written file."
+                if source.namespace is None
+                else "Move what the hand-written file holds into the source, and delete it.",
             )
         else:
             diagnostics.error(

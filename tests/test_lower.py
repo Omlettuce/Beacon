@@ -5,6 +5,7 @@ What every feature becomes, command by command, is in the packs under
 packs cannot show, and at things that must hold for every program.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -480,6 +481,11 @@ def test_every_built_project_is_put_together_right(project: Path) -> None:
         used.add(str(program.track))
     for function in program.functions:
         used |= _called(function)
+    # The function of an `on` block of a power is run by the power's file, and
+    # the function of an advancement is its reward.
+    for file in program.json_files:
+        used |= set(re.findall(r'"command": "function ([^ "]+)"', file.text))
+        used |= set(re.findall(r'"function": "([^ "]+)"', file.text))
     made = {
         str(function.id)
         for function in program.functions

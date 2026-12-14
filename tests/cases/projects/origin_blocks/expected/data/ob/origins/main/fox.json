@@ -1,0 +1,12 @@
+{
+  "name": "Fox",
+  "description": "Quick and quiet.",
+  "icon": {"id": "minecraft:sweet_berries"},
+  "impact": 1,
+  "order": 3,
+  "powers": ["ob:main/smoke", "ob:main/smoke_eyes", "ob:main/smoke_tick", "ob:more/birds/wings", "origins:no_shield"],
+  "unchoosable": false,
+  "upgrades": [
+      { "condition": "minecraft:story/mine_diamond", "origin": "ob:main/fox" }
+  ]
+}

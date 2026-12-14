@@ -1,0 +1,28 @@
+json powers glow {
+  "type": "entity_glow",
+  "entity_condition": { "type": "or", "conditions": [{ "type": "sneaking" }, { "type": "origins:on_fire" }] }
+}
+
+# A type of another mod is not known, and is not checked.
+json powers shrink { "type": "pehkui:scale", "anything": 1 }
+
+json origins tendrils {
+  "powers": ["orig:legs/power/legs", "orig:origin/glow", "orig:hand", "origins:no_shield", "othermod:thing"],
+  "icon": { "id": "minecraft:sculk_sensor" },
+  "impact": "high",
+  "name": "Tendrils",
+  "description": { "text": "Built with Beacon.", "color": "gray" },
+  "order": 3
+}
+
+json origin_layers extra {
+  "name": "Extra",
+  "origins": ["orig:origin/tendrils", { "condition": { "type": "sneaking" }, "origins": ["orig:origin/tendrils"] }],
+  "default_origin": "orig:origin/tendrils",
+  "hidden": true
+}
+
+void grant() {
+    /power grant @s orig:origin/glow
+    /execute as @a run resource set @s orig:legs/power/legs_holds 3
+}

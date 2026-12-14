@@ -19,9 +19,10 @@ from pathlib import Path
 
 import pytest
 
-from beaconmc import checked
+from beaconmc import checked, origins
 from beaconmc.analysis import analyse
 from beaconmc.callgraph import check_recursion
+from beaconmc.compiler import with_blocks
 from beaconmc.declarations import collect
 from beaconmc.diagnostics import Diagnostics, render_all
 from beaconmc.ir import Program
@@ -30,6 +31,7 @@ from beaconmc.parser import parse
 from beaconmc.project import Module, load_project
 from beaconmc.source import SourceFile
 from beaconmc.syntax import File
+from beaconmc.target import DEFAULT_TARGET
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLES = REPO / "examples"
@@ -170,6 +172,12 @@ def lower_project(root: Path) -> Program:
     assert project.config is not None
     files = [(module, parse(module.source, diagnostics)) for module in project.modules]
     program = analyse(files, collect(files, diagnostics), diagnostics)
+    build = None
+    if project.config.origins is not None:
+        # With the Origins module, the file of each power, as a build adds it.
+        build = origins.resolve_build(project.config.origins, DEFAULT_TARGET, diagnostics)
+        assert build is not None
+        program = with_blocks(program, build, project.config.namespace, diagnostics)
     check_recursion(program, diagnostics)
     assert len(diagnostics) == 0, render_all(diagnostics.in_order())
-    return lower(project.config.namespace, program)
+    return lower(project.config.namespace, program, build)

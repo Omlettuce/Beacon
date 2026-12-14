@@ -1,0 +1,71 @@
+# Mistakes in the settings of origins and layers. Each line says what is wrong with it.
+power smoke {
+    json eyes { "type": "origins:night_vision" }
+}
+
+json powers glide { "type": "origins:elytra_flight", "render_elytra": true }
+
+origin fox {
+    nmae "Fox"
+    colour "red"
+    name "Fox"
+    name "Fox again"
+    description minecraft:stone
+    icon "minecraft:stone"
+    impact huge
+    order "first"
+    powers
+    json { "order": 2 }
+    choosable in
+    choosable in obad:main/nowhere
+    choosable in listed
+}
+
+origin wolf {
+    powers smok
+}
+
+origin hare {
+    powers smoke.eye
+}
+
+origin seal {
+    powers glide
+}
+
+origin lynx {
+    powers Origins:x, 5
+}
+
+origin mole {
+    powers 5
+}
+
+origin crow {
+    choosable in nothing
+    json { "unchoosable": "yes" }
+}
+
+origin owl {
+    icon minecraft:feather minecraft:egg
+    hidden
+    powers smoke.eyes
+}
+
+origin owl {
+}
+
+json origins cub { }
+
+origin cub {
+}
+
+layer listed {
+    json { "origins": [] }
+    hidden true
+}
+
+layer extra {
+    origins fox, nobody
+    choosable in origins:origin
+}

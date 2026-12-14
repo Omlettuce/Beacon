@@ -1,0 +1,65 @@
+json powers no_type { "name": "Nothing" }
+
+json powers wrong_type { "type": "origins:action_over_tim", "interval": 20 }
+
+json powers wrong_kinds {
+  "type": "origins:action_over_time",
+  "interval": "twenty",
+  "hidden": "yes",
+  "entity_action": "say hi",
+  "rising_action": { "type": "origins:not_an_action" }
+}
+
+json powers missing {
+  "type": "origins:resource",
+  "min": 0
+}
+
+json powers misspelt {
+  "type": "origins:cooldown",
+  "cooldown": 20,
+  "hud_rendr": { "should_render": false }
+}
+
+json powers several {
+  "type": "origins:multiple",
+  "Bad Name": { "type": "origins:toggle" },
+  "flat": 3,
+  "inner": {
+    "type": "origins:action_over_time",
+    "entity_action": {
+      "type": "origins:if_else",
+      "condition": { "type": "origins:sneaking", "inverted": "no" },
+      "if_action": { "type": "origins:execute_command", "command": "fly @s" }
+    }
+  }
+}
+
+json powers calls {
+  "type": "origins:action_over_time",
+  "entity_action": {
+    "type": "origins:and",
+    "actions": [
+      { "type": "origins:execute_command", "command": "function obad:main/sprak" },
+      { "type": "origins:execute_command", "command": "function obad:nowhere/at_all" },
+      { "type": "origins:change_resource", "resource": "obad:main/several_inne", "change": 1 }
+    ]
+  }
+}
+
+json origins fox {
+  "powers": ["obad:main/calls", "obad:main/misspelt_extra"],
+  "impact": "huge",
+  "order": "first",
+  "colour": "red"
+}
+
+json origin_layers extra {
+  "origins": ["obad:main/fax", { "condition": { "type": "origins:sneaking" }, "origins": "obad:main/fox" }]
+}
+
+json origin_layers empty { "name": "Empty" }
+
+void spark() {
+    /say spark
+}

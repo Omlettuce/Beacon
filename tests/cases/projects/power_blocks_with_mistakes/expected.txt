@@ -1,0 +1,118 @@
+src/main.bcon:5:10: error: `name` must be text
+    5 |     name 5
+      |          ^
+  hint: Text is written in quotes: `name "Smoke"`.
+
+src/main.bcon:6:5: error: `nmae` is not a setting of a power
+    6 |     nmae "Smoke"
+      |     ^^^^
+  hint: Did you mean `name`?
+
+src/main.bcon:7:12: error: `hidden` stands alone on its line
+    7 |     hidden true
+      |            ^^^^
+  hint: Write `hidden` to set it, and leave the line out otherwise.
+
+src/main.bcon:8:22: error: `loading_priority` must be a whole number
+    8 |     loading_priority "first"
+      |                      ^^^^^^^
+  hint: It is written `loading_priority 1`.
+
+src/main.bcon:9:23: error: expected the end of the line, not `"Two"`
+    9 |     description "One" "Two"
+      |                       ^^^^^
+  hint: Each statement has a line to itself.
+
+src/main.bcon:10:19: error: this must be at least 1
+   10 |     on tick every ZERO {
+      |                   ^^^^
+  hint: It counts ticks: 20 ticks are a second.
+
+src/main.bcon:11:16: error: an `on tick` block has nothing to give a value to
+   11 |         return 1
+      |                ^
+  hint: Write `return` on its own to leave the block early.
+
+src/main.bcon:13:8: error: expected an event after `on`, not `fly`
+   13 |     on fly {
+      |        ^^^
+  hint: The events are `tick`, `gained`, `lost`, `added`, `removed`, `respawned`, `chosen`, `key`, `hurt`, `kill`, `hit`, `land`, `wake`, `death`, `start` and `stop`. `on tick every 20 { ... }` runs every 20 ticks.
+
+src/main.bcon:15:12: error: expected `primary` or `secondary` after `on key`, not `{`
+   15 |     on key {
+      |            ^
+  hint: `on key primary { ... }` runs when the player presses the key of the primary active power, and `on key secondary` the key of the secondary one.
+
+src/main.bcon:17:15: error: `on gained` cannot have `every`
+   17 |     on gained every 20 {
+      |               ^^^^^
+  hint: `every` goes with `on tick`, and `cooldown` with `on key`, `on hurt`, `on kill` and `on hit`.
+
+src/main.bcon:19:24: error: `cooldown` is here twice
+   19 |     on hurt cooldown 5 cooldown 6 {
+      |                        ^^^^^^^^
+
+src/main.bcon:21:18: error: `sneking` is not a name of this file or a condition of Origins
+   21 |     on land when sneking {
+      |                  ^^^^^^^
+  hint: Did you mean `sneaking`?
+
+src/main.bcon:23:10: error: `name` cannot be the name of a sub-power
+   23 |     json name { "type": "origins:night_vision" }
+      |          ^^^^
+  hint: Apoli reads `name` in a power as the power's own, which is written `name ...` on a line of the block. Give the sub-power another name.
+
+src/main.bcon:24:10: error: `land` is the name of the sub-power that `on land` builds
+   24 |     json land { "type": "origins:night_vision" }
+      |          ^^^^
+  hint: Give this sub-power another name.
+
+src/main.bcon:25:25: error: `origins:night_vison` is not a type of power in Origins 1.13.0-pre.4
+   25 |     json eyes { "type": "origins:night_vison" }
+      |                         ^^^^^^^^^^^^^^^^^^^^^
+  hint: Did you mean `origins:night_vision`?
+
+src/main.bcon:28:9: warning: Origins does not read `allow_holdin` in an `origins:climbing` power
+   28 |         "allow_holdin": false
+      |         ^^^^^^^^^^^^^^
+  hint: Did you mean `allow_holding`?
+
+src/main.bcon:30:10: error: there is already a sub-power called `grip` in `smoke`
+   30 |     json grip { "type": "origins:climbing" }
+      |          ^^^^
+  hint: The first one is on line 26. Give one of them another name.
+
+src/main.bcon:31:10: error: `Bad` cannot be the name of a sub-power
+   31 |     json Bad { "type": "origins:climbing" }
+      |          ^^^
+  hint: Apoli makes the name part of the sub-power's own, so it must use `a-z`, `0-9` and `_`, and start with a letter. Try `bad`.
+
+src/main.bcon:32:10: error: expected the name of the sub-power after `json`, not `{`
+   32 |     json { "type": "origins:climbing" }
+      |          ^
+  hint: A sub-power is written `json eyes { ... }`: its name, then its JSON from `{` to `}`, with its `"type"`.
+
+src/main.bcon:33:5: error: a command in a power must be inside an `on` block
+   33 |     /say hi
+      |     ^^^^^^^
+  hint: `on gained { ... }` runs its commands when the power is gained, and `on tick { ... }` runs them every tick.
+
+src/main.bcon:36:7: error: there is already a power called `smoke` in this file
+   36 | power smoke {
+      |       ^^^^^
+  hint: The first one is on line 4. Give one of them another name.
+
+src/main.bcon:41:7: error: there is already a `powers` file called `other` in this file
+   41 | power other {
+      |       ^^^^^
+  hint: The `json powers` on line 39 is written to the same file. Give one of them another name.
+
+src/main.bcon:44:7: error: `Shout` cannot be the name of a power
+   44 | power Shout {
+      |       ^^^^^
+  hint: The name of a power becomes part of a file name in the pack, so it must use `a-z`, `0-9` and `_`, and start with a letter. Try `shout`.
+
+src/main.bcon:47:11: error: the `{` must be on the same line as `power late`
+   47 | power late
+      |           ^
+  hint: Move it up to the end of that line, as in `power late {`.

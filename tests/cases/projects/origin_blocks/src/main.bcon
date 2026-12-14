@@ -1,0 +1,48 @@
+# Origins and layers, and the powers they name.
+import more.birds as birds
+
+const string FOX = "Fox"
+const int FIRST = 3
+
+power smoke {
+    name "Smoke"
+    on tick every 20 {
+        /particle minecraft:campfire_cosy_smoke ~ ~1 ~ 0.2 0.2 0.2 0 3
+    }
+    json eyes { "type": "origins:night_vision", "strength": 0.6 }
+}
+
+# Every line an origin has, and more fields in `json { ... }`.
+origin fox {
+    name FOX
+    description "Quick and quiet."
+    icon minecraft:sweet_berries
+    impact low
+    order FIRST
+    powers smoke, smoke.eyes, smoke.tick, birds.wings, origins:no_shield
+    choosable in origins:origin
+    json {
+        "unchoosable": false,
+        "upgrades": [
+            { "condition": "minecraft:story/mine_diamond", "origin": "ob:main/fox" }
+        ]
+    }
+}
+
+# An origin in two layers, one of them a block of this pack, named in full.
+origin cub {
+    name "Cub"
+    impact none
+    choosable in origins:origin
+    choosable in ob:more/birds/second, extra
+}
+
+origin bare {
+}
+
+layer extra {
+    name "Third origin"
+    order 7
+    origins fox, birds.owl
+    hidden
+}

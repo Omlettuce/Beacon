@@ -1,0 +1,6 @@
+{
+  "name": "Third origin",
+  "order": 7,
+  "origins": ["ob:main/fox", "ob:more/birds/owl", "ob:main/cub"],
+  "hidden": true
+}

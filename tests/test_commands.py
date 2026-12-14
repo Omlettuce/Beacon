@@ -39,6 +39,7 @@ from beaconmc.ir import (
     Slot,
     StoreCondition,
     StoreMacroArgument,
+    StoreResult,
     Template,
 )
 from beaconmc.ir import (
@@ -159,6 +160,15 @@ def is_positive(score: Slot | EntityScore) -> Condition:
             # With no scale, the game rounds a number down and counts a list.
             ReadData(COOLDOWN, "@s", "Inventory", None),
             "execute store result score @s demo.main.cooldown run data get entity @s Inventory",
+        ),
+        (
+            # What a command gives back, such as how many entities have a power.
+            StoreResult(X, "power has @s demo:main/smoke"),
+            "execute store result score #main:x demo.vars run power has @s demo:main/smoke",
+        ),
+        (
+            Execute((Modifiers("as @a"),), StoreResult(X, "power has @s demo:main/smoke")),
+            "execute as @a store result score #main:x demo.vars run power has @s demo:main/smoke",
         ),
         (
             # Under `execute as`, the `store` goes into the same command.
@@ -323,6 +333,11 @@ NEEDS: list[tuple[Instruction, set[str]]] = [
     (Execute((is_positive(X),), Return(Call(GO))), {"commands", "return", "return_run"}),
     (StoreMacroArgument(0, X), {"commands", "storage"}),
     (ReadData(X, "@s", "Pos[0]", 1000), {"commands", "data"}),
+    (StoreResult(X, "power has @s demo:main/smoke"), {"commands"}),
+    (
+        StoreResult(X, Template(("power has @e[tag=t", 0, "] demo:main/smoke"))),
+        {"commands", "macros"},
+    ),
     (Execute((Modifiers("as @a"),), ReadData(X, "@s", "Air", None)), {"commands", "data"}),
     (
         ReadData(X, Template(("@e[tag=t", 0, ",limit=1]")), "Pos[0]", 1000),

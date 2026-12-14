@@ -1,0 +1,6 @@
+{
+  "type": "apoli:resource",
+  "hidden": true,
+  "min": -5,
+  "max": 5
+}

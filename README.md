@@ -179,6 +179,8 @@ world.
   the language one part at a time, with the commands each part builds
 - [Commands and settings](https://github.com/Omlettuce/Beacon/blob/main/docs/commands.md):
   `beaconmc`, `beacon.toml`, the folders of a project
+- [The Origins module](https://github.com/Omlettuce/Beacon/blob/main/docs/origins.md):
+  powers, origins and layers checked the way the Origins mod reads them
 - [Known limits](https://github.com/Omlettuce/Beacon/blob/main/docs/limits.md):
   what Beacon cannot do yet
 - [Language reference](https://github.com/Omlettuce/Beacon/blob/main/docs/language.md)

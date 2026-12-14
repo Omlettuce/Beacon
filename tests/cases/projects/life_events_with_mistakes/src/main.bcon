@@ -1,0 +1,22 @@
+# Mistakes in `on start` and `on stop`. Each line says what is wrong with it.
+power legs {
+    on start when sneaking {
+    }
+    on start {
+    }
+    on stop every 20 {
+    }
+}
+
+power wings {
+    on stop {
+        origins heal { "amount": 2 }
+    }
+}
+
+# `on start` and `on stop` take the sub-powers `start`, `stop` and `stop_death`.
+power tail {
+    on start {
+    }
+    json stop_death { "type": "origins:night_vision" }
+}
