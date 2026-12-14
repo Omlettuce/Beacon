@@ -30,6 +30,7 @@ from beaconmc.ir import (
     Modifiers,
     Operation,
     Program,
+    Random,
     RawCommand,
     ReadData,
     Return,
@@ -169,6 +170,16 @@ def is_positive(score: Slot | EntityScore) -> Condition:
         (
             Execute((Modifiers("as @a"),), StoreResult(X, "power has @s demo:main/smoke")),
             "execute as @a store result score #main:x demo.vars run power has @s demo:main/smoke",
+        ),
+        (
+            # `random(1, 6)`: the game draws a number, both ends included.
+            Random(X, 1, 6),
+            "execute store result score #main:x demo.vars run random value 1..6",
+        ),
+        (
+            # Under `execute as`, each entity gets a number of its own.
+            Execute((Modifiers("as @a"),), Random(COOLDOWN, -5, -1)),
+            "execute as @a store result score @s demo.main.cooldown run random value -5..-1",
         ),
         (
             # Under `execute as`, the `store` goes into the same command.
@@ -334,6 +345,8 @@ NEEDS: list[tuple[Instruction, set[str]]] = [
     (StoreMacroArgument(0, X), {"commands", "storage"}),
     (ReadData(X, "@s", "Pos[0]", 1000), {"commands", "data"}),
     (StoreResult(X, "power has @s demo:main/smoke"), {"commands"}),
+    (Random(X, 0, 3), {"commands", "random"}),
+    (Execute((Modifiers("as @a"),), Random(X, 0, 3)), {"commands", "random"}),
     (
         StoreResult(X, Template(("power has @e[tag=t", 0, "] demo:main/smoke"))),
         {"commands", "macros"},
@@ -380,7 +393,7 @@ PROGRAM = Program(
         Function(
             FunctionId("demo", "main/other"),
             "other",
-            (Execute((is_positive(X),), Return(Set(X, 0))), MacroCall(MACRO)),
+            (Execute((is_positive(X),), Return(Set(X, 0))), MacroCall(MACRO), Random(X, 1, 6)),
             SOURCE.span(15, 27),
         ),
     ),
@@ -423,6 +436,12 @@ def test_what_a_version_lacks_is_reported_once_where_it_is_first_needed() -> Non
             "Beacon needs this for a `return`, `break` or `continue` inside an `if` or a loop, "
             "and it came with Minecraft 1.20.3. Build for that version or a newer one.",
         ),
+        (
+            "Minecraft 1.20.1 does not have the `random` command",
+            4,
+            "Beacon needs this for `random(low, high)`, "
+            "and it came with Minecraft 1.20.2. Build for that version or a newer one.",
+        ),
     ]
 
 
@@ -436,6 +455,7 @@ def test_every_feature_has_a_message_of_its_own() -> None:
         "Minecraft 1.12 does not have the `return` command": 1,
         "Minecraft 1.12 does not have macro functions": 1,
         "Minecraft 1.12 does not have `return run`": 4,
+        "Minecraft 1.12 does not have the `random` command": 4,
     }
     hints = [hint for _, _, hint in reported(version("1.14"))]
     assert hints[0] == (

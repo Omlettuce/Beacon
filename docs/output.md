@@ -803,6 +803,25 @@ The constants in these sums were fitted with every step done on whole
 numbers, as the game does it. `src/beaconmc/maths.py` has the sums and says
 where each constant comes from.
 
+`random(low, high)` is one `random value` command, whose result is stored
+in the score. The range is written into the command as the build worked it
+out, and for a `float` it is in thousandths, as the score is:
+
+```
+# int die = random(1, 6)
+execute store result score #main:f.die mypack.vars run random value 1..6
+
+# float pitch = random(0.85, 1.1)
+execute store result score #main:f.pitch mypack.vars run random value 850..1100
+
+# @s.roll = random(1, 6)
+execute store result score @s mypack.main.roll run random value 1..6
+```
+
+`random value` with no sequence named needs no permission level above 0,
+and the draws come from the game's own random source. A range of one
+number writes no command: the score is set to it.
+
 **Vectors.** A `vec3` is three `float`s, and every sum on one is the sum on
 `float`s done for each part. Nothing in the pack knows that the three scores
 belong together.
@@ -1181,6 +1200,14 @@ Not run in the game:
   its feet. That a `data get` of a number the game keeps in 32 bits can
   read one thousandth low follows from rounding down, and was worked out,
   not seen.
+- `random` (task 7.9, 2026-12-14). No `random value` line has been run in
+  Minecraft. `tests/test_random.py` runs the lines in the stand-in for the
+  scoreboard, which draws from Python's random numbers in the range the
+  command names, so the tests show where the number goes and not how the
+  game draws it. What the stand-in takes on trust is from the Minecraft
+  Wiki's page on `/random`: that both ends are included, that a range must
+  have from 2 to 2147483646 numbers, and that the command's result is the
+  number drawn.
 - Per-entity values that track data (2026-12-13). No line of
   `_beacon/track` has been run in Minecraft. `tests/test_tracked_data.py`
   runs the function in the stand-in for the scoreboard and checks the

@@ -24,6 +24,7 @@ from beaconmc.ir import (
     Operation,
     Origin,
     Program,
+    Random,
     RawCommand,
     ReadData,
     Return,
@@ -121,6 +122,7 @@ def test_names() -> None:
             ReadData(COOLDOWN, Template(("@e[tag=t", 0, ",limit=1]")), "Rotation[1]", 1000),
             "@s.demo.main.cooldown = data @e[tag=t<0>,limit=1] Rotation[1] * 1000",
         ),
+        (Random(X, 850, 1100), "#main:x = random 850..1100"),
         (StoreMacroArgument(1, X), "argument 1 = #main:x"),
         (StoreMacroArgument(1, X, decimal=True), "argument 1 = #main:x as float"),
         (MacroCall(MACRO), "call macro demo:_beacon/main/go/macro-0"),
@@ -292,6 +294,16 @@ WRONG_TARGET = cast("Slot", Constant(2))
             "only setup may run `objective demo.more dummy`",
         ),
         ((DefineConstant(7),), "only setup may run `constant 7`"),
+        (
+            (Random(X, 3, 3),),
+            "`#main:x = random 3..3`: `random value` needs 2 to 2147483646 numbers "
+            "in a score's range",
+        ),
+        (
+            (Random(X, -2147483648, 0),),
+            "`#main:x = random -2147483648..0`: `random value` needs 2 to 2147483646 numbers "
+            "in a score's range",
+        ),
         (
             (ReadData(X, " ", "Pos[0]", 1000),),
             "`#main:x = data   Pos[0] * 1000`: reading data needs an entity and a path",

@@ -1,0 +1,11 @@
+# A function that a file declares under the name of one that is part of
+# Beacon is the one that a call in that file means.
+
+int random(int low, int high) {
+    /say this file's own random
+    return low
+}
+
+void uses() {
+    int n = random(1, 6)
+}

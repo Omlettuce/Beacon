@@ -1,0 +1,32 @@
+const int LEGS = 1
+const float BIG = 2000000.0
+const int DRAWN = random(1, 6)
+int count = 3
+entity int score
+
+void counts() {
+    int a = random()
+    int b = random(6)
+    int c = random(1, 2, 3)
+}
+
+void kinds() {
+    int a = random(true, 6)
+    int b = random(1, "six")
+    float c = random(vec3(0.0, 0.0, 0.0), 1.0)
+}
+
+void from_the_game() {
+    int a = random(0, count)
+    int b = random(@s.score, 6)
+    int c = random(0, random(1, 6))
+}
+
+void ranges() {
+    int a = random(6, 1)
+    float b = random(1.5, 0.5)
+    int c = random(LEGS, 0)
+    int d = random(-2147483648, 2147483647)
+    float e = random(-BIG, BIG)
+    float f = random(0.5, 3000000)
+}

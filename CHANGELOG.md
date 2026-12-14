@@ -64,6 +64,13 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   neither runs twice in a row. The pack runs `on stop` then `on start`
   again after `/reload` and when a player changes dimension, through an
   advancement of its own.
+- `random(low, high)`, a number from `low` to `high`, both included, that
+  the game draws each time the line runs: `random(1, 6)` is a die. It is
+  one `random value` command. `low` and `high` must be known while
+  building. With a decimal among them the answer is a `float`, drawn in
+  steps of 0.001. Like `sqrt`, the name is not reserved, and a function of
+  the file's own called `random` comes first. It needs Minecraft 1.20.2 or
+  newer.
 
 ### Changed
 

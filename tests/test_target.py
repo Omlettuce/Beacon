@@ -300,7 +300,7 @@ def test_the_capability_table_is_not_a_version() -> None:
 
 # --- the capability table -------------------------------------------------------
 
-EVERYTHING = {"commands", "data", "storage", "return", "macros", "return_run"}
+EVERYTHING = {"commands", "data", "storage", "return", "macros", "random", "return_run"}
 
 
 def test_the_first_version_that_has_each_feature() -> None:
@@ -311,6 +311,7 @@ def test_the_first_version_that_has_each_feature() -> None:
         "storage": "1.15",
         "return": "1.20",
         "macros": "1.20.2",
+        "random": "1.20.2",
         "return_run": "1.20.3",
     }
     assert feature("macros").what == "macro functions"
@@ -331,7 +332,7 @@ def test_1_21_1_has_every_feature() -> None:
         ("1.19.4", {"commands", "data", "storage"}),
         ("1.20", {"commands", "data", "storage", "return"}),
         ("1.20.1", {"commands", "data", "storage", "return"}),
-        ("1.20.2", {"commands", "data", "storage", "return", "macros"}),
+        ("1.20.2", {"commands", "data", "storage", "return", "macros", "random"}),
         ("1.20.3", EVERYTHING),
         ("1.21", EVERYTHING),
         ("26.1", EVERYTHING),

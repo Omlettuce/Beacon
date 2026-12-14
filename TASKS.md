@@ -328,6 +328,10 @@ checked JSON files first. Tasks 6.3 to 6.5 were built the same day,
 and the choices made then are under "Chosen for tasks 6.3 to
 6.5" in `PLAN.md`. The owner took the recommendation of every round of 6.7
 the same day; they are under "Settled for the Origins syntax" in `PLAN.md`.
+Task 6.19, the port of the owner's pack Formless, was added the same day
+with the plan in `FORMLESS.md`, which is beside the port in the owner's
+test world; the owner's choices for it are under
+"Settled for the Formless port" in `PLAN.md`.
 
 - [x] **6.1 Confirm which Origins builds to support and their file layout on 1.21.1** (owner) (needs nothing)
 - [x] **6.2 Design how add-on modules plug into the compiler** (owner) (needs 5.7, 6.1)
@@ -365,6 +369,16 @@ the same day; they are under "Settled for the Origins syntax" in `PLAN.md`.
 - [ ] **6.16 The language server for Origins files: completion and hover for power types and their fields** (needs 6.5). Each of 6.8 to 6.14 brings what the language server needs for its own syntax
 - [ ] **6.17 Example, documentation and release of the Beacon syntax for Origins** (needs 6.11, 6.12, 6.14, 6.15, 6.16)
 - [ ] **6.18 Importing an Origins datapack that exists** (needs 6.17)
+- [ ] **6.19 Port the owner's Formless origin to Beacon, as `FORMLESS.md` plans** (owner for the in-game check) (needs 6.11, 6.13, 6.14 and 6.15.1; 6.19.5 and 6.19.6 also need 7.9). The port and `FORMLESS.md` are outside this repository, in the `datapacks` folder of the owner's test world
+  - [x] 6.19.1 The project, as a copy of Formlesser that Beacon builds
+  - [x] 6.19.2 The origin, the simple powers, the tags and the predicates
+  - [x] 6.19.3 The husk and the golems
+  - [x] 6.19.4 Hovering
+  - [x] 6.19.5 The sounds
+  - [x] 6.19.6 The legs
+  - [x] 6.19.7 The debug functions
+  - [x] 6.19.8 The two changes to `tools/legs_draw.py`
+  - [ ] 6.19.9 The checks of section 5 of `FORMLESS.md`, and the run in Minecraft (owner), which is also 6.15.2
 
 ## Milestone 7: Maths for animation
 
@@ -376,7 +390,12 @@ functions (7.4), vectors (7.5) and display entities (7.6) are in the same
 section of `PLAN.md`. The vector type is called `vec3`, and the example of
 7.6 is `examples/sway`. Task 7.8 was added on 2026-12-13 at the owner's
 request, and its decisions are under "Settled for `tracks data`" in
-`PLAN.md`. It is in version 0.3.0 with the rest.
+`PLAN.md`. It is in version 0.3.0 with the rest. Task 7.9 was added on
+2026-12-14 for the Formless port (6.19), which draws a random number in
+16 places. Its form is under "Settled for the Formless port" in `PLAN.md`,
+and its details, which the owner chose the same day, under "Settled for
+`random`". The grammar of the editor extension names no function of
+Beacon, so 7.9.2 did not change it.
 
 - [x] **7.1 Design the decimal type** (owner) (needs 4.10)
   - [x] 7.1.1 Scale factor, range and overflow behaviour
@@ -399,6 +418,9 @@ request, and its decisions are under "Settled for `tracks data`" in
 - [x] **7.8 Per-entity values that track the data of an entity** (needs 7.5)
   - [x] 7.8.1 Choose the form, when it is read and whether it can be stored into (owner)
   - [x] 7.8.2 Read the path every tick before the `on tick` blocks, and check it as a command
+- [x] **7.9 Random numbers: `random(low, high)`** (needs 7.4)
+  - [x] 7.9.1 Fill in the details: whether `high` is included, values from the game as arguments, the ranges Minecraft refuses
+  - [x] 7.9.2 Build it as `execute store result score ... run random value`, with tests, pages and the grammar of the editor extension
 
 ## Milestone 8: More versions
 

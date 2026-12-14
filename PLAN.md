@@ -622,6 +622,47 @@ The reference draft also had to fill in some smaller points that nobody
 decided one by one, such as which words are reserved. They are listed in
 section 10 of `docs/language.md` for the owner to review.
 
+### Settled for the Formless port (2026-12-14)
+
+`FORMLESS.md` plans porting the owner's Origins pack Formless (the folder
+`formlesser`) to Beacon, as task 6.19. Its section 7 put five questions,
+each with a recommendation, and the owner took every recommendation the
+same day. The plan and the port are outside this repository, in the
+`datapacks` folder of the owner's test world, beside `formlesser`.
+
+| Question | Choice |
+|---|---|
+| Where the port lives | A project folder of its own, outside this repository. Formless stays the owner's to publish or not. The owner then chose the place, the same day: the project `formless` in the `datapacks` folder of the test world, which they had made with `beaconmc init --module origins`, building into `formless-pack` beside it, with `FORMLESS.md` in that folder too. The other options were `examples/formless` in this repository, and a smaller example for 6.17 drawn from it later |
+| The names in the built pack | The new names that Beacon's layout gives: the origin `formless:formless` becomes `formless:formless/formless`, a power such as `formless:legs` becomes `formless:formless/legs`, and some functions move, such as `formless:legs/tick` to `formless:legs/main/tick`. A player who has the origin chooses it again. The other options were keeping the origin's file under `data/`, and a way in Beacon to name a file outside its source path |
+| Random numbers | A function with a bare name, like the maths functions: `int pick = random(0, 3)`, built as `execute store result score <holder> run random value 0..3`. `random` is not a reserved word. Task 7.9 builds it and fills in the details, such as values from the game as its arguments. The other options were the answer of any command as a value, `int pick = (/random value 0..3)`, and raw commands that write into Beacon's own score names |
+| The generated drawing code | `tools/legs_draw.py` keeps writing `.mcfunction` files, into the project's `data/`, which Beacon copies unchecked. It stops writing `seg/complete`, which read a score by its name, and writes the number of segments into a Beacon file as a constant. The other options were a script that writes Beacon source, and Beacon working the numbers out itself, which it cannot do today |
+| Behaviour that changes | All of section 6 of `FORMLESS.md`: the husk, the legs and Fragile go through `on start` and `on stop`; `permission_level` and the unused debug functions are left out; the styles are numbered so that 0, segments, is the one a world starts with. The other options were keeping Formlesser's behaviour exactly, and choosing one by one |
+
+### Settled for `random` (2026-12-14)
+
+The Formless port settled that `random(low, high)` is a function with a
+bare name, like `sqrt`, built as `execute store result score ... run
+random value`. Task 7.9.1 put four details to the owner, each with a
+recommendation, and the owner took every recommendation the same day.
+What Minecraft does was read from the command tree of 1.21.1 and from
+minecraft.wiki's page on `/random` on 2026-12-14, and not tried in the
+game: both ends of the range are included, the range must hold from 2 to
+2147483646 numbers, and a refused command gives 0.
+
+| Question | Choice |
+|---|---|
+| Is `high` one of the numbers? | Yes, as in the command: `random(0, 3)` is 0, 1, 2 or 3, like Python's `random.randint`. The other option was leaving `high` out, as `random.randrange` does |
+| Can `low` and `high` be values from the game? | No: only numbers, constants and sums of them, worked out while building. A value from the game is a build error whose hint says why. Every draw in Formless is of this kind, each is one command, and values from the game can be added later, as a macro line, without changing what this builds. The other option was that macro line now, where a range the game refuses gives 0 with no message |
+| A range of one number | `random(3, 3)` is 3, with no command, so that `random(0, LEGS - 1)` with `LEGS` at 1 still builds. The other option was a build error, since Minecraft refuses `random value 3..3`. A lowest number above the highest, and a range of more than 2147483646 numbers, are build errors either way |
+| Decimals | A `float` when either number is one, the rule of `min` and `max`. `random(0.85, 1.1)` is one command, `random value 850..1100`, in steps of 0.001. `random(85, 110) * 0.01` still gives steps of 0.01. The other option was whole numbers only |
+
+Filled in while building, and listed in section 10 of `docs/language.md`:
+`random` cannot be used where a value is worked out while building, such
+as a constant, a `const if`, a `${...}` in a JSON file or the range of
+another `random`, and a `const for` copies a `random` like any other line.
+`random` needs Minecraft 1.20.2, the first version with the command, which
+is a row of `targets/features.toml`.
+
 ## Language decisions still open
 
 - How an Origins datapack that exists is brought into a project: item 14
@@ -1743,3 +1784,94 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     run the pair twice in order; whether the advancement's reward runs in
     the new dimension at the place of arrival; and what changing origin
     with `/origin set` runs.
+- `FORMLESS.md` was written on 2026-12-14, a plan for porting the
+  owner's Origins pack Formless to Beacon, and the owner took its five
+  recommendations the same day (task 6.19, "Settled for the Formless
+  port"). While planning, a scratch project read the whole pack: Beacon's
+  check of 1.21.1 accepts all 4,964 of its commands that are not macro
+  lines, and the Origins check finds one field that Apoli does not read,
+  `permission_level` in `scary.json`. It also showed that the files
+  under `data/` are not checked, although round 6.7.6 settled that they
+  would be. Task 6.19.1 was done the same day: the project is
+  the owner's project `formless` in the test world's `datapacks` folder,
+  with Formlesser's `data/` and `tools/` copied in. (It was first made in
+  `C:\Users\boraf\source\repos\formless`, and moved at the owner's word.)
+  - Checked: `beaconmc build` of this checkout writes Formlesser back out
+    file for file, compared with `diff`, except for the two changes
+    meant: `permission_level` is left out of `scary.json`, and the folder
+    `data/minecraft/functions/`, which 1.21.1 does not read, is gone. The
+    build warns that there are no `.bcon` files yet. Ruff and Pyright are
+    clean, and 2543 tests pass and 1 is skipped under Python 3.12. Only
+    Markdown files of this repository changed.
+  - Not checked: nothing of the port has been run in Minecraft. The built
+    pack is Formlesser's own files, so step 1 changes nothing in the game.
+- Tasks 6.19.2 to 6.19.4 were done the same day: the origin, Hovering,
+  Formlessness, Parasitic Sustenance, Abomination, Fragile and Insomniac
+  are Beacon source in `src/formless.bcon`, the husk and the golems in
+  `src/husk.bcon` and `src/golem.bcon`, and the predicates and the block
+  tag in the files the legs and sounds will move to. Section 9 of
+  `FORMLESS.md` lists what moved, which names changed and why.
+  - Checked: the build gives no error and no warning. A script in the
+    port, `tools/compare_powers.py`, compares each moved power, the origin,
+    the layer, the predicates and the tag with Formlesser's, with the old
+    names mapped to the new: what differs is what was meant (`on start`,
+    `on stop` and `on tick` in Abomination and Fragile, Insomniac as a
+    `multiple` power), and two fields of Hovering's resources that Beacon
+    leaves out. Those are Apoli's defaults, read in `ResourcePowerType.java`
+    at the commit of Apoli named in the build's data. The hand-written
+    functions left differ from Formlesser's only where they name a
+    predicate or the tag.
+  - Not checked: nothing of the port has been run in Minecraft.
+  - Found for Beacon: a per-entity value compared with a variable is
+    copied into a temporary score first, so `if (@s.formless.owner ==
+    mine)` inside an `as` block takes two commands per entity where one,
+    `execute if score @s <objective> = <holder> <objective>`, would do.
+- Task 7.9 was done the same day: `random(low, high)`. The owner took the
+  four recommendations of 7.9.1 ("Settled for `random`"), and 7.9.2 built
+  it. The analysis stage works the range out while building and checks it
+  (`_random` in `analysis.py`), lowering writes the IR instruction
+  `Random`, and `commands.py` writes it as `execute store result score ...
+  run random value <low>..<high>`. `random` is a row of
+  `targets/features.toml`, from 1.20.2, which is when the command came,
+  per minecraft.wiki's history of the page.
+  - Checked: Ruff and Pyright are clean, and 2562 tests pass and 1 is
+    skipped under Python 3.12, 3.13 and 3.14. The project `random_numbers`
+    holds the pack, and `tests/cases/errors/random_numbers` the messages
+    for each mistake. `tests/test_random.py` runs the lines in the
+    stand-in for the scoreboard, which now draws a number for `Random`
+    from Python's own random numbers, seeded, or takes the numbers a test
+    lists: every number of `random(1, 6)` comes up, and every thousandth
+    of `random(0.85, 1.1)`. The examples in `docs/language.md` and
+    `docs/guide.md` are built by `tests/test_docs.py`, and a version
+    before 1.20.2 reports that it lacks the command.
+    The language server completes `random` and shows what it takes on
+    hover, from the table it shares with the analysis stage. The grammar
+    of the editor extension names no function of Beacon, so it did not
+    change.
+  - Not checked: no `random value` line has been run in Minecraft. That
+    the command includes both ends and that its result is the number
+    drawn is from minecraft.wiki, read on 2026-12-14, not tried.
+- Tasks 6.19.5 to 6.19.8 were done the same day, with this checkout: the
+  sounds, the legs and the debug functions of Formless are Beacon source
+  in `src/sound/`, `src/legs/` and `src/debug.bcon` of the port, and
+  `tools/legs_draw.py` writes `src/legs/drawn.bcon` with the number of
+  segments in place of `seg/complete`. Under `data/` only the generated
+  drawing code and the macro `debug/legs/block` are left. Section 9 of
+  `FORMLESS.md` lists the names that changed and the choices made, which
+  the owner has not reviewed: a tag for each set of legs, a tag for the
+  loose tips, a tick counter in place of `/time query gametime`, and
+  `when health > 0` on the sounds.
+  - Checked: the build gives no error and no warning.
+    `tools/compare_powers.py` finds only the differences meant, in `legs`
+    and `sound` too. Each built function of the legs and the sounds was
+    read beside Formlesser's. Run again, the drawing script changed
+    nothing in the drawing code but 47 comments, compared with `diff`.
+    Nothing in this repository but Markdown changed.
+  - Not checked: nothing of the port has been run in Minecraft, and the
+    commands a tick have not been counted.
+  - Found for Beacon: no form counts entities in one command, so counting
+    132 segments runs 132 `scoreboard players add` lines where
+    `execute store result ... if entity` is one; a `return` inside `at @s
+    { ... }` becomes a function and a flag, four commands where
+    Formlesser's `execute at @s if block ... run return run function`
+    is one; and putting a score into storage takes a macro line.

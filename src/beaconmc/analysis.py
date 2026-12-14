@@ -34,6 +34,7 @@ from beaconmc.declarations import (
     kind_of,
 )
 from beaconmc.diagnostics import Diagnostics
+from beaconmc.ir import RANDOM_MOST
 from beaconmc.jsontext import check_json, parse_json
 from beaconmc.naming import (
     BUILT_IN_FUNCTIONS,
@@ -113,6 +114,8 @@ _BUILT_IN = {
     "cos": "`cos(angle)` is the cosine of an angle in degrees: `cos(60.0)` is 0.5.",
     "atan2": "`atan2(y, x)` is the angle, in degrees, of the direction that goes `x` along "
     "and `y` up: `atan2(1.0, 1.0)` is 45.0.",
+    "random": "`random(low, high)` is a number from `low` to `high`, both included, drawn "
+    "while the game runs: `random(1, 6)` is 1, 2, 3, 4, 5 or 6.",
     "vec3": "`vec3(x, y, z)` makes a vector of three numbers: `vec3(0.0, 1.5, -0.4)`.",
     "dot": "`dot(a, b)` is the dot product of two vectors, a number: "
     "`dot(vec3(1.0, 2.0, 3.0), vec3(4.0, 5.0, 6.0))` is 32.0.",
@@ -131,6 +134,7 @@ _ARGUMENT_COUNTS = {
     "clamp": 3,
     "lerp": 3,
     "atan2": 2,
+    "random": 2,
     "vec3": 3,
     "dot": 2,
     "cross": 2,
@@ -151,7 +155,7 @@ _TIMES_HINT = (
     "A `vec3` is multiplied by a number, as in `v * 2.5`. For two vectors there are "
     "`dot(a, b)`, which gives a number, and `cross(a, b)`, which gives a vector."
 )
-_KEEP_INT = frozenset({"abs", "min", "max", "clamp"})
+_KEEP_INT = frozenset({"abs", "min", "max", "clamp", "random"})
 """The maths functions that give an `int` when every argument is one."""
 _WHOLE_DIVISION_HINT = (
     "Dividing one `int` by another gives an `int`, rounded down. To keep the decimal places, "
@@ -254,6 +258,11 @@ _EVENT_NUMBER = _BuildTime(
     "the number after `every` or `cooldown`",
     "A power is written while the pack is built, so this number can only be a whole "
     "number, a constant or a calculation on them.",
+)
+_RANDOM_RANGE = _BuildTime(
+    "the range of `random`",
+    "Minecraft's `random value` takes its range as it is written in the command, so `low` "
+    "and `high` can only be numbers, constants and calculations on them.",
 )
 _CONST_IF_CONDITION = _BuildTime(
     "the condition of a `const if`",
@@ -2431,6 +2440,8 @@ class _Checker:
         self._use(
             call.name_span, None, "a function that is part of Beacon", BUILT_IN_FUNCTIONS[name]
         )
+        if name == "random":
+            return self._random(call)
         arguments = [self._expression(argument) for argument in call.arguments]
         takes = _ARGUMENT_COUNTS.get(name, 1)
         if len(arguments) != takes:
@@ -2571,6 +2582,77 @@ class _Checker:
             values = [number.value for number in numbers if isinstance(number, checked.Literal)]
             return checked.Literal(maths.worked_out(name, *values), Type.FLOAT)
         return checked.Maths(name, tuple(numbers), type_)
+
+    def _random(self, call: syntax.Call) -> checked.Expression | None:
+        """`random(low, high)`: a number from `low` to `high`, both included.
+
+        The game draws it, with `random value`, whose range is written in the
+        command. So the two numbers are worked out while building, and the
+        draw can only happen in the game. The answer is an `int` when both
+        are, and a `float` otherwise, drawn in steps of 0.001.
+        """
+        if self._refuse("`random` draws its number while the game runs", call.span):
+            return None
+        values = [self.constant_value(argument, _RANDOM_RANGE) for argument in call.arguments]
+        if len(values) != 2:
+            self._error(
+                f"`random` takes 2 arguments, but this call gives {len(values)}",
+                call.span,
+                _BUILT_IN["random"],
+            )
+            return None
+        numbers: list[checked.Expression] = []
+        for value, written in zip(values, call.arguments, strict=True):
+            if value is None:
+                continue
+            if not isinstance(value, checked.Literal) or value.type not in _NUMBERS:
+                self._error(
+                    f"`random` needs a number here, but this is {_a(_type_of(value))}",
+                    written.span,
+                    _BUILT_IN["random"],
+                )
+            else:
+                numbers.append(value)
+        if len(numbers) != 2:
+            return None
+        type_ = Type.INT
+        if any(checked.type_of(number) is Type.FLOAT for number in numbers):
+            type_ = Type.FLOAT
+            for index, written in enumerate(call.arguments):
+                if checked.type_of(numbers[index]) is Type.INT:
+                    changed = self._to_float(numbers[index], written, implied=True)
+                    if changed is None:
+                        return None
+                    numbers[index] = changed
+        low, high = numbers
+        assert isinstance(low, checked.Literal) and isinstance(high, checked.Literal)
+        if low.value > high.value:
+            self._value_error(
+                f"the lowest number of this `random` is {_number(low)}, "
+                f"which is above its highest number, {_number(high)}",
+                call.arguments[0].span,
+                "`random(low, high)` gives a number from `low` to `high`. Swap the two numbers.",
+            )
+            return None
+        if low.value == high.value:
+            # There is nothing to draw, and Minecraft would refuse `random value 3..3`.
+            return low
+        size = high.value - low.value + 1
+        if size > RANDOM_MOST:
+            steps = (
+                " A `float` is drawn in steps of 0.001, so each whole number in the range "
+                "counts a thousand times."
+                if type_ is Type.FLOAT
+                else ""
+            )
+            self._value_error(
+                f"this `random` has {size} numbers to choose from, "
+                f"but Minecraft's `random value` takes at most {RANDOM_MOST}",
+                call.span,
+                f"Make the range smaller.{steps}",
+            )
+            return None
+        return checked.Maths("random", (low, high), type_)
 
     # --- working out values while building -----------------------------------
 

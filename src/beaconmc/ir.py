@@ -214,6 +214,23 @@ class StoreResult:
 
 
 @dataclass(frozen=True)
+class Random:
+    """Store a number from `low` to `high`, both included, that the game draws.
+
+    `low` is below `high`, and the range holds at most 2147483646 numbers,
+    which is what Minecraft's `random value` takes.
+    """
+
+    target: Location
+    low: int
+    high: int
+
+
+RANDOM_MOST = 2147483646
+"""How many numbers `random value` can choose from at most."""
+
+
+@dataclass(frozen=True)
 class ScoreCommand:
     """A command that names a score: the text before it, the score, and the text
     after it. The command reads the score, as `resource operation` of the
@@ -303,6 +320,7 @@ type Instruction = (
     | Operation
     | ReadData
     | StoreResult
+    | Random
     | ScoreCommand
     | StoreCondition
     | Execute
@@ -415,6 +433,8 @@ def show(instruction: Instruction) -> str:
             return f"{_show_operand(target)} = data {_show_text(selector)} {path}{times}"
         case StoreResult(target, command):
             return f"{_show_operand(target)} = result {_show_text(command)}"
+        case Random(target, low, high):
+            return f"{_show_operand(target)} = random {low}..{high}"
         case ScoreCommand(before, score, after):
             return f"raw {_show_text(before)}<{_show_operand(score)}>{after}"
         case StoreCondition(target, condition):
@@ -498,6 +518,7 @@ def operands(instruction: Instruction) -> Iterator[Operand]:
             | Add(target=target)
             | ReadData(target=target)
             | StoreResult(target=target)
+            | Random(target=target)
         ):
             yield target
         case Operation(target=target, source=source):
@@ -678,6 +699,12 @@ def _check_instruction(
             yield from _check_target(target, shown)
             if not _show_text(command).strip():
                 yield f"`{shown}`: the command is empty"
+        case Random(target=target, low=low, high=high):
+            yield from _check_target(target, shown)
+            if not (INT_MIN <= low < high <= INT_MAX) or high - low + 1 > RANDOM_MOST:
+                yield (
+                    f"`{shown}`: `random value` needs 2 to {RANDOM_MOST} numbers in a score's range"
+                )
         case ScoreCommand(before=before, after=after):
             if not _show_text(before).strip() or "\n" in _show_text(before) + after:
                 yield f"`{shown}`: a command must be one line that starts with its name"

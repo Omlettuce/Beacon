@@ -61,6 +61,12 @@ cannot do, and what to do instead where there is something.
   two squares, so `x` and `y` have to stay below about 1000 for that one.
   Nothing stops in the game when a sum does not fit, and the result means
   nothing.
+- **The range of `random` is fixed when the pack is built.** `random(1, 6)`
+  and `random(0, SIZE - 1)` with a constant work, but `random(0, count)`
+  with a variable does not: Minecraft's `random value` takes its range as
+  it is written in the command. To draw up to a number from the game, draw
+  in a large range and use `%`, as in `random(0, 9999) % count`, which
+  favours the low numbers a little unless `count` divides 10000.
 - **A `vec3` cannot be compared**, with `==` or with `<`. Compare a part,
   as in `a.y < b.y`, or a length, as in `length(a - b) < 0.5`. It has no
   `%` either, and two vectors are not multiplied with `*`: there are `dot`

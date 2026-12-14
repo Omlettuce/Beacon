@@ -1640,10 +1640,43 @@ summon minecraft:armor_stand ~-2.121 ~ ~2.121
 A file that declares `int abs(int x)` calls that one when it says `abs(n)`,
 so a pack that was written before these functions existed builds as it did.
 
-None of the maths functions has been run in Minecraft yet. The tests run
-their commands in a stand-in for the scoreboard and compare each answer
-with the true one. Section 4.6 of the [language reference](language.md) has
-the exact rules, and section 6 of
+**Random numbers.** `random(low, high)` is a number from `low` to `high`,
+both included, which the game draws each time the line runs. It is
+Minecraft's `random value`, one command:
+
+```bcon
+entity int next_noise
+
+on tick {
+    as @a at @s {
+        @s.next_noise -= 1
+        if (@s.next_noise <= 0) {
+            @s.next_noise = random(200, 600)
+            int pick = random(1, 3)
+            if (pick == 1) {
+                /playsound minecraft:entity.warden.heartbeat player @s
+            }
+        }
+    }
+}
+```
+
+```mcfunction
+execute store result score @s mypack.main.next_noise run random value 200..600
+execute store result score #main:tick-0.pick mypack.vars run random value 1..3
+```
+
+- `low` and `high` must be known while building: numbers, constants and
+  sums of them. The range is part of the command's text.
+- With a decimal among them, the answer is a `float` in steps of 0.001:
+  `random(0.85, 1.1)` gives numbers such as 0.912. For steps of 0.01, draw a
+  whole number and multiply it: `random(85, 110) * 0.01`.
+- `random(3, 3)` is 3, and draws nothing.
+
+None of the maths functions, and not `random`, has been run in Minecraft
+yet. The tests run their commands in a stand-in for the scoreboard and
+compare each answer with the true one. Section 4.6 of the
+[language reference](language.md) has the exact rules, and section 6 of
 [what the built datapack looks like](output.md) shows the commands.
 
 ## 21. Vectors, and moving an entity

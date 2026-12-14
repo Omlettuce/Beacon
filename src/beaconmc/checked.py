@@ -246,14 +246,17 @@ class Maths:
     """
 
     name: str
-    """`abs`, `min`, `max`, `lerp`, `sqrt`, `sin`, `cos` or `atan2`, which
-    work on numbers, or `dot`, `cross`, `length` or `normalize`, which take
-    vectors. `lerp` takes two vectors and a number as well."""
+    """`abs`, `min`, `max`, `lerp`, `sqrt`, `sin`, `cos`, `atan2` or
+    `random`, which work on numbers, or `dot`, `cross`, `length` or
+    `normalize`, which take vectors. `lerp` takes two vectors and a number
+    as well."""
     arguments: tuple[Expression, ...]
-    """For a function on numbers, all of them have the type of the result."""
+    """For a function on numbers, all of them have the type of the result.
+    The two of `random` are `Literal`s, the lowest and highest number, and
+    the lowest is below the highest."""
     type: Type
-    """`int`, `float` or `vec3`. Only `abs`, `min` and `max` can be an `int`,
-    and only `cross`, `normalize` and `lerp` can be a `vec3`."""
+    """`int`, `float` or `vec3`. Only `abs`, `min`, `max` and `random` can be
+    an `int`, and only `cross`, `normalize` and `lerp` can be a `vec3`."""
 
 
 @dataclass(frozen=True)

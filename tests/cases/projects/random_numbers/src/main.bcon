@@ -1,0 +1,44 @@
+# random(low, high) is a number from low to high, both included, that the
+# game draws with `random value`. The range is worked out while building.
+
+const int SIDES = 6
+const int LEGS = 1
+entity int roll
+entity float tone
+
+void draws() {
+    # Whole numbers: one command each.
+    int pick = random(0, 3)
+    int die = random(1, SIDES)
+    int below = random(-5, -1)
+
+    # A float when either number is one, drawn in steps of 0.001.
+    float pitch = random(0.85, 1.1)
+    float mixed = random(0, 1.5)
+
+    # Steps of 0.01: the whole number is made a float afterwards.
+    float coarse = random(85, 110) * 0.01
+
+    # A range of one number is that number, with nothing drawn.
+    int only = random(0, LEGS - 1)
+}
+
+void entities() {
+    @s.roll = random(1, SIDES)
+    @s.tone = random(0.5, 2.0)
+
+    # Worked out once, so every player gets the same number.
+    @a.roll = random(1, SIDES)
+
+    # One draw for each player.
+    as @a {
+        @s.roll = random(1, SIDES)
+    }
+}
+
+void sums() {
+    int two = random(1, SIDES) + random(1, SIDES)
+    if (random(0, 9) == 0) {
+        /say one time in ten
+    }
+}

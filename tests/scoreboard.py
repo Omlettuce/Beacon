@@ -32,6 +32,7 @@ far behind the point.
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import replace
 
 from beaconmc import floats
@@ -52,6 +53,7 @@ from beaconmc.ir import (
     Operand,
     Operation,
     Program,
+    Random,
     RawCommand,
     ReadData,
     Return,
@@ -100,6 +102,11 @@ class Scoreboard:
         """How many commands have run so far."""
         self.overflows = 0
         """How many sums so far had an answer that does not fit in a score, and wrapped round."""
+        self.draws: list[int] = []
+        """The numbers `random value` gives, in order, for a test that needs
+        to know them. Once they are used up, a number is drawn with `random`
+        below, which is seeded so that a run is always the same."""
+        self.random = random.Random(0)
         if program.setup is not None:
             self._call(program.setup)
         self.commands = 0
@@ -225,6 +232,10 @@ class Scoreboard:
                 text = self._text(command)
                 self.ran.append(text)
                 self._store(target, self.results.get(text, 0))
+            case Random(target=target, low=low, high=high):
+                number = self.draws.pop(0) if self.draws else self.random.randint(low, high)
+                assert low <= number <= high, f"{number} is not in {low}..{high}"
+                self._store(target, number)
             case ScoreCommand(before=before, score=score, after=after):
                 # Kept with the number the score holds where the score is named.
                 self.ran.append(f"{self._text(before)}{self._read(score)}{after}")

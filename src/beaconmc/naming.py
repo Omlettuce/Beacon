@@ -112,6 +112,7 @@ def reserved_word_use(word: str) -> str:
 # are not reserved: a function a file declares under one of these names is
 # the one that a call in that file means. `abs`, `min`, `max` and `clamp`
 # give an `int` when every argument is one, and `lerp` takes two vectors too.
+# `random` gives a `float` when either number is one.
 BUILT_IN_FUNCTIONS = {
     "floor": "int floor(float x)",
     "round": "int round(float x)",
@@ -126,6 +127,7 @@ BUILT_IN_FUNCTIONS = {
     "sin": "float sin(float degrees)",
     "cos": "float cos(float degrees)",
     "atan2": "float atan2(float y, float x)",
+    "random": "int random(int low, int high)",
     "vec3": "vec3 vec3(float x, float y, float z)",
     "dot": "float dot(vec3 a, vec3 b)",
     "cross": "vec3 cross(vec3 a, vec3 b)",

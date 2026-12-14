@@ -77,6 +77,7 @@ from beaconmc.ir import (
     Operation,
     Origin,
     Program,
+    Random,
     RawCommand,
     ReadData,
     Return,
@@ -1899,6 +1900,12 @@ class _UnitLowerer:
                 out.append(Operation(place, keep, self._operand(right, out)))
             case "lerp":
                 self._lerp(arguments[0], arguments[1], arguments[2], place, out)
+            case "random":
+                # The game draws the number. The range was worked out while
+                # building, and for a `float` it is in thousandths already.
+                low, high = arguments
+                assert isinstance(low, checked.Literal) and isinstance(high, checked.Literal)
+                out.append(Random(place, low.value, high.value))
             case "dot":
                 if isinstance(place, EntityScore):
                     # Worked out apart and stored once, which looks for the entity once.

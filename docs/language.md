@@ -1524,6 +1524,48 @@ Like `floor`, these names are not reserved, a function that a file declares
 under one of them is the one a call in that file means, and a call on a line
 of its own is a build error.
 
+**Random numbers.** `random(low, high)` is a number from `low` to `high`,
+both included, that the game draws each time the call runs. It is Minecraft's
+`random value` command, and works the same way as the functions above: it is
+called by name, the name is not reserved, and a function of the same file
+with that name comes first.
+
+```bcon
+const int SIDES = 6
+
+void roll() {
+    int die = random(1, SIDES)
+    float pitch = random(0.85, 1.1)
+    if (random(0, 9) == 0) {
+        /say one time in ten
+    }
+}
+```
+
+```mcfunction
+execute store result score #main:roll.die mypack.vars run random value 1..6
+execute store result score #main:roll.pitch mypack.vars run random value 850..1100
+```
+
+- `low` and `high` are worked out while building, because the command takes
+  its range as it is written. A variable, a per-entity value or another
+  `random` in them is a build error.
+- The answer is an `int` when both numbers are `int`s. With a `float` among
+  them it is a `float`, drawn in steps of 0.001: `random(0.85, 1.1)` is any
+  of 0.850, 0.851 and so on up to 1.100. For steps of 0.01, as in
+  `random(85, 110) * 0.01`, draw a whole number and multiply it.
+- A range of one number, such as `random(3, 3)`, is that number, and nothing
+  is drawn. A lowest number above the highest is a build error, and so is a
+  range of more than 2147483646 numbers, which Minecraft refuses. For a
+  `float` each step of 0.001 counts as one number.
+- Each call is a draw of its own: `random(1, 6) + random(1, 6)` is two dice.
+  `@a.roll = random(1, 6)` draws once and gives every player that number,
+  because the right-hand side is worked out once (section 4.4). Inside
+  `as @a`, each player gets a number of their own.
+- It costs one command, and needs Minecraft 1.20.2 or newer.
+- It can only be used where code runs in the game, so not in a constant, a
+  `const if` or anything else that is worked out while building.
+
 ### 4.7 Vectors
 
 A `vec3` is three `float`s kept together: a place, a direction or a speed in
@@ -2600,6 +2642,11 @@ such a value is a build error.
      change runs it too. This was the owner's choice on 2026-12-14. A
      non-player entity that changes dimension is left to Apoli's `removed`
      and `added`.
+220. `random` cannot be used where a value is worked out while building:
+     a constant, a `const if`, a `${...}` in text or JSON, or the range of
+     another `random`. The message says that it draws its number while the
+     game runs. A `const for` copies a `random` like any other line, so each
+     copy draws in the game.
 
 Two points that were open after milestone 3 were decided by the owner on
 2026-12-08, and are no longer part of this list:

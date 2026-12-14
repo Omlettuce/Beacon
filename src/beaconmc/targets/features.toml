@@ -54,6 +54,13 @@ since = "1.20.2"
 what = "macro functions"
 used_for = "inserting a value from the game with `${...}`"
 
+# 23w31a: `random` was added. The page "Commands/random" was read on
+# 2026-12-14.
+[random]
+since = "1.20.2"
+what = "the `random` command"
+used_for = "`random(low, high)`"
+
 # `return run` was in the snapshots of 1.20.2 from 23w31a, was taken out in
 # 1.20.2 Pre-release 1, and came back in 23w41a. 1.20.3 is the first release
 # that has it.

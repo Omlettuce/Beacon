@@ -839,11 +839,11 @@ def test_completion_offers_what_can_be_named_at_the_place(editor: Editor) -> Non
     # files, then the functions that are part of Beacon, then words.
     assert labels[:9] == ["doubled", "x", "N", "total", "twice", "other", "r", "game", "main"]
     built_in = ["floor", "round", "ceil", "abs", "min", "max", "clamp", "lerp"]
-    built_in += ["sqrt", "sin", "cos", "atan2", "dot", "cross", "length", "normalize"]
-    assert labels[9:25] == built_in
-    assert labels[25:] == sorted(labels[25:])
+    built_in += ["sqrt", "sin", "cos", "atan2", "random", "dot", "cross", "length", "normalize"]
+    assert labels[9:26] == built_in
+    assert labels[26:] == sorted(labels[26:])
     words = {"if", "while", "const", "int", "float", "vec3", "return", "as", "at", "entity"}
-    assert words <= set(labels[25:])
+    assert words <= set(labels[26:])
     assert "recursive" not in labels
 
 

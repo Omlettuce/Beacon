@@ -36,6 +36,7 @@ from beaconmc.ir import (
     Operand,
     Operation,
     Program,
+    Random,
     RawCommand,
     ReadData,
     Return,
@@ -135,7 +136,7 @@ def _line(instruction: Instruction, namespace: str) -> str:
                 f"scoreboard players operation {_score(target, namespace)} "
                 f"{operation} {_score(source, namespace)}"
             )
-        case ReadData() | StoreResult():
+        case ReadData() | StoreResult() | Random():
             return f"execute {_store(instruction, namespace)}"
         case ScoreCommand(before, score, after):
             return f"{_text(before)}{_score(score, namespace)}{after}"
@@ -149,7 +150,7 @@ def _line(instruction: Instruction, namespace: str) -> str:
                 _text(part.text) if isinstance(part, Modifiers) else _condition(part, namespace)
                 for part in parts
             ]
-            if isinstance(run, ReadData | StoreResult):
+            if isinstance(run, ReadData | StoreResult | Random):
                 # `store` is a part of `execute` as well, so the two are one command.
                 return f"execute {' '.join(written)} {_store(run, namespace)}"
             return f"execute {' '.join(written)} run {_line(run, namespace)}"
@@ -175,11 +176,13 @@ def _line(instruction: Instruction, namespace: str) -> str:
             return f"scoreboard players set {_score(Constant(value), namespace)} {value}"
 
 
-def _store(instruction: ReadData | StoreResult, namespace: str) -> str:
+def _store(instruction: ReadData | StoreResult | Random, namespace: str) -> str:
     """The `store` and `run` parts of the `execute` command that stores a result."""
     store = f"store result score {_score(instruction.target, namespace)}"
     if isinstance(instruction, StoreResult):
         return f"{store} run {_text(instruction.command)}"
+    if isinstance(instruction, Random):
+        return f"{store} run random value {instruction.low}..{instruction.high}"
     times = "" if instruction.scale is None else f" {instruction.scale}"
     return f"{store} run data get entity {_text(instruction.selector)} {instruction.path}{times}"
 
@@ -207,6 +210,8 @@ def needs(instruction: Instruction) -> Iterator[str]:
                 yield "macros"
             case ReadData():
                 yield "data"
+            case Random():
+                yield "random"
             case _:
                 pass
     if is_macro(instruction):

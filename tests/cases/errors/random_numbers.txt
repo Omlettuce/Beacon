@@ -1,0 +1,79 @@
+src/main.bcon:3:19: error: `random` draws its number while the game runs, so it cannot be used in the value of a constant
+    3 | const int DRAWN = random(1, 6)
+      |                   ^^^^^^^^^^^^
+  hint: A constant is worked out while building, before the game runs. It can use numbers, `true`, `false`, text in quotes, other constants and the operators.
+
+src/main.bcon:8:13: error: `random` takes 2 arguments, but this call gives 0
+    8 |     int a = random()
+      |             ^^^^^^^^
+  hint: `random(low, high)` is a number from `low` to `high`, both included, drawn while the game runs: `random(1, 6)` is 1, 2, 3, 4, 5 or 6.
+
+src/main.bcon:9:13: error: `random` takes 2 arguments, but this call gives 1
+    9 |     int b = random(6)
+      |             ^^^^^^^^^
+  hint: `random(low, high)` is a number from `low` to `high`, both included, drawn while the game runs: `random(1, 6)` is 1, 2, 3, 4, 5 or 6.
+
+src/main.bcon:10:13: error: `random` takes 2 arguments, but this call gives 3
+   10 |     int c = random(1, 2, 3)
+      |             ^^^^^^^^^^^^^^^
+  hint: `random(low, high)` is a number from `low` to `high`, both included, drawn while the game runs: `random(1, 6)` is 1, 2, 3, 4, 5 or 6.
+
+src/main.bcon:14:20: error: `random` needs a number here, but this is a `bool`
+   14 |     int a = random(true, 6)
+      |                    ^^^^
+  hint: `random(low, high)` is a number from `low` to `high`, both included, drawn while the game runs: `random(1, 6)` is 1, 2, 3, 4, 5 or 6.
+
+src/main.bcon:15:23: error: `random` needs a number here, but this is a `string`
+   15 |     int b = random(1, "six")
+      |                       ^^^^^
+  hint: `random(low, high)` is a number from `low` to `high`, both included, drawn while the game runs: `random(1, 6)` is 1, 2, 3, 4, 5 or 6.
+
+src/main.bcon:16:22: error: `random` needs a number here, but this is a `vec3`
+   16 |     float c = random(vec3(0.0, 0.0, 0.0), 1.0)
+      |                      ^^^^^^^^^^^^^^^^^^^
+  hint: `random(low, high)` is a number from `low` to `high`, both included, drawn while the game runs: `random(1, 6)` is 1, 2, 3, 4, 5 or 6.
+
+src/main.bcon:20:23: error: `count` is a variable, so it cannot be used in the range of `random`
+   20 |     int a = random(0, count)
+      |                       ^^^^^
+  hint: Minecraft's `random value` takes its range as it is written in the command, so `low` and `high` can only be numbers, constants and calculations on them.
+
+src/main.bcon:21:20: error: `@s.score` is read in the game, so it cannot be used in the range of `random`
+   21 |     int b = random(@s.score, 6)
+      |                    ^^^^^^^^
+  hint: Minecraft's `random value` takes its range as it is written in the command, so `low` and `high` can only be numbers, constants and calculations on them.
+
+src/main.bcon:22:23: error: `random` draws its number while the game runs, so it cannot be used in the range of `random`
+   22 |     int c = random(0, random(1, 6))
+      |                       ^^^^^^^^^^^^
+  hint: Minecraft's `random value` takes its range as it is written in the command, so `low` and `high` can only be numbers, constants and calculations on them.
+
+src/main.bcon:26:20: error: the lowest number of this `random` is 6, which is above its highest number, 1
+   26 |     int a = random(6, 1)
+      |                    ^
+  hint: `random(low, high)` gives a number from `low` to `high`. Swap the two numbers.
+
+src/main.bcon:27:22: error: the lowest number of this `random` is 1.5, which is above its highest number, 0.5
+   27 |     float b = random(1.5, 0.5)
+      |                      ^^^
+  hint: `random(low, high)` gives a number from `low` to `high`. Swap the two numbers.
+
+src/main.bcon:28:20: error: the lowest number of this `random` is 1, which is above its highest number, 0
+   28 |     int c = random(LEGS, 0)
+      |                    ^^^^
+  hint: `random(low, high)` gives a number from `low` to `high`. Swap the two numbers.
+
+src/main.bcon:29:13: error: this `random` has 4294967296 numbers to choose from, but Minecraft's `random value` takes at most 2147483646
+   29 |     int d = random(-2147483648, 2147483647)
+      |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  hint: Make the range smaller.
+
+src/main.bcon:30:15: error: this `random` has 4000000001 numbers to choose from, but Minecraft's `random value` takes at most 2147483646
+   30 |     float e = random(-BIG, BIG)
+      |               ^^^^^^^^^^^^^^^^^
+  hint: Make the range smaller. A `float` is drawn in steps of 0.001, so each whole number in the range counts a thousand times.
+
+src/main.bcon:31:27: error: this works out to 3000000.0, which does not fit in a `float`
+   31 |     float f = random(0.5, 3000000)
+      |                           ^^^^^^^
+  hint: A `float` holds numbers from -2147483.648 to 2147483.647, with three decimal places.
