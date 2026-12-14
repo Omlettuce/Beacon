@@ -1875,3 +1875,27 @@ The task-level checklist, with numbered tasks, subtasks and dependencies, is in
     { ... }` becomes a function and a flag, four commands where
     Formlesser's `execute at @s if block ... run return run function`
     is one; and putting a score into storage takes a macro line.
+- The editor extension was brought up to milestone 6 the same day, after
+  the owner said it was behind. Its grammar had no rule for the Origins
+  module, and coloured `on hurt` and the other events as the header of an
+  `execute on` block. It now colours `power`, `origin` and `layer` blocks
+  and their settings, the events with `every`, `cooldown`, `key` and
+  `when`, `resource` and `toggle` lines, the tests `power @s ...` and
+  `origin @s ...`, sub-powers written with `json`, and `origins` action
+  lines. None of the words is reserved, so each rule needs the shape of
+  the line after the word, and the word alone stays an ordinary name. The
+  extension stays 0.4.0, which has not been on the Marketplace. Its README
+  says what is coloured and what hover shows for the module.
+  - Checked: `npm test` passes, with a new grammar test,
+    `tests/origins.bcon`, which also checks that `on attacker`, and
+    `name`, `order`, `resource` and `power` used as variables, keep their
+    colours; it fails when one scope in it is changed. Four new tests in
+    `tests/test_vscode.py` tie the grammar's events, blocks and settings
+    to `POWER_EVENTS`, `SETTINGS_WORDS`, `SETTINGS` and `IMPACTS`. Ruff
+    and Pyright are clean, and 2566 tests pass and 1 is skipped under
+    Python 3.12. The grammar was run over the sources of the Formless
+    port, the examples and the test projects, 6,602 lines, and no line at
+    the top level of a file started inside a rule.
+  - Not checked: the colours were not looked at in Visual Studio Code
+    itself; the tests use the same library it colours with. The language
+    server did not change.

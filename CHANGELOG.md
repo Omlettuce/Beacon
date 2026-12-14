@@ -71,6 +71,12 @@ The layout follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   steps of 0.001. Like `sqrt`, the name is not reserved, and a function of
   the file's own called `random` comes first. It needs Minecraft 1.20.2 or
   newer.
+- The Visual Studio Code extension colours the lines of the Origins module:
+  `power`, `origin` and `layer` blocks and their settings, the events of a
+  power with `every`, `cooldown`, `key` and `when`, `resource` and `toggle`
+  lines, the tests `power @s ...` and `origin @s ...`, and the JSON of a
+  sub-power and of an `origins` action line. Before, `on hurt` and the
+  other events were coloured as the header of an `execute on` block.
 
 ### Changed
 

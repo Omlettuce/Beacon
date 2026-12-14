@@ -10,6 +10,10 @@
     { "include": "#entity-declaration" },
     { "include": "#import-declaration" },
     { "include": "#json-declaration" },
+    { "include": "#module-block" },
+    { "include": "#value-power" },
+    { "include": "#action-line" },
+    { "include": "#setting" },
     { "include": "#code" }
   ],
   "repository": {
@@ -182,11 +186,30 @@
       "match": "(?<![A-Za-z0-9_])-?\\d+(?:\\.\\d+)?[bslfdBSLFD]?(?![A-Za-z0-9_])"
     },
     "entry-block": {
-      "match": "^\\s*(on)\\s+(load|tick)\\b",
-      "captures": {
+      "comment": "`on load` and `on tick` at the top level of a file, and the events of a `power` block of the Origins module with what limits them: `on key primary cooldown 40 when (sneaking)`. No event has the name of a relation of `execute on`, such as `on attacker`, so the two are not mixed up.",
+      "name": "meta.event.header.beacon",
+      "begin": "^\\s*(on)[ \\t]+(load|tick|gained|lost|added|removed|respawned|chosen|key|hurt|kill|hit|land|wake|death|start|stop)\\b",
+      "beginCaptures": {
         "1": { "name": "keyword.control.entry.beacon" },
         "2": { "name": "support.function.entry.beacon" }
-      }
+      },
+      "end": "(?=\\{)|(?=\\n)",
+      "patterns": [
+        { "include": "#comment" },
+        {
+          "name": "support.constant.key.beacon",
+          "match": "\\b(primary|secondary)\\b"
+        },
+        {
+          "name": "keyword.other.event-option.beacon",
+          "match": "\\b(every|cooldown)\\b"
+        },
+        {
+          "name": "keyword.control.when.beacon",
+          "match": "\\b(when)\\b"
+        },
+        { "include": "#expression" }
+      ]
     },
     "context-header": {
       "comment": "A block headed by `execute` modifiers. Everything up to the `{` that opens the block goes to Minecraft, a `#` included.",
@@ -228,6 +251,24 @@
       "end": "(?=&&|\\|\\||[;)\\n])",
       "patterns": [
         { "include": "#minecraft" }
+      ]
+    },
+    "module-test": {
+      "comment": "`power @s smoke` and `origin @s fox in extra`, the tests of the Origins module. Without a selector after them, `power` and `origin` are ordinary names.",
+      "name": "meta.test.beacon",
+      "begin": "\\b(power|origin)[ \\t]+(?=@)",
+      "beginCaptures": {
+        "1": { "name": "keyword.other.test.beacon" }
+      },
+      "end": "(?=&&|\\|\\||[;)\\n])",
+      "patterns": [
+        { "include": "#selector" },
+        { "include": "#resource-location" },
+        {
+          "name": "keyword.other.in.beacon",
+          "match": "\\b(in)\\b"
+        },
+        { "include": "#expression" }
       ]
     },
     "function-declaration": {
@@ -318,6 +359,19 @@
           ]
         },
         {
+          "comment": "`json eyes { ... }`, a sub-power in a `power` block of the Origins module, and `json { ... }`, more fields of an `origin` or `layer` block.",
+          "name": "meta.json-part.beacon",
+          "begin": "^\\s*(json)(?:[ \\t]+([A-Za-z_][A-Za-z0-9_]*))?[ \\t]*(?=\\{)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.json.beacon" },
+            "2": { "name": "entity.name.type.sub-power.beacon" }
+          },
+          "end": "(?<=\\})",
+          "patterns": [
+            { "include": "#json-object" }
+          ]
+        },
+        {
           "comment": "A `json` line that does not have its `{` yet.",
           "match": "^\\s*(json)[ \\t]+([A-Za-z0-9_][^\\s{\\[#]*)(?:[ \\t]+([^\\s{\\[#]+))?",
           "captures": {
@@ -325,6 +379,91 @@
             "2": { "name": "entity.name.namespace.beacon" },
             "3": { "name": "entity.name.type.json-file.beacon" }
           }
+        }
+      ]
+    },
+    "module-block": {
+      "comment": "The header of a block of the Origins module: `power smoke {`, `origin fox {`, `layer extra {`. None of the three is a reserved word: followed by a name at the start of a line, it starts a block.",
+      "match": "^\\s*(power|origin|layer)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)(?=[ \\t]*(?:\\{|#|$))",
+      "captures": {
+        "1": { "name": "storage.type.module.beacon" },
+        "2": { "name": "entity.name.type.module.beacon" }
+      }
+    },
+    "value-power": {
+      "comment": "`resource mana 0..100 = 100 shown` and `toggle flying key primary default true`, lines of the Origins module at the top level of a file or in a `power` block. Neither word is reserved: a name after it, with no `=`, `(` or `.` after the name, makes the line.",
+      "name": "meta.value-power.beacon",
+      "begin": "^\\s*(resource|toggle)[ \\t]+([A-Za-z_][A-Za-z0-9_]*)\\b(?![ \\t]*(?:[-+*/%]?=|\\(|\\.))",
+      "beginCaptures": {
+        "1": { "name": "storage.type.module.beacon" },
+        "2": { "name": "variable.other.entity-value.beacon" }
+      },
+      "end": "(?=\\n)",
+      "patterns": [
+        { "include": "#comment" },
+        {
+          "name": "keyword.operator.range.beacon",
+          "match": "\\.\\."
+        },
+        {
+          "name": "keyword.other.value-power.beacon",
+          "match": "\\b(shown|key|default)\\b"
+        },
+        {
+          "name": "support.constant.key.beacon",
+          "match": "\\b(primary|secondary)\\b"
+        },
+        { "include": "#expression" }
+      ]
+    },
+    "action-line": {
+      "comment": "`origins add_velocity { \"y\": 1.2 }`, an action of the Origins module on a line of an `on` block. Its fields are JSON, from the `{` to the `}` that matches it. `origins` is not a reserved word: a name and a `{` after it make the line.",
+      "name": "meta.action.beacon",
+      "begin": "^\\s*(origins)[ \\t]+([A-Za-z0-9_][A-Za-z0-9_.:/-]*)[ \\t]*(?=\\{)",
+      "beginCaptures": {
+        "1": { "name": "keyword.other.action.beacon" },
+        "2": { "name": "support.function.action.beacon" }
+      },
+      "end": "(?<=\\})",
+      "patterns": [
+        { "include": "#json-object" }
+      ]
+    },
+    "setting": {
+      "comment": "A line of settings in a `power`, `origin` or `layer` block of the Origins module: a word, then its values up to the end of the line. None of the words is reserved: each makes a setting at the start of a line, with a value of its kind after it.",
+      "patterns": [
+        {
+          "comment": "`hidden` stands alone.",
+          "match": "^\\s*(hidden)(?=[ \\t]*(?:#|$))",
+          "captures": {
+            "1": { "name": "keyword.other.setting.beacon" }
+          }
+        },
+        {
+          "comment": "`impact` and one of its four words.",
+          "match": "^\\s*(impact)[ \\t]+(none|low|medium|high)\\b",
+          "captures": {
+            "1": { "name": "keyword.other.setting.beacon" },
+            "2": { "name": "constant.language.impact.beacon" }
+          }
+        },
+        {
+          "comment": "`name` and `description` take text, `icon` an item, `order` and `loading_priority` a whole number, and `powers`, `origins` and `choosable in` a list of names.",
+          "begin": "^\\s*(?:(name|description)(?=[ \\t]+\")|(icon)(?=[ \\t]+[a-z0-9_.-]+:)|(order|loading_priority)(?=[ \\t]+(?:-?\\d|[A-Za-z_(]))|(powers|origins)(?=[ \\t]+[A-Za-z_])|(choosable)[ \\t]+(in)\\b)",
+          "beginCaptures": {
+            "1": { "name": "keyword.other.setting.beacon" },
+            "2": { "name": "keyword.other.setting.beacon" },
+            "3": { "name": "keyword.other.setting.beacon" },
+            "4": { "name": "keyword.other.setting.beacon" },
+            "5": { "name": "keyword.other.setting.beacon" },
+            "6": { "name": "keyword.other.setting.beacon" }
+          },
+          "end": "(?=\\n)",
+          "patterns": [
+            { "include": "#comment" },
+            { "include": "#resource-location" },
+            { "include": "#expression" }
+          ]
         }
       ]
     },
@@ -472,6 +611,7 @@
         "0": { "name": "punctuation.section.parens.end.beacon" }
       },
       "patterns": [
+        { "include": "#module-test" },
         { "include": "#test" },
         { "include": "#move" },
         { "include": "#expression" }

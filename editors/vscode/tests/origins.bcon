@@ -1,0 +1,170 @@
+# SYNTAX TEST "source.beacon" "the lines of the Origins module"
+
+const int RATE = 20
+
+power smoke {
+# <----- storage.type.module.beacon
+#     ^^^^^ entity.name.type.module.beacon
+    name "Smoke"
+#   ^^^^ keyword.other.setting.beacon
+#        ^^^^^^^ string.quoted.double.beacon
+    description "Puffs ${RATE} times."
+#   ^^^^^^^^^^^ keyword.other.setting.beacon
+#                        ^^^^ string.quoted.double.beacon variable.other.beacon
+    hidden
+#   ^^^^^^ keyword.other.setting.beacon
+    loading_priority 2
+#   ^^^^^^^^^^^^^^^^ keyword.other.setting.beacon
+#                    ^ constant.numeric.integer.beacon
+
+    on tick every RATE when (sneaking && health > 6) {
+#   ^^ meta.event.header.beacon keyword.control.entry.beacon
+#      ^^^^ support.function.entry.beacon
+#           ^^^^^ keyword.other.event-option.beacon
+#                 ^^^^ variable.other.beacon
+#                      ^^^^ keyword.control.when.beacon
+#                            ^^^^^^^^ variable.other.beacon
+#                                     ^^ keyword.operator.logical.beacon
+#                                                 ^ constant.numeric.integer.beacon
+#                                                    ^ punctuation.section.block.beacon - meta.event.header.beacon
+        /particle minecraft:campfire_cosy_smoke ~ ~1 ~ 0.2 0.2 0.2 0 3
+#        ^^^^^^^^ support.function.command.beacon
+    }
+
+    on key primary cooldown 40 when @s.mana >= 10 {
+#      ^^^ support.function.entry.beacon
+#          ^^^^^^^ support.constant.key.beacon
+#                  ^^^^^^^^ keyword.other.event-option.beacon
+#                           ^^ constant.numeric.integer.beacon
+#                                   ^^ variable.language.selector.beacon
+#                                      ^^^^ variable.other.property.beacon
+#                                                 ^ punctuation.section.block.beacon
+        origins add_velocity { "y": 1.2, "space": "local" }
+#       ^^^^^^^ meta.action.beacon keyword.other.action.beacon - keyword.other.setting.beacon
+#               ^^^^^^^^^^^^ support.function.action.beacon
+#                              ^^^ support.type.property-name.json.beacon
+#                                   ^^^ constant.numeric.json.beacon
+#                                                 ^^^^^^^ string.quoted.double.json.beacon
+#                                                         ^ punctuation.definition.dictionary.end.json.beacon
+        @s.mana -= 10
+#          ^^^^ variable.other.property.beacon
+#               ^^ keyword.operator.assignment.beacon
+    }
+
+    on start {
+#   ^^ keyword.control.entry.beacon
+#      ^^^^^ support.function.entry.beacon
+    }
+    on stop {
+#      ^^^^ support.function.entry.beacon
+    }
+
+    resource heat 0..20 = 5 shown
+#   ^^^^^^^^ storage.type.module.beacon
+#            ^^^^ variable.other.entity-value.beacon
+#                 ^ constant.numeric.integer.beacon
+#                  ^^ keyword.operator.range.beacon
+#                    ^^ constant.numeric.integer.beacon
+#                       ^ keyword.operator.assignment.beacon
+#                           ^^^^^ keyword.other.value-power.beacon
+    json eyes { "type": "origins:night_vision", "strength": 0.6 }
+#   ^^^^ storage.type.json.beacon
+#        ^^^^ entity.name.type.sub-power.beacon
+#               ^^^^^^ support.type.property-name.json.beacon
+#                                                           ^^^ constant.numeric.json.beacon
+}
+
+toggle flying key primary default true
+# <------ storage.type.module.beacon
+#      ^^^^^^ variable.other.entity-value.beacon
+#             ^^^ keyword.other.value-power.beacon
+#                 ^^^^^^^ support.constant.key.beacon
+#                         ^^^^^^^ keyword.other.value-power.beacon
+#                                 ^^^^ constant.language.boolean.beacon
+
+origin fox {
+# <------ storage.type.module.beacon
+#      ^^^ entity.name.type.module.beacon
+    name "Fox"
+#   ^^^^ keyword.other.setting.beacon
+    icon minecraft:sweet_berries
+#   ^^^^ keyword.other.setting.beacon
+#        ^^^^^^^^^^^^^^^^^^^^^^^ support.class.resource-location.beacon
+    impact low
+#   ^^^^^^ keyword.other.setting.beacon
+#          ^^^ constant.language.impact.beacon
+    order 3
+#   ^^^^^ keyword.other.setting.beacon
+#         ^ constant.numeric.integer.beacon
+    powers smoke, smoke.eyes, origins:no_shield
+#   ^^^^^^ keyword.other.setting.beacon
+#          ^^^^^ variable.other.beacon
+#               ^ punctuation.separator.beacon
+#                       ^^^^ variable.other.property.beacon
+#                             ^^^^^^^^^^^^^^^^^ support.class.resource-location.beacon
+    choosable in origins:origin
+#   ^^^^^^^^^ keyword.other.setting.beacon
+#             ^^ keyword.other.setting.beacon
+#                ^^^^^^^^^^^^^^ support.class.resource-location.beacon
+    json { "unchoosable": true }
+#   ^^^^ storage.type.json.beacon
+#          ^^^^^^^^^^^^^ support.type.property-name.json.beacon
+#                         ^^^^ constant.language.json.beacon
+}
+
+layer extra {
+# <----- storage.type.module.beacon
+#     ^^^^^ entity.name.type.module.beacon
+    origins fox
+#   ^^^^^^^ keyword.other.setting.beacon - keyword.other.action.beacon
+#           ^^^ variable.other.beacon
+    hidden
+#   ^^^^^^ keyword.other.setting.beacon
+}
+
+on tick {
+# <-- keyword.control.entry.beacon
+#  ^^^^ support.function.entry.beacon
+    as @a {
+        if (power @s smoke && !origin @s fox in extra) {
+#           ^^^^^ meta.test.beacon keyword.other.test.beacon
+#                 ^^ variable.language.selector.beacon
+#                    ^^^^^ meta.test.beacon variable.other.beacon
+#                          ^^ keyword.operator.logical.beacon - meta.test.beacon
+#                             ^ keyword.operator.logical.beacon
+#                              ^^^^^^ keyword.other.test.beacon
+#                                     ^^ variable.language.selector.beacon
+#                                        ^^^ variable.other.beacon
+#                                            ^^ keyword.other.in.beacon
+#                                               ^^^^^ meta.test.beacon variable.other.beacon
+#                                                    ^ punctuation.section.parens.end.beacon - meta.test.beacon
+            /say yes
+        }
+    }
+
+    # `execute on` keeps its colours: no event is called `attacker`.
+    on attacker {
+#   ^^ meta.context.header.beacon keyword.control.context.beacon
+#      ^^^^^^^^ meta.context.header.beacon - support.function.entry.beacon
+    }
+}
+
+# Without what follows them, the words of the module are ordinary names.
+void plain() {
+    int name = 3
+#       ^^^^ variable.other.beacon - keyword.other.setting.beacon
+    name = 4
+#   ^^^^ variable.other.beacon - keyword.other.setting.beacon
+    order += 1
+#   ^^^^^ variable.other.beacon - keyword.other.setting.beacon
+    resource = 2
+#   ^^^^^^^^ variable.other.beacon - storage.type.module.beacon
+    power = power + 1
+#   ^^^^^ variable.other.beacon - storage.type.module.beacon
+#           ^^^^^ variable.other.beacon - keyword.other.test.beacon
+    hidden_too = true
+#   ^^^^^^^^^^ variable.other.beacon - keyword.other.setting.beacon
+    origins = origin(2)
+#   ^^^^^^^ variable.other.beacon - keyword.other.setting.beacon
+#             ^^^^^^ entity.name.function.beacon
+}

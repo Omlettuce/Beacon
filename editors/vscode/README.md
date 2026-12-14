@@ -16,7 +16,10 @@ that end in `.bcon`, and to the `beacon.toml` of a project.
 - Says what a name is when the pointer rests on it: its declaration, and
   the file and line that has it. On a function that is part of Beacon, such
   as `sin`, and on what every entity has, such as `@s.position`, it shows
-  what the function takes and gives, or the type.
+  what the function takes and gives, or the type. With the Origins module
+  switched on, which needs a Beacon newer than 0.3.0, it does the same for
+  a power, a sub-power, an origin, a layer, a resource and a toggle, also
+  where a `powers` line names one.
 - Completes names: the variables and parameters that can be used at that
   place, what the file declares, the files of the project, what a file holds
   after `game.round.`, the functions that are part of Beacon, such as
@@ -46,6 +49,14 @@ colouring, which works on its own:
   selector.
 - Colours a JSON file written with `json` as JSON, from its `{` to its `}`,
   and shows a `${...}` in it as code.
+- Colours the lines of the Origins module: `power`, `origin` and `layer`
+  blocks and their settings, such as `impact low` and
+  `choosable in origins:origin`; the events of a power, such as
+  `on key primary cooldown 40 when (sneaking)`; `resource` and `toggle`
+  lines; the tests `power @s smoke` and `origin @s fox`; and the JSON of a
+  sub-power or of an `origins add_velocity { ... }` line. None of those
+  words is reserved, so they get these colours only where they start such a
+  line or test, and are ordinary names everywhere else.
 - Knows where a `#` starts a comment and where it does not. In
   `if (block ~ ~-1 ~ #minecraft:logs)` it is part of the test.
 - Keeps a command that ends with a backslash going on the next line.

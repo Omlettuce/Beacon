@@ -20,7 +20,14 @@ from typing import Any, cast
 
 import pytest
 
-from beaconmc.naming import MODIFIER_WORDS, RESERVED_WORDS, TEST_WORDS
+from beaconmc.naming import (
+    MODIFIER_WORDS,
+    POWER_EVENTS,
+    RESERVED_WORDS,
+    SETTINGS_WORDS,
+    TEST_WORDS,
+)
+from beaconmc.origins import IMPACTS, SETTINGS
 from beaconmc.project import CONFIG_NAME, DATA_FOLDER, SOURCE_SUFFIX
 from harness import REPO
 
@@ -69,13 +76,14 @@ def _patterns(node: object) -> list[str]:
 def _words(pattern: str) -> set[str]:
     """The words a pattern names one by one, as in `\\b(if|else|while)\\b`.
 
-    A word starts with a letter and may have digits after it, as `vec3` has.
+    A word starts with a letter and may have digits and `_` after it, as
+    `vec3` and `loading_priority` have.
     """
     return {
         word
-        for group in re.findall(r"\(((?:\?:)?[a-z][a-z0-9|]*)\)", pattern)
+        for group in re.findall(r"\(((?:\?:)?[a-z][a-z0-9_|]*)\)", pattern)
         for word in group.removeprefix("?:").split("|")
-    } | set(re.findall(r"\\b([a-z][a-z0-9]*)\\b", pattern))
+    } | set(re.findall(r"\\b([a-z][a-z0-9_]*)\\b", pattern))
 
 
 def test_the_extension_is_for_beacon_source_files() -> None:
@@ -119,6 +127,34 @@ def test_a_rule_starts_with_the_same_words_as_the_compiler(
 def test_the_words_inside_a_header_are_the_modifiers_and_the_two_tests() -> None:
     inside = cast(str, _grammar()["repository"]["modifier-words"]["match"])
     assert _words(inside) == MODIFIER_WORDS | {"if", "unless"}
+
+
+# The words of the Origins module are not reserved, so the test above does
+# not ask for them. These do.
+
+
+def test_the_events_are_the_ones_the_compiler_knows() -> None:
+    begin = cast(str, _grammar()["repository"]["entry-block"]["begin"])
+    assert _words(begin) == {"on", "load"} | set(POWER_EVENTS)
+
+
+def test_what_limits_an_event_is_coloured() -> None:
+    rule = _grammar()["repository"]["entry-block"]
+    known = {found for pattern in _patterns(rule) for found in _words(pattern)}
+    options = set[str]().union(*POWER_EVENTS.values())
+    assert options | {"primary", "secondary", "when"} <= known
+
+
+def test_the_blocks_of_the_module_are_the_ones_the_compiler_knows() -> None:
+    match = cast(str, _grammar()["repository"]["module-block"]["match"])
+    assert _words(match) == SETTINGS_WORDS == set(SETTINGS)
+
+
+def test_the_settings_are_the_ones_the_module_knows() -> None:
+    rule = _grammar()["repository"]["setting"]
+    known = {found for pattern in _patterns(rule) for found in _words(pattern)}
+    settings = set[str]().union(*SETTINGS.values())
+    assert known == settings | {"in"} | set(IMPACTS)
 
 
 def test_every_rule_the_grammar_refers_to_exists() -> None:
